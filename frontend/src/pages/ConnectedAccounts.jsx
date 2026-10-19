@@ -1,0 +1,494 @@
+import React, { useState, useEffect } from 'react'
+import { Link, useSearchParams } from 'react-router-dom'
+import {
+  Mail,
+  Plus,
+  Star,
+  RefreshCw,
+  Trash2,
+  CheckCircle,
+  AlertCircle,
+  ArrowLeft,
+  ShieldCheck,
+  ToggleLeft,
+  ToggleRight,
+  ExternalLink,
+} from 'lucide-react'
+import connectedAccountService from '../services/connectedAccountService'
+import { syncService } from '../services/syncService'
+
+export default function ConnectedAccounts() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const [accounts, setAccounts] = useState([])
+  const [isLoading, setIsLoading] = useState(true)
+  const [isConnecting, setIsConnecting] = useState(false)
+  const [actionLoadingId, setActionLoadingId] = useState(null)
+  const [notification, setNotification] = useState(null)
+
+  // Handle URL query feedback from OAuth redirect
+  useEffect(() => {
+    const googleStatus = searchParams.get('google')
+    const accountEmail = searchParams.get('account')
+    const googleError = searchParams.get('google_error')
+
+    if (googleStatus === 'connected') {
+      setNotification({
+        type: 'success',
+        message: `Successfully connected Gmail account ${accountEmail || ''}!`,
+      })
+      // Clean query params from URL
+      searchParams.delete('google')
+      searchParams.delete('account')
+      setSearchParams(searchParams, { replace: true })
+    } else if (googleError) {
+      setNotification({
+        type: 'error',
+        message: `Google OAuth error: ${decodeURIComponent(googleError)}`,
+      })
+      searchParams.delete('google_error')
+      setSearchParams(searchParams, { replace: true })
+    }
+  }, [searchParams, setSearchParams])
+
+  const fetchAccounts = async () => {
+    setIsLoading(true)
+    try {
+      const data = await connectedAccountService.getAccounts()
+      setAccounts(data)
+    } catch (err) {
+      console.error('Failed to load accounts:', err)
+      setNotification({
+        type: 'error',
+        message: 'Failed to load connected Gmail accounts.',
+      })
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  useEffect(() => {
+    fetchAccounts()
+  }, [])
+
+  const handleConnectGmail = async () => {
+    setIsConnecting(true)
+    setNotification(null)
+    try {
+      const { authorization_url } = await connectedAccountService.connectGoogle()
+      if (authorization_url) {
+        window.location.href = authorization_url
+      } else {
+        throw new Error('No authorization URL returned')
+      }
+    } catch (err) {
+      console.error('Failed to initiate Google OAuth:', err)
+      setNotification({
+        type: 'error',
+        message: 'Could not initialize Google OAuth. Please check backend configuration.',
+      })
+      setIsConnecting(false)
+    }
+  }
+
+  const handleSetDefault = async (accountId) => {
+    setActionLoadingId(accountId)
+    try {
+      await connectedAccountService.setDefault(accountId)
+      setNotification({
+        type: 'success',
+        message: 'Primary default account updated successfully.',
+      })
+      await fetchAccounts()
+    } catch (err) {
+      console.error('Failed to set default account:', err)
+      setNotification({
+        type: 'error',
+        message: 'Failed to set default account.',
+      })
+    } finally {
+      setActionLoadingId(null)
+    }
+  }
+
+  const handleToggleSync = async (accountId, currentSync) => {
+    setActionLoadingId(accountId)
+    try {
+      await connectedAccountService.setSync(accountId, !currentSync)
+      setNotification({
+        type: 'success',
+        message: `Sync ${!currentSync ? 'enabled' : 'paused'} successfully.`,
+      })
+      await fetchAccounts()
+    } catch (err) {
+      console.error('Failed to toggle sync:', err)
+      setNotification({
+        type: 'error',
+        message: 'Failed to update sync state.',
+      })
+    } finally {
+      setActionLoadingId(null)
+    }
+  }
+
+  const handleDisconnect = async (account) => {
+    const confirmed = window.confirm(
+      `Are you sure you want to disconnect ${account.email_address}? MailPulse AI will revoke access to this Gmail inbox.`
+    )
+    if (!confirmed) return
+
+    setActionLoadingId(account.id)
+    try {
+      await connectedAccountService.disconnect(account.id)
+      setNotification({
+        type: 'success',
+        message: `Disconnected ${account.email_address} successfully.`,
+      })
+      await fetchAccounts()
+    } catch (err) {
+      console.error('Failed to disconnect account:', err)
+      setNotification({
+        type: 'error',
+        message: 'Failed to disconnect account.',
+      })
+    } finally {
+      setActionLoadingId(null)
+    }
+  }
+
+  const handleReconnect = async (accountId) => {
+    setActionLoadingId(accountId)
+    try {
+      const { authorization_url } = await connectedAccountService.reconnect(accountId)
+      if (authorization_url) {
+        window.location.href = authorization_url
+      }
+    } catch (err) {
+      console.error('Failed to reconnect:', err)
+      setNotification({
+        type: 'error',
+        message: 'Could not initialize reconnection flow.',
+      })
+      setActionLoadingId(null)
+    }
+  }
+
+  const handleSyncAccount = async (accountId) => {
+    setActionLoadingId(accountId)
+    try {
+      let res
+      try {
+        res = await syncService.incrementalSync(accountId)
+      } catch {
+        res = await syncService.initialSync(accountId)
+      }
+      setNotification({
+        type: 'success',
+        message: `Synced ${res.synced_messages || 0} messages successfully!`,
+      })
+    } catch (err) {
+      console.error('Failed to sync account:', err)
+      setNotification({
+        type: 'error',
+        message: err.response?.data?.detail || 'Sync failed for this account.',
+      })
+    } finally {
+      setActionLoadingId(null)
+    }
+  }
+
+  return (
+    <div style={{ maxWidth: '960px', margin: '0 auto', padding: '36px 20px' }}>
+      {/* Top Header Bar */}
+      <div
+        style={{
+          display: 'flex',
+          justifyContent: 'space-between',
+          alignItems: 'center',
+          marginBottom: '28px',
+          flexWrap: 'wrap',
+          gap: '16px',
+        }}
+      >
+        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
+          <Link
+            to="/inbox"
+            className="btn btn-secondary"
+            style={{ padding: '8px 12px', fontSize: '13px' }}
+          >
+            📬 Inbox
+          </Link>
+          <Link
+            to="/profile"
+            className="btn btn-secondary"
+            style={{ padding: '8px 12px', fontSize: '13px' }}
+          >
+            <ArrowLeft size={16} /> Profile
+          </Link>
+          <div>
+            <h1 style={{ fontSize: '26px', fontWeight: '800', letterSpacing: '-0.02em', color: '#f8fafc' }}>
+              Connected Accounts
+            </h1>
+            <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '2px' }}>
+              Manage multiple Gmail inboxes connected to your MailPulse account
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          className="btn btn-primary"
+          disabled={isConnecting}
+          onClick={handleConnectGmail}
+          style={{ height: '40px', padding: '0 18px', gap: '8px' }}
+        >
+          {isConnecting ? (
+            <>
+              <div
+                className="spinner"
+                style={{ width: '14px', height: '14px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%' }}
+              />
+              Connecting...
+            </>
+          ) : (
+            <>
+              <Plus size={16} />
+              {accounts.length > 0 ? 'Connect Another Gmail' : 'Connect Gmail'}
+            </>
+          )}
+        </button>
+      </div>
+
+      {/* Notification banner */}
+      {notification && (
+        <div className={`alert ${notification.type === 'success' ? 'alert-success' : 'alert-error'} animate-fade-in`}>
+          {notification.type === 'success' ? (
+            <CheckCircle size={18} style={{ flexShrink: 0 }} />
+          ) : (
+            <AlertCircle size={18} style={{ flexShrink: 0 }} />
+          )}
+          <span style={{ flex: 1 }}>{notification.message}</span>
+          <button
+            type="button"
+            onClick={() => setNotification(null)}
+            style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: '0 4px', fontSize: '16px' }}
+          >
+            ×
+          </button>
+        </div>
+      )}
+
+      {/* Security Info Card */}
+      <div
+        className="glass-panel"
+        style={{
+          padding: '16px 20px',
+          marginBottom: '24px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '12px',
+          background: 'rgba(99, 102, 241, 0.05)',
+          borderColor: 'rgba(99, 102, 241, 0.2)',
+        }}
+      >
+        <ShieldCheck size={22} color="#818cf8" style={{ flexShrink: 0 }} />
+        <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
+          <strong style={{ color: '#f8fafc' }}>Zero Token Exposure:</strong> All Google OAuth tokens are AES-encrypted with Fernet at rest. Access tokens are kept strictly in backend isolation and never exposed to the browser.
+        </div>
+      </div>
+
+      {/* Main Accounts List */}
+      {isLoading ? (
+        <div className="glass-panel" style={{ padding: '48px', textAlign: 'center' }}>
+          <div
+            className="spinner"
+            style={{ width: '32px', height: '32px', border: '3px solid rgba(99, 102, 241, 0.2)', borderTopColor: '#6366f1', borderRadius: '50%', margin: '0 auto 16px auto' }}
+          />
+          <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>Loading connected Gmail accounts...</p>
+        </div>
+      ) : accounts.length === 0 ? (
+        <div className="glass-panel animate-fade-in" style={{ padding: '60px 24px', textAlign: 'center' }}>
+          <div
+            style={{
+              width: '64px',
+              height: '64px',
+              borderRadius: '16px',
+              background: 'linear-gradient(135deg, #ef4444 0%, #f97316 100%)',
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              marginBottom: '20px',
+              boxShadow: '0 8px 20px rgba(239, 68, 68, 0.25)',
+            }}
+          >
+            <Mail size={32} color="#ffffff" />
+          </div>
+          <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--text-main)', marginBottom: '8px' }}>
+            No Gmail Accounts Connected
+          </h2>
+          <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '440px', margin: '0 auto 28px auto' }}>
+            Link your personal, work, or school Gmail accounts to MailPulse AI. You can connect and manage multiple inboxes from one place.
+          </p>
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={isConnecting}
+            onClick={handleConnectGmail}
+            style={{ padding: '10px 24px', fontSize: '14px' }}
+          >
+            <Plus size={18} /> Connect Your First Gmail
+          </button>
+        </div>
+      ) : (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
+          {accounts.map((acc) => {
+            const isProcessing = actionLoadingId === acc.id
+            const isConnected = acc.connection_status === 'connected' && acc.is_active
+
+            return (
+              <div
+                key={acc.id}
+                className="glass-panel animate-fade-in"
+                style={{
+                  padding: '24px',
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  flexWrap: 'wrap',
+                  gap: '20px',
+                  borderColor: acc.is_default ? 'rgba(99, 102, 241, 0.35)' : 'var(--border-color)',
+                  background: acc.is_default ? 'rgba(30, 41, 59, 0.85)' : 'var(--bg-card)',
+                }}
+              >
+                {/* Account Details */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', minWidth: '280px' }}>
+                  <div
+                    style={{
+                      width: '48px',
+                      height: '48px',
+                      borderRadius: '12px',
+                      background: 'linear-gradient(135deg, #ef4444 0%, #ea4335 100%)',
+                      display: 'flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                      color: '#ffffff',
+                      boxShadow: '0 4px 12px rgba(239, 68, 68, 0.25)',
+                      flexShrink: 0,
+                    }}
+                  >
+                    <Mail size={24} />
+                  </div>
+
+                  <div>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+                      <h3 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--text-main)', margin: 0 }}>
+                        {acc.email_address}
+                      </h3>
+                      {acc.is_default && (
+                        <span className="badge badge-primary" style={{ gap: '4px' }}>
+                          <Star size={10} fill="#818cf8" /> Default
+                        </span>
+                      )}
+                      <span
+                        className={`badge ${
+                          isConnected ? 'badge-success' : 'badge-warning'
+                        }`}
+                      >
+                        {acc.connection_status}
+                      </span>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '4px', fontSize: '12px', color: 'var(--text-muted)' }}>
+                      <span>{acc.account_name || 'Google Account'}</span>
+                      <span>•</span>
+                      <span>ID #{acc.id}</span>
+                      <span>•</span>
+                      <span>
+                        Sync: <strong style={{ color: acc.sync_enabled ? '#10b981' : '#f59e0b' }}>{acc.sync_enabled ? 'Enabled' : 'Paused'}</strong>
+                      </span>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Account Actions */}
+                <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+                  {/* Sync Toggle */}
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    disabled={isProcessing || !isConnected}
+                    onClick={() => handleToggleSync(acc.id, acc.sync_enabled)}
+                    title={acc.sync_enabled ? 'Pause email sync' : 'Resume email sync'}
+                    style={{ fontSize: '13px', padding: '6px 12px' }}
+                  >
+                    {acc.sync_enabled ? (
+                      <>
+                        <ToggleRight size={18} color="#10b981" /> Syncing
+                      </>
+                    ) : (
+                      <>
+                        <ToggleLeft size={18} color="#f59e0b" /> Paused
+                      </>
+                    )}
+                  </button>
+
+                  {/* Sync Now */}
+                  {isConnected && acc.sync_enabled && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      disabled={isProcessing}
+                      onClick={() => handleSyncAccount(acc.id)}
+                      style={{ fontSize: '13px', padding: '6px 12px' }}
+                      title="Sync this Gmail account now"
+                    >
+                      <RefreshCw size={14} className={isProcessing ? 'animate-spin' : ''} /> Sync Now
+                    </button>
+                  )}
+
+                  {/* Set as Default */}
+                  {!acc.is_default && isConnected && (
+                    <button
+                      type="button"
+                      className="btn btn-secondary"
+                      disabled={isProcessing}
+                      onClick={() => handleSetDefault(acc.id)}
+                      style={{ fontSize: '13px', padding: '6px 12px' }}
+                    >
+                      <Star size={14} /> Make Default
+                    </button>
+                  )}
+
+                  {/* Reconnect if disconnected or error */}
+                  {!isConnected && (
+                    <button
+                      type="button"
+                      className="btn btn-primary"
+                      disabled={isProcessing}
+                      onClick={() => handleReconnect(acc.id)}
+                      style={{ fontSize: '13px', padding: '6px 12px' }}
+                    >
+                      <RefreshCw size={14} /> Reconnect
+                    </button>
+                  )}
+
+                  {/* Disconnect */}
+                  {isConnected && (
+                    <button
+                      type="button"
+                      className="btn btn-danger"
+                      disabled={isProcessing}
+                      onClick={() => handleDisconnect(acc)}
+                      style={{ fontSize: '13px', padding: '6px 12px' }}
+                    >
+                      <Trash2 size={14} /> Disconnect
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )}
+    </div>
+  )
+}

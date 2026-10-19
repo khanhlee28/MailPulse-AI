@@ -1,0 +1,315 @@
+import React, { useState, useEffect } from 'react'
+import { Link, useNavigate, useLocation } from 'react-router-dom'
+import { Mail, Lock, Eye, EyeOff, LogIn, AlertCircle, Sparkles, Zap } from 'lucide-react'
+import { useAuth } from '../hooks/useAuth'
+import AuthService from '../services/authService'
+
+export default function Login() {
+  const { login, quickLogin } = useAuth()
+  const navigate = useNavigate()
+  const location = useLocation()
+  const from = location.state?.from?.pathname || '/inbox'
+
+  const [formData, setFormData] = useState({ email: '', password: '' })
+  const [showPassword, setShowPassword] = useState(false)
+  const [isLoading, setIsLoading] = useState(false)
+  const [error, setError] = useState('')
+
+  // Handle Google OAuth callback parameters
+  useEffect(() => {
+    const params = new URLSearchParams(location.search)
+    const token = params.get('token')
+    const refreshToken = params.get('refresh_token')
+    const googleError = params.get('google_error')
+
+    if (googleError) {
+      setError(`Đăng nhập Google thất bại: ${decodeURIComponent(googleError)}`)
+    } else if (token) {
+      setIsLoading(true)
+      localStorage.setItem('mailpulse_access_token', token)
+      if (refreshToken) {
+        localStorage.setItem('mailpulse_refresh_token', refreshToken)
+      }
+      AuthService.getCurrentUser()
+        .then((profile) => {
+          localStorage.setItem('mailpulse_user', JSON.stringify(profile))
+          navigate(from, { replace: true })
+        })
+        .catch((err) => {
+          console.error('Failed to get user after Google auth:', err)
+          navigate('/inbox', { replace: true })
+        })
+    }
+  }, [location.search, navigate, from])
+
+  const handleChange = (e) => {
+    setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }))
+    if (error) setError('')
+  }
+
+  const handleGoogleSignIn = async () => {
+    setIsLoading(true)
+    setError('')
+    try {
+      const res = await AuthService.getGoogleLoginUrl()
+      if (res && res.authorization_url) {
+        window.location.href = res.authorization_url
+      } else {
+        window.location.href = 'http://localhost:8000/api/v1/google/login'
+      }
+    } catch (err) {
+      console.error('Google login error:', err)
+      // Fallback direct redirect
+      window.location.href = 'http://localhost:8000/api/v1/google/login'
+    }
+  }
+
+  const handleQuickLogin = async () => {
+    setIsLoading(true)
+    setError('')
+    try {
+      await quickLogin('polkhanh@gmail.com')
+      navigate(from, { replace: true })
+    } catch (err) {
+      console.error('Quick login error:', err)
+      setError('Đăng nhập nhanh thất bại. Vui lòng thử lại.')
+      setIsLoading(false)
+    }
+  }
+
+  const handleSubmit = async (e) => {
+    e.preventDefault()
+    if (!formData.email || !formData.password) {
+      setError('Vui lòng điền đầy đủ email và mật khẩu.')
+      return
+    }
+
+    setIsLoading(true)
+    setError('')
+
+    try {
+      await login({
+        email: formData.email,
+        password: formData.password,
+      })
+      navigate(from, { replace: true })
+    } catch (err) {
+      console.error('Login error:', err)
+      const detail = err.response?.data?.detail
+      if (typeof detail === 'string') {
+        setError(detail)
+      } else if (Array.isArray(detail)) {
+        setError(detail.map((d) => d.msg).join(', '))
+      } else {
+        setError('Đăng nhập không thành công. Vui lòng kiểm tra lại thông tin.')
+      }
+    } finally {
+      setIsLoading(false)
+    }
+  }
+
+  return (
+    <div style={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
+      <div className="glass-panel animate-fade-in" style={{ maxWidth: '440px', width: '100%', padding: '36px' }}>
+        {/* Header */}
+        <div style={{ textAlign: 'center', marginBottom: '24px' }}>
+          <div
+            style={{
+              display: 'inline-flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              width: '48px',
+              height: '48px',
+              borderRadius: '14px',
+              background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+              marginBottom: '14px',
+              boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)',
+            }}
+          >
+            <Sparkles size={24} color="#ffffff" />
+          </div>
+          <h1 style={{ fontSize: '24px', fontWeight: '700', letterSpacing: '-0.02em', color: '#f8fafc' }}>
+            Chào mừng trở lại
+          </h1>
+          <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '6px' }}>
+            Đăng nhập vào MailPulse AI thông minh
+          </p>
+        </div>
+
+        {/* Error notification */}
+        {error && (
+          <div className="alert alert-error" style={{ marginBottom: '16px' }}>
+            <AlertCircle size={18} style={{ flexShrink: 0 }} />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {/* 1. Google Sign-In Button */}
+        <button
+          type="button"
+          onClick={handleGoogleSignIn}
+          disabled={isLoading}
+          style={{
+            width: '100%',
+            height: '44px',
+            backgroundColor: '#ffffff',
+            color: '#1f2937',
+            border: '1px solid rgba(255, 255, 255, 0.25)',
+            fontWeight: '600',
+            fontSize: '14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '12px',
+            borderRadius: '12px',
+            cursor: 'pointer',
+            marginBottom: '12px',
+            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+            transition: 'all 0.2s ease',
+          }}
+          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f1f5f9')}
+          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
+        >
+          <svg width="18" height="18" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" />
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z" />
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z" />
+          </svg>
+          Đăng nhập với Google (Gmail)
+        </button>
+
+        {/* 2. Quick Access Button for polkhanh@gmail.com */}
+        <button
+          type="button"
+          onClick={handleQuickLogin}
+          disabled={isLoading}
+          style={{
+            width: '100%',
+            height: '38px',
+            backgroundColor: 'rgba(99, 102, 241, 0.15)',
+            color: '#a5b4fc',
+            border: '1px solid rgba(99, 102, 241, 0.35)',
+            fontWeight: '600',
+            fontSize: '13px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: '8px',
+            borderRadius: '12px',
+            cursor: 'pointer',
+            marginBottom: '20px',
+            transition: 'all 0.2s ease',
+          }}
+          onMouseEnter={(e) => {
+            e.currentTarget.style.backgroundColor = 'rgba(99, 102, 241, 0.25)'
+            e.currentTarget.style.color = '#ffffff'
+          }}
+          onMouseLeave={(e) => {
+            e.currentTarget.style.backgroundColor = 'rgba(99, 102, 241, 0.15)'
+            e.currentTarget.style.color = '#a5b4fc'
+          }}
+        >
+          <Zap size={15} color="#818cf8" />
+          Đăng nhập nhanh: polkhanh@gmail.com
+        </button>
+
+        {/* Divider */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
+          <div style={{ flex: 1, height: '1px', backgroundColor: 'rgba(255, 255, 255, 0.1)' }} />
+          <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
+            hoặc đăng nhập thủ công
+          </span>
+          <div style={{ flex: 1, height: '1px', backgroundColor: 'rgba(255, 255, 255, 0.1)' }} />
+        </div>
+
+        {/* Form */}
+        <form onSubmit={handleSubmit}>
+          <div className="form-group">
+            <label className="form-label" htmlFor="email">Email</label>
+            <div className="input-with-icon">
+              <Mail className="left-icon" size={18} />
+              <input
+                id="email"
+                name="email"
+                type="email"
+                required
+                autoComplete="email"
+                placeholder="you@company.com"
+                className="form-input"
+                value={formData.email}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
+
+          <div className="form-group">
+            <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: '6px' }}>
+              <label className="form-label" htmlFor="password" style={{ margin: 0 }}>Mật khẩu</label>
+              <Link
+                to="/forgot-password"
+                style={{ fontSize: '12px', color: '#818cf8', textDecoration: 'none' }}
+              >
+                Quên mật khẩu?
+              </Link>
+            </div>
+            <div className="input-with-icon">
+              <Lock className="left-icon" size={18} />
+              <input
+                id="password"
+                name="password"
+                type={showPassword ? 'text' : 'password'}
+                required
+                autoComplete="current-password"
+                placeholder="••••••••"
+                className="form-input"
+                value={formData.password}
+                onChange={handleChange}
+              />
+              <button
+                type="button"
+                className="toggle-password"
+                onClick={() => setShowPassword(!showPassword)}
+                tabIndex={-1}
+                aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              >
+                {showPassword ? <EyeOff size={18} /> : <Eye size={18} />}
+              </button>
+            </div>
+          </div>
+
+          <button
+            type="submit"
+            className="btn btn-primary"
+            disabled={isLoading}
+            style={{ width: '100%', marginTop: '8px', height: '42px', fontSize: '14px', borderRadius: '12px' }}
+          >
+            {isLoading ? (
+              <>
+                <div
+                  className="spinner"
+                  style={{ width: '16px', height: '16px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%' }}
+                />
+                Đang xử lý...
+              </>
+            ) : (
+              <>
+                <LogIn size={18} />
+                Đăng nhập
+              </>
+            )}
+          </button>
+        </form>
+
+        {/* Footer */}
+        <div style={{ textAlign: 'center', marginTop: '24px', fontSize: '13px', color: 'var(--text-muted)' }}>
+          Chưa có tài khoản?{' '}
+          <Link to="/register" style={{ color: '#818cf8', fontWeight: '500', textDecoration: 'none' }}>
+            Tạo tài khoản mới
+          </Link>
+        </div>
+      </div>
+    </div>
+  )
+}
+
