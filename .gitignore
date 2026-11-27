@@ -17,3 +17,5 @@ token*.json
 .pytest_cache/
 .coverage
 *.db
+benchmark_results/
+backend/benchmark_results/
