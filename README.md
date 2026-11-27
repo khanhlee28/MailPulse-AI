@@ -10,6 +10,16 @@ MailPulse AI is a Vietnamese email assistant with a React/Vite frontend and a Fa
 
 The API documentation is available at `/docs`; `/health` checks the API and database connection.
 
+## Local AI (Ollama)
+
+By default the AI features can run fully on your own machine, so email content is not sent to a third party.
+
+1. Install [Ollama](https://ollama.com) and pull a model, e.g. `ollama pull qwen2.5:3b`.
+2. In `backend/.env` set `AI_PROVIDER=ollama` (see `backend/.env.example` for `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT_SECONDS`).
+3. Restart the backend. If Ollama is unreachable, drafts fall back to the offline Mock provider and are marked `mock_fallback`.
+
+`AI_PROVIDER=mock` uses offline heuristics only. No external AI API is used. The Render blueprint defaults to `mock` because it cannot reach an Ollama instance on your machine; a hosted deployment needs its own Ollama server.
+
 ## Deployment
 
 - **Backend:** Create a Render Blueprint from the repository root so it reads `render.yaml`. Configure the unsynced variables listed there, including the Google OAuth credentials, the Fernet token key, and the production frontend URL. `start.sh` initializes/migrates the database before starting FastAPI.

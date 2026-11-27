@@ -596,7 +596,7 @@ export default function Dashboard() {
             </div>
             <div style={{ display:'flex', flexDirection:'column', gap:'9px' }}>
               {[
-                { label:'Nhà cung cấp', value:'Gemini Flash', valueColor:'#a78bfa' },
+                { label:'Nhà cung cấp', value:'AI local (Ollama)', valueColor:'#a78bfa' },
                 { label:'Emails phân tích', value: summary?.analyzed_emails ?? 0 },
                 { label:'Việc cần làm', value: summary?.pending_actions ?? 0 },
                 { label:'Deadlines', value: summary?.upcoming_deadlines ?? 0, valueColor: (summary?.upcoming_deadlines ?? 0) > 0 ? '#f87171' : '#4ade80' },

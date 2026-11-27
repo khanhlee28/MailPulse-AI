@@ -59,11 +59,14 @@ class Settings(BaseSettings):
         return origins
 
     # AI Engine Configuration
-    AI_PROVIDER: str = "mock"  # "mock", "gemini", "openai"
-    GEMINI_API_KEY: str = ""
-    OPENAI_API_KEY: str = ""
-    AI_MODEL_NAME: str = "gemini-1.5-flash"
+    AI_PROVIDER: str = "mock"  # "ollama" (local AI) or "mock" (offline heuristics)
     AI_TIMEOUT_SECONDS: int = 20
+
+    # Local AI via Ollama (AI_PROVIDER=ollama)
+    OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_MODEL: str = "qwen2.5:3b"
+    OLLAMA_TIMEOUT_SECONDS: int = 120  # local models are slower than hosted APIs
+    OLLAMA_NUM_CTX: int = 4096
     
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> str:

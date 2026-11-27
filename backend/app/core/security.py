@@ -10,12 +10,36 @@ def hash_token(token: str) -> str:
     """Hash token using SHA-256 for secure database storage."""
     return hashlib.sha256(token.encode("utf-8")).hexdigest()
 
-# Initialize Fernet cipher with key from settings
-try:
-    cipher_suite = Fernet(settings.TOKEN_ENCRYPTION_KEY.encode())
-except Exception:
-    # Fallback to key derivation if needed
-    cipher_suite = Fernet(Fernet.generate_key())
+_PLACEHOLDER_SECRETS = {"", "replace-with-secure-jwt-secret", "replace-with-valid-fernet-key"}
+
+
+def _require_secure_settings() -> Fernet:
+    """Fail fast on missing/invalid secrets instead of silently generating throwaway keys.
+
+    A random Fernet key created at startup would make every stored Google token
+    undecryptable after the next restart, and an empty JWT secret is insecure.
+    """
+    if settings.JWT_SECRET_KEY.strip() in _PLACEHOLDER_SECRETS:
+        raise RuntimeError(
+            "JWT_SECRET_KEY is missing or still a placeholder. Set a long random value in backend/.env, "
+            "e.g. python -c \"import secrets; print(secrets.token_urlsafe(48))\""
+        )
+    key = settings.TOKEN_ENCRYPTION_KEY.strip()
+    if key in _PLACEHOLDER_SECRETS:
+        raise RuntimeError(
+            "TOKEN_ENCRYPTION_KEY is missing or still a placeholder. Generate one with: "
+            "python -c \"from cryptography.fernet import Fernet; print(Fernet.generate_key().decode())\""
+        )
+    try:
+        return Fernet(key.encode())
+    except Exception as exc:
+        raise RuntimeError(
+            "TOKEN_ENCRYPTION_KEY is not a valid Fernet key (32 url-safe base64-encoded bytes)."
+        ) from exc
+
+
+# Initialize Fernet cipher with key from settings (raises at startup if misconfigured)
+cipher_suite = _require_secure_settings()
 
 def hash_password(password: str) -> str:
     """Hash password using bcrypt directly for rock-solid Python 3.11/3.12 compatibility."""
