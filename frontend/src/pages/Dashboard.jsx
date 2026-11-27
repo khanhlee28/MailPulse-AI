@@ -8,7 +8,6 @@ import {
   ArrowRight,
   RotateCw,
   Inbox,
-  PenLine,
   Activity,
   Calendar,
   CreditCard,
@@ -17,8 +16,8 @@ import {
   ChevronRight,
   ShieldCheck,
   ArrowUpRight,
-  Cpu,
   Layers,
+  Check,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { analysisService } from '../services/analysisService'
@@ -29,7 +28,7 @@ import { actionService } from '../services/actionService'
 import { deadlineService } from '../services/deadlineService'
 
 // Animated counter hook
-function useCounter(target, duration = 500) {
+function useCounter(target, duration = 450) {
   const [count, setCount] = useState(0)
   useEffect(() => {
     if (!target) {
@@ -52,52 +51,36 @@ function useCounter(target, duration = 500) {
   return count
 }
 
-// ─── COMPACT HORIZONTAL STAT CARD (Tối ưu chiều cao màn hình laptop) ─────────
-function CompactStatCard({ icon: Icon, label, value, subtitle, badgeClass, onClick }) {
+// ─── 4 KPI STAT CARD WITH VISUAL PRIORITY HIERARCHY ─────────────────────────
+function KpiStatCard({ icon: Icon, label, value, subtitle, badgeClass, variant = 'neutral', isHot, onClick }) {
   const animated = useCounter(typeof value === 'number' ? value : 0)
 
   return (
     <div
       onClick={onClick}
-      className="dashboard-stat-card"
-      onMouseEnter={(e) => {
-        if (!onClick) return
-        e.currentTarget.style.transform = 'translateY(-1.5px)'
-        e.currentTarget.style.borderColor = 'var(--accent-primary)'
-        e.currentTarget.style.boxShadow = 'var(--shadow-sm)'
-      }}
-      onMouseLeave={(e) => {
-        if (!onClick) return
-        e.currentTarget.style.transform = 'translateY(0)'
-        e.currentTarget.style.borderColor = 'var(--border-default)'
-        e.currentTarget.style.boxShadow = 'var(--shadow-xs)'
-      }}
+      className={`kpi-card ${isHot ? `kpi-card--hot kpi-card--hot-${variant}` : ''}`}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-        <span className={`office-badge ${badgeClass}`} style={{ padding: '5px', borderRadius: '7px', flexShrink: 0 }}>
-          <Icon size={14} strokeWidth={2.2} />
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+        <span className={`office-badge ${badgeClass}`} style={{ gap: '7px' }}>
+          <Icon size={13} strokeWidth={2.4} />
+          <span>{label}</span>
         </span>
-        <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            {label}
-          </div>
-          <div className="hide-on-mobile" style={{ fontSize: '10.5px', color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-            {subtitle}
-          </div>
-        </div>
+        <ArrowUpRight size={14} color="var(--text-dim)" style={{ opacity: 0.6 }} />
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
-        <span style={{ fontSize: '19px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+      <div style={{ marginTop: '6px' }}>
+        <div style={{ fontSize: '30px', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.1, letterSpacing: '-0.03em' }}>
           {typeof value === 'number' ? animated : value}
-        </span>
-        <ArrowUpRight size={12} color="var(--text-dim)" style={{ opacity: 0.6 }} />
+        </div>
+        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '3px', fontWeight: 500 }}>
+          {subtitle}
+        </div>
       </div>
     </div>
   )
 }
 
-// ─── MAIN DASHBOARD (LAPTOP ZERO-SCROLL WORKSPACE) ───────────────────────────
+// ─── MAIN DASHBOARD (TRUNG TÂM ĐIỀU HÀNH 4 HÀNG CÂN ĐỐI) ───────────────────
 export default function Dashboard() {
   const { user } = useAuth()
   const navigate = useNavigate()
@@ -132,8 +115,18 @@ export default function Dashboard() {
       if (s.status === 'fulfilled') setSummary(s.value)
       if (e.status === 'fulfilled') setRecentEmails(e.value?.items || [])
       if (a.status === 'fulfilled') setAccounts(a.value || [])
-      if (acts.status === 'fulfilled') setActions(acts.value || [])
-      if (dls.status === 'fulfilled') setDeadlines(dls.value || [])
+      
+      const loadedActs = acts.status === 'fulfilled' ? (acts.value || []) : []
+      const loadedDls = dls.status === 'fulfilled' ? (dls.value || []) : []
+      setActions(loadedActs)
+      setDeadlines(loadedDls)
+
+      // Thông minh: Tự động chuyển sang tab có dữ liệu trước!
+      if (loadedActs.length === 0 && loadedDls.length > 0) {
+        setActiveTaskTab('deadlines')
+      } else {
+        setActiveTaskTab('actions')
+      }
     } finally {
       setIsLoading(false)
     }
@@ -169,7 +162,7 @@ export default function Dashboard() {
       showNotif('success', `Đồng bộ thành công! Đã cập nhật ${total} thư mới.`)
       await loadAll()
     } catch {
-      showNotif('danger', 'Đồng bộ thất bại. Kiểm tra lại kết nối mạng hoặc tài khoản.')
+      showNotif('danger', 'Đồng bộ thất bại. Kiểm tra kết nối mạng.')
     } finally {
       setIsSyncing(false)
     }
@@ -219,6 +212,7 @@ export default function Dashboard() {
     weekday: 'long',
     day: 'numeric',
     month: 'long',
+    year: 'numeric',
   })
 
   const breakdown = summary?.category_breakdown || {}
@@ -233,55 +227,37 @@ export default function Dashboard() {
     return cat === 'NEED_REPLY' || cat === 'APPROVAL' || cat === 'DEADLINE' || cat === 'IMPORTANT' || !email.is_read
   }).slice(0, 5)
 
-  const quickCategories = [
-    { key: 'DEADLINE', label: 'Hạn chót', count: breakdown['DEADLINE'] || 0, badge: 'office-badge-deadline' },
-    { key: 'APPROVAL', label: 'Cần duyệt', count: breakdown['APPROVAL'] || 0, badge: 'office-badge-approval' },
-    { key: 'TASK', label: 'Công việc', count: breakdown['TASK'] || 0, badge: 'office-badge-task' },
-    { key: 'NEED_REPLY', label: 'Cần phản hồi', count: needReplyCount, badge: 'office-badge-reply' },
-    { key: 'MEETING', label: 'Lịch họp', count: breakdown['MEETING'] || 0, badge: 'office-badge-meeting' },
-    { key: 'NOTIFICATION', label: 'Biên lai', count: breakdown['NOTIFICATION'] || 0, badge: 'office-badge-neutral' },
+  const categoryChips = [
+    { key: 'DEADLINE', label: 'Hạn chót & Deadline', count: breakdown['DEADLINE'] || 0, badgeClass: 'office-badge-deadline', icon: Clock },
+    { key: 'APPROVAL', label: 'Cần phê duyệt', count: breakdown['APPROVAL'] || 0, badgeClass: 'office-badge-approval', icon: ShieldCheck },
+    { key: 'TASK', label: 'Dự án & Báo cáo', count: breakdown['TASK'] || 0, badgeClass: 'office-badge-task', icon: CheckSquare },
+    { key: 'NEED_REPLY', label: 'Cần phản hồi', count: needReplyCount, badgeClass: 'office-badge-reply', icon: MessageSquare },
+    { key: 'MEETING', label: 'Lịch họp', count: breakdown['MEETING'] || 0, badgeClass: 'office-badge-meeting', icon: Calendar },
+    { key: 'NOTIFICATION', label: 'Biên lai & Thông báo', count: breakdown['NOTIFICATION'] || 0, badgeClass: 'office-badge-neutral', icon: CreditCard },
   ]
 
   return (
-    <div className="dashboard-container">
+    <div className="dashboard-content-wrapper">
 
-      {/* ─── NOTIFICATION TOAST ────────────────────────────────────────────── */}
+      {/* ─── TOAST NOTIFICATION ───────────────────────────────────────────── */}
       {notification && (
-        <div style={{
-          position: 'fixed',
-          top: '70px',
-          right: '24px',
-          zIndex: 1000,
-          padding: '8px 14px',
-          borderRadius: '8px',
-          fontSize: '12.5px',
-          fontWeight: 500,
-          display: 'flex',
-          alignItems: 'center',
-          gap: '7px',
-          backgroundColor: notification.type === 'success' ? 'var(--success-bg)' : notification.type === 'danger' ? 'var(--danger-bg)' : 'var(--warning-bg)',
-          color: notification.type === 'success' ? 'var(--success)' : notification.type === 'danger' ? 'var(--danger)' : 'var(--warning)',
-          border: `1px solid ${notification.type === 'success' ? 'var(--success-border)' : notification.type === 'danger' ? 'var(--danger-border)' : 'var(--warning-border)'}`,
-          boxShadow: 'var(--shadow-md)',
-          animation: 'fadeIn 0.15s ease',
-        }}>
+        <div className="dashboard-toast">
           <Activity size={13} />
           {notification.message}
         </div>
       )}
 
-      {/* ─── 1. COMPACT OFFICE HEADER BAR ──────────────────────────────────── */}
-      <div className="dashboard-header-bar">
-        {/* Left: Greeting + status text */}
+      {/* ─── HÀNG 1: THANH CHÀO MỪNG & TRẠNG THÁI HỆ THỐNG ────────────────── */}
+      <div className="dashboard-row-1">
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
-          <h1 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', margin: 0, whiteSpace: 'nowrap' }}>
+          <h1 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
             {greeting}, {(user?.full_name || 'Khánh').split(' ').pop()} 👋
           </h1>
           <span className="hide-on-mobile" style={{ color: 'var(--border-strong)', fontSize: '11px' }}>•</span>
-          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+          <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
             <span className="hide-on-mobile" style={{ textTransform: 'capitalize', color: 'var(--text-muted)' }}>{dateStr}:</span>
             <span>
-              <strong>{pendingActionsCount + upcomingDeadlinesCount}</strong> việc cần xử lý
+              <strong>{pendingActionsCount + upcomingDeadlinesCount}</strong> việc cần xử lý hôm nay
             </span>
             <span style={{ color: 'var(--border-strong)' }}>•</span>
             <span>
@@ -290,219 +266,116 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* Right: AI Engine Status pill & Action buttons */}
-        <div className="dashboard-header-actions">
-          {/* Subtle Local AI pill */}
-          <div
-            title="Động cơ AI cục bộ: Không gửi dữ liệu email ra Internet"
-            style={{
-              padding: '3px 8px',
-              borderRadius: '6px',
-              backgroundColor: 'var(--badge-reply-bg)',
-              border: '1px solid var(--badge-reply-border)',
-              color: 'var(--badge-reply-text)',
-              fontSize: '11px',
-              fontWeight: 600,
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-            }}
-          >
-            <Cpu size={12} />
-            <span>Ollama AI (Local)</span>
-          </div>
-
-          <button
-            onClick={handleSyncNow}
-            disabled={isSyncing}
-            style={{
-              padding: '5px 11px',
-              borderRadius: '7px',
-              border: '1px solid var(--border-default)',
-              backgroundColor: 'var(--bg-surface)',
-              color: 'var(--text-secondary)',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: isSyncing ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-              transition: 'all 0.12s ease',
-            }}
-            onMouseEnter={(e) => {
-              if (!isSyncing) e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)'
-            }}
-            onMouseLeave={(e) => {
-              if (!isSyncing) e.currentTarget.style.backgroundColor = 'var(--bg-surface)'
-            }}
-          >
-            <RotateCw size={12} style={{ animation: isSyncing ? 'spin 1s linear infinite' : 'none' }} />
-            {isSyncing ? 'Đang đồng bộ...' : 'Đồng bộ'}
-          </button>
-
-          <button
-            onClick={() => navigate('/compose')}
-            style={{
-              padding: '5px 12px',
-              borderRadius: '7px',
-              border: 'none',
-              backgroundColor: 'var(--accent-primary)',
-              color: '#ffffff',
-              fontSize: '12px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '5px',
-              boxShadow: '0 1px 2px rgba(79, 70, 229, 0.2)',
-              transition: 'all 0.12s ease',
-            }}
-            onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--accent-hover)')}
-            onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'var(--accent-primary)')}
-          >
-            <PenLine size={12} />
-            Soạn thư
-          </button>
-        </div>
+        {/* Nút thao tác nhanh Đồng bộ */}
+        <button
+          onClick={handleSyncNow}
+          disabled={isSyncing}
+          className="dashboard-sync-btn"
+        >
+          <RotateCw size={13} style={{ animation: isSyncing ? 'spin 1s linear infinite' : 'none' }} />
+          <span>{isSyncing ? 'Đang đồng bộ...' : 'Đồng bộ email'}</span>
+        </button>
       </div>
 
-      {/* ─── 2. 4 THẺ CHỈ SỐ HÀNG NGANG (Responsive Grid) ──────────────────── */}
-      <div className="dashboard-stats-grid">
-        <CompactStatCard
+      {/* ─── HÀNG 2: 4 THẺ CHỈ SỐ KPI CÓ PHÂN CẤP ƯU TIÊN ─────────────────── */}
+      <div className="dashboard-row-2">
+        <KpiStatCard
           icon={MessageSquare}
           label="Cần phản hồi"
           value={needReplyCount}
-          subtitle="Email đợi trả lời"
+          subtitle="Email đang chờ trả lời"
           badgeClass="office-badge-reply"
+          variant="reply"
+          isHot={needReplyCount > 0}
           onClick={() => navigate('/inbox?category=NEED_REPLY')}
         />
-        <CompactStatCard
+        <KpiStatCard
           icon={ShieldCheck}
           label="Cần phê duyệt"
           value={approvalCount}
-          subtitle="Chờ ký duyệt"
+          subtitle="Yêu cầu trình ký & duyệt"
           badgeClass="office-badge-approval"
+          variant="approval"
+          isHot={approvalCount > 0}
           onClick={() => navigate('/inbox?category=APPROVAL')}
         />
-        <CompactStatCard
+        <KpiStatCard
           icon={Clock}
           label="Deadline hôm nay"
           value={upcomingDeadlinesCount}
-          subtitle="Hạn trong 7 ngày"
+          subtitle="Hạn chót trong 7 ngày tới"
           badgeClass="office-badge-deadline"
+          variant="deadline"
+          isHot={upcomingDeadlinesCount > 0}
           onClick={() => navigate('/deadlines')}
         />
-        <CompactStatCard
+        <KpiStatCard
           icon={CheckSquare}
           label="Việc cần làm"
           value={pendingActionsCount}
-          subtitle="Hành động AI trích xuất"
+          subtitle="Hành động được trích xuất"
           badgeClass="office-badge-task"
+          variant="task"
+          isHot={pendingActionsCount > 0}
           onClick={() => navigate('/actions')}
         />
       </div>
 
-      {/* ─── 3. WORKSPACE 2 CỘT CHÍNH (Responsive Workspace) ───────────────── */}
-      <div className="dashboard-workspace-grid">
+      {/* ─── HÀNG 3: KHÔNG GIAN XỬ LÝ TRỰC TIẾP (TỶ LỆ 1.2 : 0.9) ─────────── */}
+      <div className="dashboard-row-3">
 
-        {/* CỘT TRÁI: Danh sách Deadline & Việc cần làm gấp (Có scroll nội bộ) */}
-        <div style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderRadius: '10px',
-          border: '1px solid var(--border-default)',
-          boxShadow: 'var(--shadow-xs)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          minHeight: 0,
-        }}>
-          {/* Header tab */}
-          <div style={{
-            padding: '8px 14px',
-            borderBottom: '1px solid var(--border-subtle)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: 'var(--bg-surface)',
-            flexShrink: 0,
-          }}>
+        {/* CỘT TRÁI: Danh sách Deadline & Việc cần làm (Tự ưu tiên tab có dữ liệu) */}
+        <div className="dashboard-panel">
+          <div className="dashboard-panel-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '4px' }}>
               <button
+                type="button"
                 onClick={() => setActiveTaskTab('actions')}
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  backgroundColor: activeTaskTab === 'actions' ? 'var(--accent-subtle)' : 'transparent',
-                  color: activeTaskTab === 'actions' ? 'var(--accent-primary)' : 'var(--text-muted)',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  transition: 'all 0.12s ease',
-                }}
+                className={`panel-tab-btn ${activeTaskTab === 'actions' ? 'panel-tab-btn--active' : ''}`}
               >
                 <CheckSquare size={13} />
-                Việc cần làm ({actions.length})
+                <span>Việc cần làm</span>
+                <span className={`panel-tab-counter ${activeTaskTab === 'actions' ? 'panel-tab-counter--active' : ''}`}>
+                  {actions.length}
+                </span>
               </button>
 
               <button
+                type="button"
                 onClick={() => setActiveTaskTab('deadlines')}
-                style={{
-                  padding: '4px 10px',
-                  borderRadius: '6px',
-                  border: 'none',
-                  backgroundColor: activeTaskTab === 'deadlines' ? 'var(--accent-subtle)' : 'transparent',
-                  color: activeTaskTab === 'deadlines' ? 'var(--accent-primary)' : 'var(--text-muted)',
-                  fontSize: '12px',
-                  fontWeight: 600,
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '5px',
-                  transition: 'all 0.12s ease',
-                }}
+                className={`panel-tab-btn ${activeTaskTab === 'deadlines' ? 'panel-tab-btn--active' : ''}`}
               >
                 <Clock size={13} />
-                Hạn chót sắp tới ({deadlines.length})
+                <span>Hạn chót sắp tới</span>
+                <span className={`panel-tab-counter ${activeTaskTab === 'deadlines' ? 'panel-tab-counter--active' : ''}`}>
+                  {deadlines.length}
+                </span>
               </button>
             </div>
 
             <button
+              type="button"
               onClick={() => navigate(activeTaskTab === 'actions' ? '/actions' : '/deadlines')}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-muted)',
-                fontSize: '11.5px',
-                fontWeight: 500,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '2px',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--accent-primary)')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
+              className="panel-view-all-btn"
             >
-              Xem tất cả <ChevronRight size={12} />
+              <span>Xem tất cả</span>
+              <ChevronRight size={13} />
             </button>
           </div>
 
-          {/* List items có scroll nội bộ riêng */}
-          <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+          {/* List items with live in-place completion */}
+          <div className="dashboard-panel-body">
             {isLoading ? (
-              <div style={{ padding: '30px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px', margin: 'auto' }}>
-                <RotateCw size={16} style={{ animation: 'spin 1s linear infinite', margin: '0 auto 6px', display: 'block' }} />
+              <div style={{ padding: '36px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
+                <RotateCw size={16} style={{ animation: 'spin 1s linear infinite', margin: '0 auto 8px', display: 'block' }} />
                 Đang tải dữ liệu công việc...
               </div>
             ) : activeTaskTab === 'actions' ? (
               actions.length === 0 ? (
-                <div style={{ padding: '30px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px', margin: 'auto' }}>
-                  <CheckCircle2 size={28} color="var(--success)" style={{ margin: '0 auto 8px', display: 'block', opacity: 0.8 }} />
-                  <strong>Không còn việc tồn đọng!</strong>
-                  <div style={{ fontSize: '11px', color: 'var(--text-dim)', marginTop: '2px' }}>
+                <div style={{ padding: '36px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', margin: 'auto' }}>
+                  <CheckCircle2 size={30} color="var(--success)" style={{ margin: '0 auto 8px', display: 'block', opacity: 0.85 }} />
+                  <strong>Tuyệt vời! Không còn việc tồn đọng.</strong>
+                  <div style={{ fontSize: '11.5px', color: 'var(--text-dim)', marginTop: '2px' }}>
                     Tất cả hành động trích xuất từ email đã được hoàn tất.
                   </div>
                 </div>
@@ -510,73 +383,28 @@ export default function Dashboard() {
                 actions.map((act) => {
                   const isBusy = completingIds.has(`action-${act.id}`)
                   return (
-                    <div
-                      key={act.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: '10px',
-                        padding: '9px 14px',
-                        borderBottom: '1px solid var(--border-subtle)',
-                        transition: 'background 0.1s ease',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                    >
+                    <div key={act.id} className="task-item-row">
                       <button
+                        type="button"
                         onClick={() => handleToggleAction(act.id)}
                         disabled={isBusy}
                         title="Đánh dấu hoàn thành"
-                        style={{
-                          marginTop: '2px',
-                          width: '16px',
-                          height: '16px',
-                          borderRadius: '4px',
-                          border: '1.5px solid var(--border-strong)',
-                          backgroundColor: 'transparent',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          flexShrink: 0,
-                          padding: 0,
-                          transition: 'all 0.12s ease',
-                        }}
-                        onMouseEnter={(e) => {
-                          e.currentTarget.style.borderColor = 'var(--success)'
-                          e.currentTarget.style.backgroundColor = 'var(--success-bg)'
-                        }}
-                        onMouseLeave={(e) => {
-                          e.currentTarget.style.borderColor = 'var(--border-strong)'
-                          e.currentTarget.style.backgroundColor = 'transparent'
-                        }}
+                        className="task-checkbox"
                       >
-                        {isBusy && <RotateCw size={9} style={{ animation: 'spin 0.8s linear infinite' }} />}
+                        {isBusy ? <RotateCw size={9} style={{ animation: 'spin 0.8s linear infinite' }} /> : null}
                       </button>
 
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.3 }}>
+                        <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.35 }}>
                           {act.title}
                         </div>
                         {act.email_subject && (
                           <div
                             onClick={() => navigate(`/inbox?selected=${act.email_message_id}`)}
-                            style={{
-                              fontSize: '11px',
-                              color: 'var(--accent-primary)',
-                              marginTop: '2px',
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '3px',
-                              fontWeight: 500,
-                              overflow: 'hidden',
-                              textOverflow: 'ellipsis',
-                              whiteSpace: 'nowrap',
-                              maxWidth: '100%',
-                            }}
+                            className="task-source-link"
                           >
-                            <Mail size={10} /> {act.email_subject}
+                            <Mail size={10} />
+                            <span>{act.email_subject}</span>
                           </div>
                         )}
                       </div>
@@ -592,76 +420,55 @@ export default function Dashboard() {
               )
             ) : (
               deadlines.length === 0 ? (
-                <div style={{ padding: '30px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px', margin: 'auto' }}>
-                  <Clock size={28} color="var(--info)" style={{ margin: '0 auto 8px', display: 'block', opacity: 0.8 }} />
-                  <strong>Không có hạn chót nào trong tuần.</strong>
+                <div style={{ padding: '36px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', margin: 'auto' }}>
+                  <Clock size={30} color="var(--info)" style={{ margin: '0 auto 8px', display: 'block', opacity: 0.85 }} />
+                  <strong>Không có hạn chót nào trong tuần này.</strong>
+                  <div style={{ fontSize: '11.5px', color: 'var(--text-dim)', marginTop: '2px' }}>
+                    Mọi deadline quan trọng đã được xử lý xong.
+                  </div>
                 </div>
               ) : (
                 deadlines.map((dl) => {
                   const isBusy = completingIds.has(`dl-${dl.id}`)
                   return (
-                    <div
-                      key={dl.id}
-                      style={{
-                        display: 'flex',
-                        alignItems: 'flex-start',
-                        gap: '10px',
-                        padding: '9px 14px',
-                        borderBottom: '1px solid var(--border-subtle)',
-                        transition: 'background 0.1s ease',
-                      }}
-                      onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)')}
-                      onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
-                    >
+                    <div key={dl.id} className="task-item-row">
                       <button
+                        type="button"
                         onClick={() => handleToggleDeadline(dl.id)}
                         disabled={isBusy}
                         title="Đánh dấu hoàn thành deadline"
-                        style={{
-                          marginTop: '2px',
-                          width: '16px',
-                          height: '16px',
-                          borderRadius: '4px',
-                          border: '1.5px solid var(--border-strong)',
-                          backgroundColor: 'transparent',
-                          display: 'flex',
-                          alignItems: 'center',
-                          justifyContent: 'center',
-                          cursor: 'pointer',
-                          flexShrink: 0,
-                          padding: 0,
-                          transition: 'all 0.12s ease',
-                        }}
+                        className="task-checkbox"
                       >
-                        {isBusy && <RotateCw size={9} style={{ animation: 'spin 0.8s linear infinite' }} />}
+                        {isBusy ? <RotateCw size={9} style={{ animation: 'spin 0.8s linear infinite' }} /> : null}
                       </button>
 
                       <div style={{ flex: 1, minWidth: 0 }}>
-                        <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.3 }}>
+                        <div style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)', lineHeight: 1.35 }}>
                           {dl.raw_deadline_text}
                         </div>
                         {dl.email_subject && (
                           <div
                             onClick={() => navigate(`/inbox?selected=${dl.email_message_id}`)}
-                            style={{
-                              fontSize: '11px',
-                              color: 'var(--accent-primary)',
-                              marginTop: '2px',
-                              cursor: 'pointer',
-                              display: 'inline-flex',
-                              alignItems: 'center',
-                              gap: '3px',
-                              fontWeight: 500,
-                            }}
+                            className="task-source-link"
                           >
-                            <Mail size={10} /> {dl.email_subject}
+                            <Mail size={10} />
+                            <span>{dl.email_subject}</span>
                           </div>
                         )}
                       </div>
 
-                      <span className="office-badge office-badge-deadline" style={{ fontSize: '10px' }}>
-                        Sắp đến hạn
-                      </span>
+                      {(() => {
+                        const isOverdue = dl.due_date && new Date(dl.due_date) < new Date()
+                        return isOverdue ? (
+                          <span className="office-badge" style={{ fontSize: '10px', background: 'var(--badge-deadline-bg)', color: 'var(--badge-deadline-text)', border: '1px solid var(--badge-deadline-border)', fontWeight: 700 }}>
+                            Quá hạn
+                          </span>
+                        ) : (
+                          <span className="office-badge office-badge-deadline" style={{ fontSize: '10px' }}>
+                            Sắp đến hạn
+                          </span>
+                        )
+                      })()}
                     </div>
                   )
                 })
@@ -670,62 +477,37 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* CỘT PHẢI: Email cần xử lý ngay + Hàng Tag AI thu nhỏ */}
-        <div style={{
-          backgroundColor: 'var(--bg-surface)',
-          borderRadius: '10px',
-          border: '1px solid var(--border-default)',
-          boxShadow: 'var(--shadow-xs)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          minHeight: 0,
-        }}>
-          {/* Header */}
-          <div style={{
-            padding: '9px 14px',
-            borderBottom: '1px solid var(--border-subtle)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            backgroundColor: 'var(--bg-surface)',
-            flexShrink: 0,
-          }}>
-            <div style={{ fontSize: '12.5px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Sparkles size={13} color="var(--accent-primary)" />
-              Email cần xử lý ngay
+        {/* CỘT PHẢI: Email cần xử lý ngay */}
+        <div className="dashboard-panel">
+          <div className="dashboard-panel-header">
+            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
+              <Sparkles size={14} color="var(--accent-primary)" />
+              <span>Email cần xử lý ngay</span>
             </div>
             <button
+              type="button"
               onClick={() => navigate('/inbox')}
-              style={{
-                background: 'none',
-                border: 'none',
-                color: 'var(--text-muted)',
-                fontSize: '11.5px',
-                fontWeight: 500,
-                cursor: 'pointer',
-                display: 'flex',
-                alignItems: 'center',
-                gap: '2px',
-              }}
-              onMouseEnter={(e) => (e.currentTarget.style.color = 'var(--accent-primary)')}
-              onMouseLeave={(e) => (e.currentTarget.style.color = 'var(--text-muted)')}
+              className="panel-view-all-btn"
+              style={{ marginLeft: 'auto' }}
             >
-              Hộp thư <ChevronRight size={12} />
+              <span>Hộp thư</span>
+              <ChevronRight size={13} />
             </button>
           </div>
 
-          {/* Urgent Email Items */}
-          <div style={{ flex: 1, overflowY: 'auto', display: 'flex', flexDirection: 'column' }}>
+          <div className="dashboard-panel-body">
             {isLoading ? (
-              <div style={{ padding: '30px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12px', margin: 'auto' }}>
-                <RotateCw size={16} style={{ animation: 'spin 1s linear infinite', margin: '0 auto 6px', display: 'block' }} />
-                Đang quét email...
+              <div style={{ padding: '36px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
+                <RotateCw size={16} style={{ animation: 'spin 1s linear infinite', margin: '0 auto 8px', display: 'block' }} />
+                Đang quét email ưu tiên...
               </div>
             ) : urgentEmails.length === 0 ? (
-              <div style={{ padding: '30px 16px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px', margin: 'auto' }}>
-                <Inbox size={28} style={{ margin: '0 auto 8px', display: 'block', opacity: 0.35 }} />
+              <div style={{ padding: '36px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', margin: 'auto' }}>
+                <Inbox size={30} style={{ margin: '0 auto 8px', display: 'block', opacity: 0.35 }} />
                 <strong>Không có thư chờ xử lý gấp.</strong>
+                <div style={{ fontSize: '11.5px', color: 'var(--text-dim)', marginTop: '2px' }}>
+                  Hộp thư của bạn đã được dọn dẹp sạch sẽ.
+                </div>
               </div>
             ) : (
               urgentEmails.map((email) => {
@@ -741,37 +523,28 @@ export default function Dashboard() {
                   <div
                     key={email.id}
                     onClick={() => navigate(`/inbox?selected=${email.id}`)}
-                    style={{
-                      padding: '9px 12px',
-                      borderBottom: '1px solid var(--border-subtle)',
-                      cursor: 'pointer',
-                      transition: 'background 0.1s ease',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '3px',
-                    }}
-                    onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)')}
-                    onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'transparent')}
+                    className="urgent-email-row"
                   >
                     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                      <span style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                         {email.sender_name || email.sender_email}
                       </span>
-                      <span className={`office-badge ${badgeClass}`} style={{ fontSize: '9.5px', padding: '1px 6px' }}>
+                      <span className={`office-badge ${badgeClass}`} style={{ fontSize: '9.5px' }}>
                         {badgeLabel}
                       </span>
                     </div>
 
-                    <div style={{ fontSize: '12px', fontWeight: email.is_read ? 500 : 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                    <div style={{ fontSize: '12.5px', fontWeight: email.is_read ? 500 : 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                       {email.subject || '(Không có tiêu đề)'}
                     </div>
 
                     <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ fontSize: '10.5px', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '75%' }}>
-                        {email.snippet ? email.snippet.slice(0, 45) + '...' : ''}
+                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '75%' }}>
+                        {email.snippet ? email.snippet.slice(0, 50) + '...' : ''}
                       </div>
-                      <span style={{ fontSize: '10.5px', color: 'var(--accent-primary)', fontWeight: 600, display: 'inline-flex', alignItems: 'center', gap: '2px' }}>
-                        Trả lời <ArrowRight size={9} />
+                      <span className="urgent-reply-btn">
+                        <span>Trả lời</span>
+                        <ArrowRight size={10} />
                       </span>
                     </div>
                   </div>
@@ -779,221 +552,373 @@ export default function Dashboard() {
               })
             )}
           </div>
-
-          {/* Mini Quick Categories Bar (Tích hợp chân cột phải, tiết kiệm diện tích) */}
-          <div style={{
-            padding: '8px 12px',
-            borderTop: '1px solid var(--border-subtle)',
-            backgroundColor: 'var(--bg-surface-subtle)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            gap: '6px',
-            flexWrap: 'wrap',
-            flexShrink: 0,
-          }}>
-            <div style={{ fontSize: '10.5px', fontWeight: 600, color: 'var(--text-muted)', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <Layers size={11} /> Lọc nhanh:
-            </div>
-            <div style={{ display: 'flex', gap: '4px', flexWrap: 'wrap' }}>
-              {quickCategories.slice(0, 4).map((c) => (
-                <button
-                  key={c.key}
-                  onClick={() => navigate(`/inbox?category=${c.key}`)}
-                  className={`office-badge ${c.badge}`}
-                  style={{
-                    cursor: 'pointer',
-                    fontSize: '9.5px',
-                    padding: '2px 6px',
-                  }}
-                >
-                  {c.label} ({c.count})
-                </button>
-              ))}
-            </div>
-          </div>
         </div>
       </div>
 
-      <style>{`
-        @keyframes spin { from { transform:rotate(0deg) } to { transform:rotate(360deg) } }
-        @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+      {/* ─── HÀNG 4: THANH TỔNG QUAN PHÂN LOẠI AI (COMPACT CHIPS) ──────────── */}
+      <div className="dashboard-row-4">
+        <div style={{ fontSize: '11px', fontWeight: 700, color: 'var(--text-dim)', letterSpacing: '0.04em', display: 'flex', alignItems: 'center', gap: '5px' }}>
+          <Layers size={12} color="var(--accent-primary)" />
+          <span>PHÂN LOẠI AI:</span>
+        </div>
 
-        /* ─── RESPONSIVE MULTI-DEVICE WORKSPACE LAYOUT ───────────────────── */
-        .dashboard-container {
-          padding: 12px 18px;
+        <div className="dashboard-chips-container">
+          {categoryChips.map((chip) => {
+            const Icon = chip.icon
+            return (
+              <button
+                key={chip.key}
+                type="button"
+                onClick={() => navigate(`/inbox?category=${chip.key}`)}
+                className={`dashboard-chip ${chip.badgeClass}`}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                  <Icon size={12} />
+                  <span>{chip.label}</span>
+                </div>
+                <span className="dashboard-chip-count">{chip.count}</span>
+              </button>
+            )
+          })}
+        </div>
+      </div>
+
+      {/* ─── CSS STYLES FOR THE 4-ROW OFFICE DASHBOARD ───────────────────────── */}
+      <style>{`
+        .dashboard-content-wrapper {
+          padding: 16px 24px;
           display: flex;
           flex-direction: column;
-          gap: 12px;
-          max-width: 1440px;
+          gap: 14px;
+          max-width: 1280px;
           margin: 0 auto;
           width: 100%;
           box-sizing: border-box;
         }
 
-        .dashboard-header-bar {
+        .dashboard-toast {
+          position: fixed;
+          top: 60px;
+          right: 24px;
+          z-index: 1000;
+          padding: 8px 14px;
+          border-radius: 8px;
+          font-size: 12.5px;
+          font-weight: 500;
+          display: flex;
+          align-items: center;
+          gap: 7px;
+          background-color: var(--success-bg);
+          color: var(--success);
+          border: 1px solid var(--success-border);
+          box-shadow: var(--shadow-md);
+        }
+
+        /* Hàng 1: Header bar */
+        .dashboard-row-1 {
           background-color: var(--bg-surface);
-          border-radius: 10px;
+          border-radius: 12px;
           border: 1px solid var(--border-default);
-          padding: 8px 16px;
+          padding: 12px 18px;
           display: flex;
           align-items: center;
-          justify-content: space-between;
+          justifyContent: space-between;
           gap: 12px;
-          box-shadow: var(--shadow-xs);
-          flex-shrink: 0;
+          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
         }
 
-        .dashboard-header-actions {
+        .dashboard-sync-btn {
+          padding: 6px 12px;
+          border-radius: 8px;
+          border: 1px solid var(--border-default);
+          background-color: var(--bg-surface);
+          color: var(--text-secondary);
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
           display: flex;
           align-items: center;
-          gap: 8px;
-          flex-shrink: 0;
+          gap: 6px;
+          transition: all 0.12s ease;
+        }
+        .dashboard-sync-btn:hover:not(:disabled) {
+          background-color: var(--bg-surface-hover);
+          border-color: var(--border-strong);
         }
 
-        .dashboard-stats-grid {
+        /* Hàng 2: 4 Thẻ KPI */
+        .dashboard-row-2 {
           display: grid;
           grid-template-columns: repeat(4, 1fr);
-          gap: 10px;
-          flex-shrink: 0;
+          gap: 12px;
         }
 
-        .dashboard-stat-card {
+        .kpi-card {
           background-color: var(--bg-surface);
-          border-radius: 10px;
+          border-radius: 12px;
           border: 1px solid var(--border-default);
-          padding: 10px 14px;
+          padding: 14px 16px;
+          display: flex;
+          flex-direction: column;
+          cursor: pointer;
+          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+          transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .kpi-card:hover {
+          transform: translateY(-1.5px);
+          border-color: var(--accent-primary);
+          box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
+        }
+        .kpi-card--hot {
+          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
+        }
+        .kpi-card--hot-reply {
+          border-color: rgba(6, 182, 212, 0.45);
+          background: linear-gradient(180deg, var(--bg-surface) 0%, rgba(6, 182, 212, 0.05) 100%);
+        }
+        .kpi-card--hot-approval {
+          border-color: rgba(245, 158, 11, 0.45);
+          background: linear-gradient(180deg, var(--bg-surface) 0%, rgba(245, 158, 11, 0.05) 100%);
+        }
+        .kpi-card--hot-deadline {
+          border-color: rgba(239, 68, 68, 0.45);
+          background: linear-gradient(180deg, var(--bg-surface) 0%, rgba(239, 68, 68, 0.05) 100%);
+        }
+        .kpi-card--hot-task {
+          border-color: rgba(59, 130, 246, 0.45);
+          background: linear-gradient(180deg, var(--bg-surface) 0%, rgba(59, 130, 246, 0.05) 100%);
+        }
+
+        /* Hàng 3: 2 Cột Workspace */
+        .dashboard-row-3 {
+          display: grid;
+          grid-template-columns: 1.15fr 0.85fr;
+          gap: 14px;
+          align-items: start;
+        }
+
+        .dashboard-panel {
+          background-color: var(--bg-surface);
+          border-radius: 14px;
+          border: 1px solid var(--border-default);
+          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+          overflow: hidden;
+          display: flex;
+          flex-direction: column;
+        }
+
+        .dashboard-panel-header {
+          padding: 10px 16px;
+          border-bottom: 1px solid var(--border-subtle);
           display: flex;
           align-items: center;
           justify-content: space-between;
-          gap: 10px;
+          width: 100%;
+          box-sizing: border-box;
+          background-color: var(--bg-surface);
+        }
+
+        .panel-tab-btn {
+          padding: 5px 11px;
+          border-radius: 6px;
+          border: none;
+          background: transparent;
+          color: var(--text-muted);
+          font-size: 12px;
+          font-weight: 600;
           cursor: pointer;
-          transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
-          box-shadow: var(--shadow-xs);
-          min-width: 0;
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          transition: all 0.12s ease;
+        }
+        .panel-tab-btn--active {
+          background-color: var(--accent-subtle);
+          color: var(--accent-primary);
         }
 
-        .dashboard-workspace-grid {
-          display: grid;
-          grid-template-columns: 1.2fr 0.9fr;
-          gap: 12px;
-          flex: 1;
-          min-height: 0;
+        .panel-tab-counter {
+          font-size: 10.5px;
+          padding: 1px 5px;
+          border-radius: 999px;
+          background-color: var(--border-default);
+          color: var(--text-muted);
+        }
+        .panel-tab-counter--active {
+          background-color: var(--accent-primary);
+          color: #ffffff;
         }
 
-        /* 💻 Desktop & Laptop phổ thông: Vừa khít 1 màn hình (Zero-scroll) */
-        @media (min-width: 1024px) {
-          .dashboard-container {
-            height: calc(100vh - 66px);
-            overflow: hidden;
-          }
+        .panel-view-all-btn {
+          background: none;
+          border: none;
+          color: var(--text-muted);
+          font-size: 11.5px;
+          font-weight: 500;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          gap: 2px;
+        }
+        .panel-view-all-btn:hover {
+          color: var(--accent-primary);
         }
 
-        /* 📱 Tablet (768px - 1023px): Cuộn dọc tự nhiên, thẻ 2x2 */
-        @media (max-width: 1023px) {
-          .dashboard-container {
-            height: auto;
-            min-height: 100%;
-            overflow-y: auto;
-            padding: 12px;
-          }
-          .dashboard-stats-grid {
-            grid-template-columns: repeat(2, 1fr);
-          }
-          .dashboard-workspace-grid {
-            grid-template-columns: 1fr;
-            min-height: auto;
-          }
+        .dashboard-panel-body {
+          max-height: 380px;
+          overflow-y: auto;
+          display: flex;
+          flex-direction: column;
         }
 
-        /* 📱 Smartphone / Điện thoại (< 768px, iPhone, Android): Xếp chồng mượt mà */
-        @media (max-width: 767px) {
-          .dashboard-container {
-            height: auto;
-            min-height: 100%;
-            overflow-y: auto;
-            padding: 8px 10px;
-            gap: 10px;
-          }
-          .dashboard-header-bar {
-            flex-direction: column;
-            align-items: stretch;
-            padding: 10px 12px;
-            gap: 8px;
-          }
-          .dashboard-header-actions {
-            display: flex;
-            align-items: center;
-            justifyContent: space-between;
-            flex-wrap: wrap;
-            gap: 6px;
-            width: 100%;
-          }
-          .hide-on-mobile {
-            display: none !important;
-          }
-          .dashboard-stats-grid {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 6px;
-          }
-          .dashboard-stat-card {
-            padding: 8px 10px;
-            gap: 6px;
-          }
-          .dashboard-workspace-grid {
-            grid-template-columns: 1fr;
-            min-height: auto;
-            gap: 10px;
-          }
+        .task-item-row {
+          display: flex;
+          align-items: flex-start;
+          gap: 10px;
+          padding: 10px 16px;
+          border-bottom: 1px solid var(--border-subtle);
+          transition: background 0.1s ease;
+        }
+        .task-item-row:hover {
+          background-color: var(--bg-surface-hover);
         }
 
-        /* Unified Office Badges */
-        .office-badge {
+        .task-checkbox {
+          margin-top: 2px;
+          width: 16px;
+          height: 16px;
+          border-radius: 4px;
+          border: 1.5px solid var(--border-strong);
+          background-color: transparent;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          flex-shrink: 0;
+          padding: 0;
+          transition: all 0.15s ease;
+        }
+        .task-checkbox:hover {
+          border-color: var(--success);
+          background-color: var(--success-bg);
+        }
+
+        .task-source-link {
+          font-size: 11px;
+          color: var(--accent-primary);
+          margin-top: 3px;
+          cursor: pointer;
           display: inline-flex;
           align-items: center;
           gap: 3px;
-          padding: 2px 7px;
-          border-radius: 5px;
-          font-size: 10.5px;
+          font-weight: 500;
+          max-width: 100%;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .urgent-email-row {
+          padding: 10px 14px;
+          border-bottom: 1px solid var(--border-subtle);
+          cursor: pointer;
+          transition: background 0.1s ease;
+          display: flex;
+          flex-direction: column;
+          gap: 3px;
+        }
+        .urgent-email-row:hover {
+          background-color: var(--bg-surface-hover);
+        }
+
+        .urgent-reply-btn {
+          font-size: 11px;
+          color: var(--accent-primary);
           font-weight: 600;
-          letter-spacing: 0.01em;
+          display: inline-flex;
+          align-items: center;
+          gap: 2px;
+        }
+
+        /* Hàng 4: Compact Chips */
+        .dashboard-row-4 {
+          background-color: var(--bg-surface);
+          border-radius: 10px;
+          border: 1px solid var(--border-default);
+          padding: 8px 14px;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+          flex-wrap: wrap;
+        }
+
+        .dashboard-chips-container {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          flex-wrap: wrap;
+          flex: 1;
+        }
+
+        .dashboard-chip {
+          padding: 4px 10px;
+          border-radius: 6px;
           border: 1px solid transparent;
+          font-size: 11px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 8px;
+          transition: all 0.12s ease;
+        }
+        .dashboard-chip:hover {
+          filter: brightness(0.96);
+          transform: translateY(-1px);
         }
 
-        .office-badge-deadline {
-          background-color: var(--badge-deadline-bg);
-          color: var(--badge-deadline-text);
-          border-color: var(--badge-deadline-border);
+        .dashboard-chip-count {
+          font-size: 10.5px;
+          font-weight: 700;
+          padding: 1px 6px;
+          border-radius: 999px;
+          background: rgba(0, 0, 0, 0.08);
+          margin-left: 4px;
         }
 
-        .office-badge-approval {
-          background-color: var(--badge-approval-bg);
-          color: var(--badge-approval-text);
-          border-color: var(--badge-approval-border);
+        /* ── Responsive Mobile & Tablet ──────────────────────────────────── */
+        @media (max-width: 1024px) {
+          .dashboard-row-2 {
+            grid-template-columns: repeat(2, 1fr);
+          }
+          .dashboard-row-3 {
+            grid-template-columns: 1fr;
+          }
         }
 
-        .office-badge-task {
-          background-color: var(--badge-task-bg);
-          color: var(--badge-task-text);
-          border-color: var(--badge-task-border);
-        }
-
-        .office-badge-reply {
-          background-color: var(--badge-reply-bg);
-          color: var(--badge-reply-text);
-          border-color: var(--badge-reply-border);
-        }
-
-        .office-badge-meeting {
-          background-color: var(--badge-meeting-bg);
-          color: var(--badge-meeting-text);
-          border-color: var(--badge-meeting-border);
-        }
-
-        .office-badge-neutral {
-          background-color: var(--badge-neutral-bg);
-          color: var(--badge-neutral-text);
-          border-color: var(--badge-neutral-border);
+        @media (max-width: 768px) {
+          .dashboard-content-wrapper {
+            padding: 10px 12px;
+            gap: 10px;
+          }
+          .dashboard-row-1 {
+            flex-direction: column;
+            align-items: stretch;
+            padding: 10px;
+          }
+          .dashboard-sync-btn {
+            justify-content: center;
+          }
+          .dashboard-row-2 {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 8px;
+          }
+          .dashboard-row-4 {
+            flex-direction: column;
+            align-items: flex-start;
+          }
         }
       `}</style>
     </div>

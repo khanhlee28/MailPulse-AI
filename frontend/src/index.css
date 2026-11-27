@@ -44,12 +44,12 @@
   color-scheme: light;
 
   /* Ambient Glass Background */
-  --bg-app: #f8fafc;
-  --bg-app-ambient: radial-gradient(circle at 50% 0%, rgba(79, 70, 229, 0.05) 0%, rgba(248, 250, 252, 1) 60%);
+  --bg-app: #f1f5f9;
+  --bg-app-ambient: radial-gradient(circle at 50% 0%, rgba(79, 70, 229, 0.04) 0%, rgba(241, 245, 249, 1) 60%);
   --bg-surface: #ffffff;
   --bg-surface-elevated: #ffffff;
-  --bg-surface-subtle: #f1f5f9;
-  --bg-surface-hover: #eef2f6;
+  --bg-surface-subtle: #f8fafc;
+  --bg-surface-hover: #f1f5f9;
   --bg-sidebar: rgba(255, 255, 255, 0.85);
   --bg-header: rgba(255, 255, 255, 0.88);
   --bg-card: #ffffff;

@@ -120,6 +120,17 @@ export default function ReadingStudio({
     }
   }, [messageId])
 
+  // Listen for 'R' shortcut to open reply composer
+  useEffect(() => {
+    const handleReplyShortcut = (e) => {
+      if (email && e.detail?.emailId === email.id) {
+        handleOpenReply()
+      }
+    }
+    window.addEventListener('mailpulse:reply-shortcut', handleReplyShortcut)
+    return () => window.removeEventListener('mailpulse:reply-shortcut', handleReplyShortcut)
+  }, [email])
+
   const formatFileSize = (bytes) => {
     if (!bytes || bytes === 0) return '0 B'
     const k = 1024
@@ -505,22 +516,23 @@ export default function ReadingStudio({
               style={{
                 display: 'inline-flex',
                 alignItems: 'center',
-                gap: '5px',
-                padding: '5px 12px',
-                borderRadius: 'var(--radius-full)',
-                border: '1px solid var(--glass-border-subtle)',
+                gap: '6px',
+                padding: '6px 14px',
+                borderRadius: '8px',
+                border: '1px solid var(--border-default)',
                 backgroundColor: 'var(--bg-surface)',
-                color: 'var(--text-secondary)',
-                fontSize: '12px',
-                fontWeight: 500,
+                color: 'var(--text-primary)',
+                fontSize: '12.5px',
+                fontWeight: 600,
                 cursor: 'pointer',
                 boxShadow: 'var(--shadow-xs)',
                 transition: 'all var(--transition-fast)',
               }}
-              title="Đóng chi tiết"
+              title="Quay lại danh sách hộp thư (Phím Esc)"
             >
-              <ArrowLeft size={13} />
-              <span>Quay lại</span>
+              <ArrowLeft size={14} />
+              <span>Quay lại hộp thư</span>
+              <kbd style={{ fontSize: '10px', padding: '1px 5px', borderRadius: '4px', background: 'var(--bg-surface-subtle)', border: '1px solid var(--border-default)', color: 'var(--text-muted)' }}>Esc</kbd>
             </button>
           )}
 
@@ -930,6 +942,7 @@ export default function ReadingStudio({
             messageId={messageId}
             analysis={analysis}
             onAnalysisUpdated={(data) => setAnalysis(data)}
+            onOpenSmartReply={(intent) => handleOpenAiReply(intent)}
           />
         </div>
 

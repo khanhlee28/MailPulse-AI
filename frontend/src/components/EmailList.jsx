@@ -5,12 +5,14 @@ import EmailListItem from './EmailListItem'
 export default function EmailList({
   emails = [],
   selectedEmailId = null,
+  focusedEmailId = null,
   isLoading = false,
   page = 1,
   pageSize = 25,
   total = 0,
   onPageChange,
   onSelectEmail,
+  onToggleStar,
 }) {
   const totalPages = Math.ceil(total / pageSize) || 1
 
@@ -100,7 +102,9 @@ export default function EmailList({
             key={email.id}
             email={email}
             isSelected={selectedEmailId === email.id}
+            isFocused={focusedEmailId === email.id}
             onClick={() => onSelectEmail(email.id)}
+            onToggleStar={onToggleStar}
           />
         ))}
       </div>

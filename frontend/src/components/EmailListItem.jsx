@@ -9,8 +9,6 @@ function getAvatarGradient(nameOrEmail = '') {
     'linear-gradient(135deg, #ec4899 0%, #f43f5e 100%)',
     'linear-gradient(135deg, #10b981 0%, #14b8a6 100%)',
     'linear-gradient(135deg, #f59e0b 0%, #ea580c 100%)',
-    'linear-gradient(135deg, #8b5cf6 0%, #d946ef 100%)',
-    'linear-gradient(135deg, #0284c7 0%, #2563eb 100%)',
   ]
   let hash = 0
   const str = nameOrEmail || 'User'
@@ -31,7 +29,13 @@ function getInitials(nameOrEmail = '') {
   return clean.slice(0, 2).toUpperCase()
 }
 
-export default function EmailListItem({ email, isSelected = false, onClick }) {
+export default function EmailListItem({
+  email,
+  isSelected = false,
+  isFocused = false,
+  onClick,
+  onToggleStar,
+}) {
   const formatDate = (dateStr) => {
     if (!dateStr) return ''
     try {
@@ -56,261 +60,271 @@ export default function EmailListItem({ email, isSelected = false, onClick }) {
   const initials = getInitials(email.sender_name || email.sender_email)
   const avatarBg = getAvatarGradient(email.sender_email || email.sender_name)
 
-  const priorityConfig = {
-    CRITICAL: { label: 'Khẩn cấp', bg: 'var(--danger-subtle)', color: 'var(--danger)' },
-    HIGH: { label: 'Ưu tiên', bg: 'var(--warning-subtle)', color: 'var(--warning)' },
-    MEDIUM: { label: 'Trung bình', bg: 'var(--accent-subtle)', color: 'var(--accent-primary)' },
-    LOW: { label: 'Bình thường', bg: 'var(--bg-surface-subtle)', color: 'var(--text-dim)' },
+  // Map category to unified office pastel badge class
+  const categoryConfig = {
+    DEADLINE: { label: 'Deadline', badge: 'office-badge-deadline' },
+    APPROVAL: { label: 'Chờ duyệt', badge: 'office-badge-approval' },
+    TASK: { label: 'Công việc', badge: 'office-badge-task' },
+    NEED_REPLY: { label: 'Cần trả lời', badge: 'office-badge-reply' },
+    MEETING: { label: 'Lịch họp', badge: 'office-badge-meeting' },
+    NOTIFICATION: { label: 'Biên lai', badge: 'office-badge-neutral' },
+    PROMOTION: { label: 'Quảng cáo', badge: 'office-badge-neutral' },
+    SPAM_OR_LOW_PRIORITY: { label: 'Thư rác', badge: 'office-badge-neutral' },
   }
 
-  const categoryLabels = {
-    WORK: 'Công việc',
-    ACTION_REQUIRED: 'Cần xử lý',
-    MEETING: 'Lịch họp',
-    INVOICE: 'Tài chính',
-    NEWSLETTER: 'Bản tin',
-    NOTIFICATION: 'Thông báo',
-    PERSONAL: 'Cá nhân',
-    SPAM: 'Rác',
-  }
-
-  const priorityInfo = email.priority_level ? priorityConfig[email.priority_level] : null
-  const categoryLabel = email.primary_category ? (categoryLabels[email.primary_category] || email.primary_category.replace('_', ' ')) : null
+  const catMeta = email.primary_category ? categoryConfig[email.primary_category] : null
+  const isUnread = !email.is_read
 
   return (
     <div
       onClick={onClick}
-      style={{
-        position: 'relative',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '6px',
-        padding: '12px 14px',
-        margin: '4px 8px',
-        borderRadius: '12px',
-        cursor: 'pointer',
-        backgroundColor: isSelected
-          ? 'var(--accent-subtle)'
-          : email.is_read
-          ? 'transparent'
-          : 'var(--glass-surface-elevated)',
-        border: isSelected
-          ? '1px solid var(--accent-primary)'
-          : '1px solid var(--glass-border-subtle)',
-        boxShadow: isSelected
-          ? '0 4px 14px rgba(99, 102, 241, 0.18)'
-          : email.is_read
-          ? 'none'
-          : '0 2px 6px rgba(0, 0, 0, 0.03)',
-        transition: 'all var(--transition-normal)',
-        userSelect: 'none',
-      }}
-      onMouseEnter={(e) => {
-        if (!isSelected) {
-          e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)'
-          e.currentTarget.style.borderColor = 'var(--border-strong)'
-          e.currentTarget.style.transform = 'translateY(-1px)'
-        }
-      }}
-      onMouseLeave={(e) => {
-        if (!isSelected) {
-          e.currentTarget.style.backgroundColor = email.is_read
-            ? 'transparent'
-            : 'var(--glass-surface-elevated)'
-          e.currentTarget.style.borderColor = 'var(--glass-border-subtle)'
-          e.currentTarget.style.transform = 'translateY(0)'
-        }
-      }}
+      className={`email-flat-row ${isUnread ? 'email-flat-row--unread' : 'email-flat-row--read'} ${
+        isFocused || isSelected ? 'email-flat-row--focused' : ''
+      }`}
     >
-      {/* Active selection bar indicator on left */}
-      {isSelected && (
-        <div
-          style={{
-            position: 'absolute',
-            left: 0,
-            top: '8px',
-            bottom: '8px',
-            width: '3.5px',
-            borderRadius: '0 3px 3px 0',
-            backgroundColor: 'var(--accent-primary)',
-          }}
+      {/* Selection Left Accent Indicator */}
+      {(isFocused || isSelected) && <div className="email-row-focus-indicator" />}
+
+      {/* Column 1: Star Toggle */}
+      <button
+        type="button"
+        onClick={(e) => {
+          e.stopPropagation()
+          if (onToggleStar) onToggleStar(email.id, !email.is_starred)
+        }}
+        className="email-row-star-btn"
+        title={email.is_starred ? 'Bỏ gắn sao' : 'Gắn sao email'}
+      >
+        <Star
+          size={15}
+          fill={email.is_starred ? '#f59e0b' : 'none'}
+          color={email.is_starred ? '#f59e0b' : 'var(--text-dim)'}
+          strokeWidth={email.is_starred ? 1.5 : 1.8}
         />
-      )}
+      </button>
 
-      {/* Row 1: Avatar + Sender Name + Timestamp + Star */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '9px', minWidth: 0, flex: 1 }}>
-          {/* Avatar */}
-          <div
-            style={{
-              width: '28px',
-              height: '28px',
-              borderRadius: '50%',
-              background: avatarBg,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              color: '#ffffff',
-              fontSize: '11px',
-              fontWeight: 700,
-              flexShrink: 0,
-              boxShadow: '0 2px 5px rgba(0,0,0,0.15)',
-            }}
-          >
-            {initials}
-          </div>
-
-          {/* Sender */}
-          <div style={{ minWidth: 0, display: 'flex', alignItems: 'center', gap: '6px' }}>
-            <span
-              style={{
-                fontSize: '13px',
-                fontWeight: email.is_read ? 500 : 700,
-                color: email.is_read ? 'var(--text-secondary)' : 'var(--text-primary)',
-                whiteSpace: 'nowrap',
-                overflow: 'hidden',
-                textOverflow: 'ellipsis',
-              }}
-              title={email.sender_email}
-            >
-              {senderDisplay}
-            </span>
-
-            {/* Unread Glowing Pulse Dot */}
-            {!email.is_read && (
-              <span
-                style={{
-                  width: '6px',
-                  height: '6px',
-                  borderRadius: '50%',
-                  backgroundColor: 'var(--accent-primary)',
-                  boxShadow: '0 0 6px var(--accent-glow)',
-                  flexShrink: 0,
-                }}
-              />
-            )}
-          </div>
+      {/* Column 2: Sender Avatar & Name */}
+      <div className="email-row-sender-col">
+        {isUnread && <span className="email-unread-dot" />}
+        <div className="email-row-avatar" style={{ background: avatarBg }}>
+          {initials}
         </div>
-
-        {/* Right meta: Star & Date */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-          {email.is_starred && (
-            <Star size={13} fill="#fbbf24" color="#fbbf24" style={{ flexShrink: 0 }} />
-          )}
-          <span
-            style={{
-              fontSize: '11px',
-              color: email.is_read ? 'var(--text-dim)' : 'var(--text-muted)',
-              fontWeight: email.is_read ? 400 : 600,
-            }}
-          >
-            {formatDate(email.received_at)}
-          </span>
-        </div>
+        <span className={`email-row-sender-name ${isUnread ? 'font-bold-primary' : 'font-normal-secondary'}`}>
+          {senderDisplay}
+        </span>
       </div>
 
-      {/* Row 2: Subject */}
-      <div
-        style={{
-          fontSize: '13px',
-          fontWeight: email.is_read ? 500 : 700,
-          color: email.is_read ? 'var(--text-primary)' : 'var(--text-primary)',
-          whiteSpace: 'nowrap',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          lineHeight: '1.3',
-        }}
-      >
-        {email.subject || '(Không có tiêu đề)'}
-      </div>
-
-      {/* Row 3: Snippet (1-2 lines preview) */}
-      <div
-        style={{
-          fontSize: '12px',
-          color: 'var(--text-muted)',
-          lineHeight: '1.4',
-          display: '-webkit-box',
-          WebkitLineClamp: 2,
-          WebkitBoxOrient: 'vertical',
-          overflow: 'hidden',
-          textOverflow: 'ellipsis',
-          wordBreak: 'break-word',
-        }}
-      >
-        {email.snippet || '(Không có nội dung tóm tắt)'}
-      </div>
-
-      {/* Row 4: Intelligent Badges (Priority, Category, Account, Attachment) */}
-      <div style={{ display: 'flex', alignItems: 'center', flexWrap: 'wrap', gap: '5px', marginTop: '2px' }}>
-        {priorityInfo && email.priority_level !== 'LOW' && (
-          <span
-            style={{
-              fontSize: '10px',
-              padding: '1px 6px',
-              borderRadius: 'var(--radius-pill)',
-              backgroundColor: priorityInfo.bg,
-              color: priorityInfo.color,
-              fontWeight: 600,
-              display: 'inline-flex',
-              alignItems: 'center',
-            }}
-          >
-            {priorityInfo.label}
+      {/* Column 3: Subject & Snippet (Single line with ellipsis) */}
+      <div className="email-row-content-col">
+        <span className={`email-row-subject ${isUnread ? 'font-bold-primary' : 'font-medium-primary'}`}>
+          {email.subject || '(Không có tiêu đề)'}
+        </span>
+        {email.snippet && (
+          <span className="email-row-snippet">
+            — {email.snippet}
           </span>
         )}
+      </div>
 
-        {categoryLabel && (
-          <span
-            style={{
-              fontSize: '10px',
-              padding: '1px 6px',
-              borderRadius: 'var(--radius-pill)',
-              backgroundColor: 'var(--bg-surface-subtle)',
-              border: '1px solid var(--border-subtle)',
-              color: 'var(--text-secondary)',
-              fontWeight: 500,
-            }}
-          >
-            {categoryLabel}
+      {/* Column 4: AI Category Badge (Office Pastel) */}
+      <div className="email-row-badge-col">
+        {catMeta && (
+          <span className={`office-badge ${catMeta.badge}`} style={{ fontSize: '10px', padding: '2px 7px' }}>
+            {catMeta.label}
           </span>
         )}
+      </div>
 
+      {/* Column 5: Attachment icon & Date */}
+      <div className="email-row-date-col">
         {email.has_attachment && (
-          <span
-            style={{
-              fontSize: '10px',
-              padding: '1px 5px',
-              borderRadius: 'var(--radius-pill)',
-              backgroundColor: 'var(--bg-surface-subtle)',
-              color: 'var(--text-dim)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '2px',
-            }}
-            title="Có tệp đính kèm"
-          >
-            <Paperclip size={10} />
-          </span>
+          <Paperclip size={13} color="var(--text-muted)" style={{ flexShrink: 0 }} />
         )}
-
-        {email.account_email && (
-          <span
-            style={{
-              fontSize: '9.5px',
-              color: 'var(--text-dim)',
-              marginLeft: 'auto',
-              maxWidth: '110px',
-              overflow: 'hidden',
-              textOverflow: 'ellipsis',
-              whiteSpace: 'nowrap',
-            }}
-            title={email.account_email}
-          >
-            {email.account_email.split('@')[0]}
-          </span>
-        )}
+        <span className={`email-row-date-text ${isUnread ? 'font-semibold-primary' : 'font-normal-muted'}`}>
+          {formatDate(email.received_at)}
+        </span>
       </div>
+
+      <style>{`
+        .email-flat-row {
+          position: relative;
+          display: flex;
+          align-items: center;
+          gap: 12px;
+          padding: 10px 16px;
+          border-bottom: 1px solid var(--border-subtle);
+          cursor: pointer;
+          user-select: none;
+          transition: background-color 0.12s ease;
+          background-color: var(--bg-surface);
+        }
+        .email-flat-row--read {
+          background-color: var(--bg-surface);
+        }
+        .email-flat-row--unread {
+          background-color: var(--bg-surface);
+        }
+        .email-flat-row:hover {
+          background-color: var(--bg-surface-hover);
+          box-shadow: inset 0 0 0 1px var(--border-default);
+        }
+        .email-flat-row--focused {
+          background-color: var(--accent-subtle) !important;
+        }
+
+        .email-row-focus-indicator {
+          position: absolute;
+          left: 0;
+          top: 0;
+          bottom: 0;
+          width: 3px;
+          background-color: var(--accent-primary);
+        }
+
+        .email-row-star-btn {
+          background: transparent;
+          border: none;
+          padding: 3px;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          border-radius: 4px;
+          color: var(--text-dim);
+          flex-shrink: 0;
+        }
+        .email-row-star-btn:hover {
+          background-color: var(--bg-surface-subtle);
+        }
+
+        .email-row-sender-col {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          width: 175px;
+          min-width: 150px;
+          flex-shrink: 0;
+        }
+
+        .email-unread-dot {
+          width: 6px;
+          height: 6px;
+          border-radius: 50%;
+          background-color: var(--accent-primary);
+          flex-shrink: 0;
+        }
+
+        .email-row-avatar {
+          width: 24px;
+          height: 24px;
+          border-radius: 50%;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          font-size: 10px;
+          font-weight: 700;
+          color: #ffffff;
+          flex-shrink: 0;
+        }
+
+        .email-row-sender-name {
+          font-size: 12.5px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .email-row-content-col {
+          flex: 1;
+          min-width: 0;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          overflow: hidden;
+          white-space: nowrap;
+        }
+
+        .email-row-subject {
+          font-size: 13px;
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+          flex-shrink: 0;
+          max-width: 55%;
+        }
+
+        .email-row-snippet {
+          font-size: 12px;
+          color: var(--text-muted);
+          overflow: hidden;
+          text-overflow: ellipsis;
+          white-space: nowrap;
+        }
+
+        .email-row-badge-col {
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+        }
+
+        .email-row-date-col {
+          width: 80px;
+          flex-shrink: 0;
+          display: flex;
+          align-items: center;
+          justify-content: flex-end;
+          gap: 6px;
+          text-align: right;
+        }
+
+        .email-row-date-text {
+          font-size: 11.5px;
+        }
+
+        .font-bold-primary {
+          color: var(--text-primary);
+          font-weight: 700;
+        }
+        .font-semibold-primary {
+          color: var(--text-primary);
+          font-weight: 600;
+        }
+        .font-medium-primary {
+          color: var(--text-primary);
+          font-weight: 500;
+        }
+        .font-normal-secondary {
+          color: var(--text-secondary);
+          font-weight: 500;
+        }
+        .font-normal-muted {
+          color: var(--text-muted);
+          font-weight: 400;
+        }
+
+        @media (max-width: 768px) {
+          .email-flat-row {
+            flex-direction: column;
+            align-items: stretch;
+            gap: 4px;
+            padding: 10px 12px;
+          }
+          .email-row-sender-col {
+            width: 100%;
+          }
+          .email-row-content-col {
+            max-width: 100%;
+          }
+          .email-row-subject {
+            max-width: 100%;
+          }
+          .email-row-date-col {
+            width: auto;
+            align-self: flex-end;
+            margin-top: -18px;
+          }
+        }
+      `}</style>
     </div>
   )
 }

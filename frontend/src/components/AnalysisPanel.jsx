@@ -1,7 +1,18 @@
 import React, { useState } from 'react'
-import { Sparkles, CheckSquare, Clock, RotateCw, AlertCircle, Check, ChevronDown, ChevronUp } from 'lucide-react'
-import PriorityBadge from './PriorityBadge'
-import CategoryBadge from './CategoryBadge'
+import {
+  Sparkles,
+  CheckSquare,
+  Clock,
+  RotateCw,
+  AlertCircle,
+  Check,
+  ChevronDown,
+  ChevronUp,
+  Plus,
+  ArrowRight,
+  ShieldCheck,
+  MessageSquare,
+} from 'lucide-react'
 import { analysisService } from '../services/analysisService'
 import { actionService } from '../services/actionService'
 
@@ -9,10 +20,11 @@ export default function AnalysisPanel({
   messageId,
   analysis,
   onAnalysisUpdated,
+  onOpenSmartReply,
 }) {
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [error, setError] = useState(null)
-  const [showDetails, setShowDetails] = useState(false)
+  const [showFullDetails, setShowFullDetails] = useState(false)
 
   const handleRunAnalysis = async (force = false) => {
     setIsAnalyzing(true)
@@ -45,339 +57,223 @@ export default function AnalysisPanel({
     }
   }
 
-  const formatDeadlineDate = (dateStr) => {
-    if (!dateStr) return null
-    try {
-      const d = new Date(dateStr)
-      return d.toLocaleString('vi-VN', {
-        weekday: 'short',
-        month: 'numeric',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-      })
-    } catch {
-      return dateStr
-    }
-  }
-
-  // State: Not yet analyzed or skipped
+  // Not yet analyzed or loading state
   if (!analysis || analysis.analysis_status === 'pending' || analysis.analysis_status === 'failed') {
     return (
-      <div
-        style={{
-          padding: '16px 18px',
-          borderRadius: 'var(--radius-sm)',
-          border: '1px dashed var(--accent-primary)',
-          backgroundColor: 'var(--accent-subtle)',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: '10px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-          <div>
-            <h3 style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)', margin: 0, display: 'flex', alignItems: 'center', gap: '7px' }}>
-              <Sparkles size={16} color="var(--accent-primary)" />
-              <span>Phân tích AI thông minh</span>
-            </h3>
-            <p style={{ fontSize: '12px', color: 'var(--text-muted)', margin: '3px 0 0 0' }}>
-              Tạo tóm tắt tự động, phát hiện mức độ ưu tiên, trích xuất việc cần làm và hạn chót.
-            </p>
+      <div className="ai-callout-panel ai-callout-panel--pending">
+        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
+            <Sparkles size={14} color="var(--accent-primary)" />
+            <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+              Trợ lý AI MailPulse (Chưa phân tích)
+            </span>
           </div>
 
           <button
             type="button"
-            disabled={isAnalyzing}
             onClick={() => handleRunAnalysis(true)}
-            style={{
-              padding: '7px 14px',
-              fontSize: '12.5px',
-              fontWeight: 600,
-              borderRadius: 'var(--radius-xs)',
-              border: 'none',
-              background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
-              color: '#ffffff',
-              cursor: isAnalyzing ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              boxShadow: '0 2px 6px var(--accent-glow)',
-              transition: 'all var(--transition-fast)',
-            }}
+            disabled={isAnalyzing}
+            className="ai-callout-action-btn"
           >
-            <RotateCw size={13} className={isAnalyzing ? 'spin-animation' : ''} style={{ animation: isAnalyzing ? 'spin 1s linear infinite' : 'none' }} />
+            <RotateCw size={11} style={{ animation: isAnalyzing ? 'spin 1s linear infinite' : 'none' }} />
             <span>{isAnalyzing ? 'Đang phân tích...' : 'Phân tích ngay'}</span>
           </button>
         </div>
 
         {error && (
-          <div
-            style={{
-              fontSize: '12px',
-              color: 'var(--danger)',
-              backgroundColor: 'var(--danger-subtle)',
-              padding: '6px 10px',
-              borderRadius: 'var(--radius-xs)',
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-            }}
-          >
-            <AlertCircle size={13} />
-            <span>{error}</span>
+          <div style={{ fontSize: '11px', color: 'var(--danger)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <AlertCircle size={11} /> {error}
           </div>
         )}
       </div>
     )
   }
 
-  // State: Skipped empty email
-  if (analysis.analysis_status === 'skipped') {
-    return (
-      <div
-        style={{
-          padding: '12px 16px',
-          borderRadius: 'var(--radius-sm)',
-          fontSize: '12.5px',
-          color: 'var(--text-muted)',
-          backgroundColor: 'var(--bg-surface-elevated)',
-          border: '1px solid var(--border-subtle)',
-        }}
-      >
-        ℹ️ <em>Email này không cần phân tích (nội dung ngắn hoặc thư tự động).</em>
-      </div>
-    )
-  }
+  // Completed AI Insights Callout
+  const actionsList = analysis.actions || []
+  const deadlinesList = analysis.deadlines || []
 
-  // State: Completed Analysis
   return (
-    <div
-      style={{
-        padding: '16px 18px',
-        display: 'flex',
-        flexDirection: 'column',
-        gap: '14px',
-        borderRadius: 'var(--radius-sm)',
-        border: '1px solid var(--border-subtle)',
-        backgroundColor: 'var(--bg-surface-elevated)',
-        boxShadow: 'var(--shadow-xs)',
-      }}
-    >
-      {/* Top Header of Intelligence Panel */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px' }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
-          <Sparkles size={16} color="var(--accent-primary)" />
-          <span style={{ fontWeight: 700, fontSize: '14px', color: 'var(--text-primary)' }}>
-            AI Insights
-          </span>
-          <PriorityBadge level={analysis.priority_level} score={analysis.priority_score} />
-          <CategoryBadge category={analysis.primary_category} />
-          {analysis.need_reply && (
-            <span
-              style={{
-                fontSize: '10.5px',
-                backgroundColor: 'rgba(56, 189, 248, 0.15)',
-                color: '#0284c7',
-                padding: '2px 7px',
-                borderRadius: 'var(--radius-pill)',
-                fontWeight: 600,
-              }}
-            >
-              CẦN TRẢ LỜI
-            </span>
-          )}
+    <div className="ai-callout-panel">
+      {/* ─── DÒNG 1: TÓM TẮT 1 CÂU TỪ AI ────────────────────────────────────── */}
+      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px' }}>
+        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '7px', flex: 1, minWidth: 0 }}>
+          <Sparkles size={15} color="var(--accent-primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
+          <div style={{ fontSize: '12.5px', color: 'var(--text-primary)', lineHeight: 1.45 }}>
+            <strong style={{ color: 'var(--accent-primary)', marginRight: '4px' }}>Tóm tắt AI:</strong>
+            {analysis.summary || 'Không có tóm tắt chi tiết.'}
+          </div>
         </div>
 
+        {/* Nút re-run mỏng */}
         <button
           type="button"
           onClick={() => handleRunAnalysis(true)}
           disabled={isAnalyzing}
+          title="Phân tích lại email này"
           style={{
-            background: 'transparent',
+            background: 'none',
             border: 'none',
-            color: 'var(--accent-primary)',
-            fontSize: '12px',
+            color: 'var(--text-dim)',
             cursor: 'pointer',
-            display: 'flex',
-            alignItems: 'center',
-            gap: '4px',
-            padding: 0,
-            fontWeight: 500,
+            padding: '2px',
+            flexShrink: 0,
           }}
         >
-          <RotateCw size={12} className={isAnalyzing ? 'spin-animation' : ''} style={{ animation: isAnalyzing ? 'spin 1s linear infinite' : 'none' }} />
-          <span>{isAnalyzing ? 'Đang cập nhật...' : 'Cập nhật lại'}</span>
+          <RotateCw size={12} style={{ animation: isAnalyzing ? 'spin 1s linear infinite' : 'none' }} />
         </button>
       </div>
 
-      {/* Summary Box */}
-      {analysis.summary && (
-        <div
-          style={{
-            padding: '12px 14px',
-            backgroundColor: 'var(--accent-subtle)',
-            borderRadius: 'var(--radius-xs)',
-            borderLeft: '3px solid var(--accent-primary)',
-          }}
-        >
-          <div
-            style={{
-              fontSize: '11px',
-              textTransform: 'uppercase',
-              letterSpacing: '0.05em',
-              color: 'var(--accent-primary)',
-              fontWeight: 700,
-              marginBottom: '4px',
-            }}
-          >
-            Tóm tắt cốt lõi
-          </div>
-          <p style={{ fontSize: '13px', color: 'var(--text-primary)', margin: 0, lineHeight: '1.6' }}>
-            {analysis.summary}
-          </p>
-        </div>
-      )}
-
-      {/* Priority Reason & Action Bar */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', flexWrap: 'wrap', gap: '8px' }}>
-        {analysis.priority_reason ? (
-          <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
-            <strong style={{ color: 'var(--text-secondary)' }}>Lý do ưu tiên:</strong> {analysis.priority_reason}
-          </div>
-        ) : <div />}
-
-        {/* Collapsible Pill Toggle */}
-        {((analysis.actions && analysis.actions.length > 0) || (analysis.deadlines && analysis.deadlines.length > 0)) && (
-          <button
-            type="button"
-            onClick={() => setShowDetails(!showDetails)}
-            style={{
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '5px 12px',
-              borderRadius: 'var(--radius-full)',
-              border: '1px solid var(--border-default)',
-              backgroundColor: showDetails ? 'var(--accent-subtle)' : 'var(--bg-surface)',
-              color: showDetails ? 'var(--accent-primary)' : 'var(--text-secondary)',
-              fontSize: '11.5px',
-              fontWeight: 600,
-              cursor: 'pointer',
-              transition: 'all var(--transition-fast)',
-            }}
-          >
-            <span>
-              {showDetails
-                ? 'Thu gọn chi tiết'
-                : `Xem việc cần làm & hạn chót (${(analysis.actions?.length || 0) + (analysis.deadlines?.length || 0)})`}
+      {/* ─── DÒNG 2: BADGE ĐỘ ƯU TIÊN + CÁC NÚT THAO TÁC NHANH ─────────────── */}
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginTop: '6px' }}>
+        {/* Badges */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          {analysis.primary_category && (
+            <span className="office-badge office-badge-task" style={{ fontSize: '10px' }}>
+              {analysis.primary_category.replace('_', ' ')}
             </span>
-            {showDetails ? <ChevronUp size={13} /> : <ChevronDown size={13} />}
-          </button>
-        )}
+          )}
+
+          {analysis.priority_level && analysis.priority_level !== 'LOW' && (
+            <span className={`office-badge ${analysis.priority_level === 'CRITICAL' ? 'office-badge-deadline' : 'office-badge-approval'}`} style={{ fontSize: '10px' }}>
+              Ưu tiên: {analysis.priority_level}
+            </span>
+          )}
+
+          {analysis.need_reply && (
+            <span className="office-badge office-badge-reply" style={{ fontSize: '10px' }}>
+              Cần phản hồi
+            </span>
+          )}
+
+          {deadlinesList.length > 0 && (
+            <span className="office-badge office-badge-deadline" style={{ fontSize: '10px' }}>
+              <Clock size={10} /> {deadlinesList.length} hạn chót
+            </span>
+          )}
+        </div>
+
+        {/* 2 Quick Action Buttons */}
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+          {(actionsList.length > 0 || deadlinesList.length > 0) && (
+            <button
+              type="button"
+              onClick={() => setShowFullDetails(!showFullDetails)}
+              className="ai-callout-secondary-btn"
+            >
+              <span>{showFullDetails ? 'Thu gọn' : `Chi tiết việc (${actionsList.length})`}</span>
+              {showFullDetails ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
+            </button>
+          )}
+
+          {onOpenSmartReply && (
+            <button
+              type="button"
+              onClick={onOpenSmartReply}
+              className="ai-callout-action-btn"
+            >
+              <Sparkles size={11} />
+              <span>AI Smart Reply</span>
+            </button>
+          )}
+        </div>
       </div>
 
-      {/* Collapsible Grid: Actions & Deadlines */}
-      {showDetails && (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(260px, 1fr))', gap: '12px', paddingTop: '8px', borderTop: '1px solid var(--border-subtle)' }}>
-          {/* Extracted Actions */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <CheckSquare size={13} color="var(--accent-primary)" />
-              <span>Việc cần làm ({analysis.actions?.length || 0})</span>
-            </div>
-
-            {analysis.actions && analysis.actions.length > 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                {analysis.actions.map((act) => (
-                  <div
-                    key={act.id}
-                    onClick={() => handleToggleActionStatus(act.id, act.status)}
-                    style={{
-                      display: 'flex',
-                      alignItems: 'center',
-                      gap: '9px',
-                      padding: '7px 10px',
-                      borderRadius: 'var(--radius-xs)',
-                      backgroundColor: act.status === 'completed' ? 'var(--success-subtle)' : 'var(--bg-surface)',
-                      border: '1px solid var(--border-subtle)',
-                      cursor: 'pointer',
-                      fontSize: '12px',
-                      transition: 'all var(--transition-fast)',
-                    }}
-                  >
-                    <input
-                      type="checkbox"
-                      checked={act.status === 'completed'}
-                      readOnly
-                      style={{ cursor: 'pointer', accentColor: 'var(--success)' }}
-                    />
-                    <span
-                      style={{
-                        flex: 1,
-                        color: act.status === 'completed' ? 'var(--text-dim)' : 'var(--text-primary)',
-                        textDecoration: act.status === 'completed' ? 'line-through' : 'none',
-                      }}
-                    >
-                      {act.title}
-                    </span>
-                  </div>
-                ))}
+      {/* ─── EXPANDABLE ACTION ITEMS & DEADLINES DRAWER ─────────────────────── */}
+      {showFullDetails && (actionsList.length > 0 || deadlinesList.length > 0) && (
+        <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(79, 70, 229, 0.15)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
+          {actionsList.map((act) => (
+            <div key={act.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11.5px', gap: '6px' }}>
+              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
+                <button
+                  type="button"
+                  onClick={() => handleToggleActionStatus(act.id, act.status)}
+                  style={{
+                    width: '14px',
+                    height: '14px',
+                    borderRadius: '3px',
+                    border: '1.5px solid var(--border-strong)',
+                    background: act.status === 'completed' ? 'var(--success)' : 'transparent',
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'center',
+                    cursor: 'pointer',
+                    padding: 0,
+                    flexShrink: 0,
+                  }}
+                >
+                  {act.status === 'completed' && <Check size={9} color="#fff" />}
+                </button>
+                <span style={{ textDecoration: act.status === 'completed' ? 'line-through' : 'none', color: act.status === 'completed' ? 'var(--text-dim)' : 'var(--text-primary)' }}>
+                  {act.title}
+                </span>
               </div>
-            ) : (
-              <span style={{ fontSize: '12px', color: 'var(--text-dim)', fontStyle: 'italic' }}>
-                Không có việc cần làm được phát hiện.
-              </span>
-            )}
-          </div>
-
-          {/* Extracted Deadlines */}
-          <div style={{ display: 'flex', flexDirection: 'column', gap: '6px' }}>
-            <div style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Clock size={13} color="var(--warning)" />
-              <span>Hạn chót & Thời gian ({analysis.deadlines?.length || 0})</span>
+              {act.assignee && <span className="office-badge office-badge-neutral" style={{ fontSize: '9px' }}>{act.assignee}</span>}
             </div>
+          ))}
 
-            {analysis.deadlines && analysis.deadlines.length > 0 ? (
-              <div style={{ display: 'flex', flexDirection: 'column', gap: '5px' }}>
-                {analysis.deadlines.map((dl) => (
-                  <div
-                    key={dl.id}
-                    style={{
-                      display: 'flex',
-                      flexDirection: 'column',
-                      gap: '2px',
-                      padding: '7px 10px',
-                      borderRadius: 'var(--radius-xs)',
-                      backgroundColor: 'var(--danger-subtle)',
-                      border: '1px solid var(--border-danger)',
-                      fontSize: '12px',
-                    }}
-                  >
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <span style={{ fontWeight: 600, color: 'var(--danger)' }}>
-                        {formatDeadlineDate(dl.deadline_at) || dl.raw_deadline_text}
-                      </span>
-                      <span style={{ fontSize: '10px', color: 'var(--text-dim)', textTransform: 'uppercase' }}>
-                        {dl.status}
-                      </span>
-                    </div>
-                    {dl.deadline_at && (
-                      <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
-                        Trích dẫn: "{dl.raw_deadline_text}"
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-            ) : (
-              <span style={{ fontSize: '12px', color: 'var(--text-dim)', fontStyle: 'italic' }}>
-                Không có hạn chót cụ thể.
-              </span>
-            )}
-          </div>
+          {deadlinesList.map((dl) => (
+            <div key={dl.id} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', color: 'var(--badge-deadline-text)' }}>
+              <Clock size={11} />
+              <span>{dl.raw_deadline_text}</span>
+            </div>
+          ))}
         </div>
       )}
+
+      {/* ─── STYLES ────────────────────────────────────────────────────────── */}
+      <style>{`
+        .ai-callout-panel {
+          background-color: var(--accent-subtle);
+          border-left: 3px solid var(--accent-primary);
+          border-radius: 6px;
+          padding: 9px 12px;
+          display: flex;
+          flex-direction: column;
+          gap: 4px;
+          transition: all 0.15s ease;
+        }
+
+        .ai-callout-panel--pending {
+          background-color: var(--bg-surface-subtle);
+          border-left: 3px solid var(--border-default);
+        }
+
+        .ai-callout-action-btn {
+          padding: 4px 10px;
+          border-radius: 6px;
+          border: none;
+          background-color: var(--accent-primary);
+          color: #ffffff;
+          font-size: 11px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          transition: background 0.12s ease;
+        }
+        .ai-callout-action-btn:hover {
+          background-color: var(--accent-hover);
+        }
+
+        .ai-callout-secondary-btn {
+          padding: 3px 8px;
+          border-radius: 6px;
+          border: 1px solid rgba(79, 70, 229, 0.25);
+          background-color: transparent;
+          color: var(--accent-primary);
+          font-size: 11px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 3px;
+        }
+        .ai-callout-secondary-btn:hover {
+          background-color: rgba(79, 70, 229, 0.08);
+        }
+      `}</style>
     </div>
   )
 }

@@ -6,22 +6,18 @@ import {
   Star,
   Paperclip,
   RotateCw,
-  Zap,
-  CheckSquare,
   Clock,
   Sparkles,
-  ExternalLink,
   Plus,
   Search,
   X,
-  Filter,
   Calendar,
   CreditCard,
   ShieldCheck,
   MessageSquare,
   Megaphone,
   Trash2,
-  Tag,
+  CheckSquare,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { emailService } from '../services/emailService'
@@ -30,8 +26,6 @@ import { connectedAccountService } from '../services/connectedAccountService'
 import { analysisService } from '../services/analysisService'
 import EmailList from '../components/EmailList'
 import ReadingStudio from '../components/ReadingStudio'
-import AccountFilter from '../components/AccountFilter'
-import SyncStatus from '../components/SyncStatus'
 import EmailComposer from '../components/EmailComposer'
 
 const AI_CATEGORIES = [
@@ -62,7 +56,10 @@ export default function Inbox() {
   const [totalEmails, setTotalEmails] = useState(0)
   const [dashboardSummary, setDashboardSummary] = useState(null)
 
-  // Selected Email for Reading Studio (Column 3)
+  // Focused email for keyboard navigation (J/K)
+  const [focusedEmailId, setFocusedEmailId] = useState(null)
+
+  // Selected Email for Full Reading View
   const [selectedEmailId, setSelectedEmailId] = useState(() => {
     const fromUrl = searchParams.get('selected') || searchParams.get('id')
     return fromUrl ? parseInt(fromUrl, 10) : null
@@ -71,7 +68,6 @@ export default function Inbox() {
   // Loading & Sync states
   const [isLoadingEmails, setIsLoadingEmails] = useState(false)
   const [isSyncing, setIsSyncing] = useState(false)
-  const [syncStatusData, setSyncStatusData] = useState(null)
   const [notification, setNotification] = useState(null)
   const [isComposeModalOpen, setIsComposeModalOpen] = useState(false)
 
@@ -95,6 +91,8 @@ export default function Inbox() {
       if (parsed && parsed !== selectedEmailId) {
         setSelectedEmailId(parsed)
       }
+    } else if (urlSelected === null && selectedEmailId !== null) {
+      setSelectedEmailId(null)
     }
   }, [searchParams])
 
@@ -118,6 +116,7 @@ export default function Inbox() {
   // Select an email and synchronize URL search param without reload
   const handleSelectEmail = (id) => {
     setSelectedEmailId(id)
+    if (id) setFocusedEmailId(id)
     const newParams = new URLSearchParams(searchParams)
     if (id) {
       newParams.set('selected', id)
@@ -135,20 +134,6 @@ export default function Inbox() {
       setAccounts(data || [])
     } catch (err) {
       console.error('Failed to load accounts:', err)
-    }
-  }, [])
-
-  // Load sync status for selected account
-  const loadSyncStatus = useCallback(async (accId) => {
-    if (!accId) {
-      setSyncStatusData(null)
-      return
-    }
-    try {
-      const status = await syncService.getSyncStatus(accId)
-      setSyncStatusData(status)
-    } catch {
-      setSyncStatusData(null)
     }
   }, [])
 
@@ -188,13 +173,12 @@ export default function Inbox() {
       }
 
       const res = await emailService.getEmails(params)
-      setEmails(res.items || [])
+      const items = res.items || []
+      setEmails(items)
       setTotalEmails(res.total || 0)
 
-      // If user hasn't selected an email yet and we are on desktop with emails available, select first email
-      if (res.items?.length > 0 && selectedEmailId === null && window.innerWidth >= 1200) {
-        // Auto-select first email for executive flow
-        handleSelectEmail(res.items[0].id)
+      if (items.length > 0 && !focusedEmailId) {
+        setFocusedEmailId(items[0].id)
       }
     } catch (err) {
       console.error('Failed to load emails:', err)
@@ -216,14 +200,6 @@ export default function Inbox() {
     loadEmails()
   }, [loadEmails])
 
-  useEffect(() => {
-    if (selectedAccountId) {
-      loadSyncStatus(selectedAccountId)
-    } else {
-      setSyncStatusData(null)
-    }
-  }, [selectedAccountId, loadSyncStatus])
-
   // Handle manual sync
   const handleSyncNow = async () => {
     const targetAccounts = selectedAccountId
@@ -233,7 +209,7 @@ export default function Inbox() {
     if (targetAccounts.length === 0) {
       setNotification({
         type: 'danger',
-        message: 'Không tìm thấy tài khoản hoạt động nào để đồng bộ.',
+        message: 'Chưa có tài khoản kết nối hoạt động để đồng bộ.',
       })
       return
     }
@@ -243,7 +219,6 @@ export default function Inbox() {
 
     try {
       let totalSynced = 0
-      let errorAccounts = []
       for (const acc of targetAccounts) {
         try {
           try {
@@ -255,26 +230,14 @@ export default function Inbox() {
           }
         } catch (accountErr) {
           console.warn(`Sync failed for account ${acc.email_address}:`, accountErr)
-          errorAccounts.push(acc.email_address)
         }
       }
 
-      if (errorAccounts.length === targetAccounts.length && targetAccounts.length > 0) {
-        setNotification({
-          type: 'danger',
-          message: 'Không thể đồng bộ hộp thư. Vui lòng kiểm tra lại kết nối.',
-        })
-      } else {
-        setNotification({
-          type: 'success',
-          message: `Đồng bộ & AI phân tích thành công! Đã xử lý ${totalSynced} thư qua ${targetAccounts.length - errorAccounts.length} tài khoản.`,
-        })
-      }
-
+      setNotification({
+        type: 'success',
+        message: `Đồng bộ & AI phân tích thành công! Đã xử lý ${totalSynced} thư.`,
+      })
       await loadEmails()
-      if (selectedAccountId) {
-        await loadSyncStatus(selectedAccountId)
-      }
       await loadDashboardSummary()
     } catch (err) {
       console.error('Sync failed:', err)
@@ -287,6 +250,113 @@ export default function Inbox() {
     }
   }
 
+  // Toggle star status locally
+  const handleToggleStar = (emailId, isStarred) => {
+    setEmails((prev) =>
+      prev.map((m) => (m.id === emailId ? { ...m, is_starred: isStarred } : m))
+    )
+  }
+
+  // ─── KEYBOARD SHORTCUTS (Linear & Gmail style: J/K/Enter/Esc/R/E) ──────────
+  useEffect(() => {
+    const handleKeyDown = (e) => {
+      // Don't intercept when user is typing in form inputs or modals
+      const tag = e.target.tagName?.toLowerCase()
+      if (tag === 'input' || tag === 'textarea' || tag === 'select' || e.target.isContentEditable) {
+        return
+      }
+
+      // 1. Reading View Active:
+      if (selectedEmailId) {
+        if (e.key === 'Escape') {
+          e.preventDefault()
+          handleSelectEmail(null)
+          return
+        }
+        if (e.key === 'j' || e.key === 'ArrowDown') {
+          e.preventDefault()
+          const idx = emails.findIndex((m) => m.id === selectedEmailId)
+          if (idx !== -1 && idx < emails.length - 1) {
+            handleSelectEmail(emails[idx + 1].id)
+          }
+          return
+        }
+        if (e.key === 'k' || e.key === 'ArrowUp') {
+          e.preventDefault()
+          const idx = emails.findIndex((m) => m.id === selectedEmailId)
+          if (idx > 0) {
+            handleSelectEmail(emails[idx - 1].id)
+          }
+          return
+        }
+        if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault()
+          window.dispatchEvent(
+            new CustomEvent('mailpulse:reply-shortcut', { detail: { emailId: selectedEmailId } })
+          )
+          return
+        }
+        if (e.key === 'e' || e.key === 'E') {
+          e.preventDefault()
+          setEmails((prev) =>
+            prev.map((m) => (m.id === selectedEmailId ? { ...m, is_read: !m.is_read } : m))
+          )
+          return
+        }
+      }
+
+      // 2. List View Active:
+      if (!selectedEmailId) {
+        if (e.key === 'j' || e.key === 'ArrowDown') {
+          e.preventDefault()
+          if (!emails.length) return
+          const currentIdx = emails.findIndex((m) => m.id === focusedEmailId)
+          if (currentIdx === -1 || currentIdx >= emails.length - 1) {
+            setFocusedEmailId(emails[0].id)
+          } else {
+            setFocusedEmailId(emails[currentIdx + 1].id)
+          }
+          return
+        }
+        if (e.key === 'k' || e.key === 'ArrowUp') {
+          e.preventDefault()
+          if (!emails.length) return
+          const currentIdx = emails.findIndex((m) => m.id === focusedEmailId)
+          if (currentIdx > 0) {
+            setFocusedEmailId(emails[currentIdx - 1].id)
+          } else {
+            setFocusedEmailId(emails[emails.length - 1].id)
+          }
+          return
+        }
+        if (e.key === 'Enter') {
+          e.preventDefault()
+          if (focusedEmailId) {
+            handleSelectEmail(focusedEmailId)
+          }
+          return
+        }
+        if (e.key === 'e' || e.key === 'E') {
+          e.preventDefault()
+          if (focusedEmailId) {
+            setEmails((prev) =>
+              prev.map((m) => (m.id === focusedEmailId ? { ...m, is_read: !m.is_read } : m))
+            )
+          }
+          return
+        }
+        if (e.key === 'r' || e.key === 'R') {
+          e.preventDefault()
+          setIsComposeModalOpen(true)
+          return
+        }
+      }
+    }
+
+    window.addEventListener('keydown', handleKeyDown)
+    return () => window.removeEventListener('keydown', handleKeyDown)
+  }, [selectedEmailId, focusedEmailId, emails])
+
   const folderItems = [
     { id: 'all', label: 'Tất cả thư', icon: InboxIcon },
     { id: 'unread', label: 'Chưa đọc', icon: Mail },
@@ -296,7 +366,9 @@ export default function Inbox() {
 
   const currentCategoryObj = AI_CATEGORIES.find((c) => c.id === selectedCategory)
   const activeFilterTitle = selectedCategory
-    ? (currentCategoryObj ? `${currentCategoryObj.label}` : selectedCategory)
+    ? currentCategoryObj
+      ? currentCategoryObj.label
+      : selectedCategory
     : activeFilter === 'unread'
     ? 'Thư chưa đọc'
     : activeFilter === 'starred'
@@ -305,171 +377,146 @@ export default function Inbox() {
     ? 'Thư có tệp đính kèm'
     : 'Hộp thư đến'
 
+  // =========================================================================
+  // VIEW MODE A: FULL-WIDTH READING STUDIO (WHEN AN EMAIL IS OPENED)
+  // =========================================================================
+  if (selectedEmailId) {
+    return (
+      <div className="inbox-reading-page-wrapper">
+        <ReadingStudio
+          messageId={selectedEmailId}
+          accounts={accounts}
+          onClose={() => handleSelectEmail(null)}
+          onEmailUpdated={() => loadEmails()}
+        />
+
+        <style>{`
+          .inbox-reading-page-wrapper {
+            width: 100%;
+            height: 100%;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            background-color: var(--bg-surface);
+          }
+        `}</style>
+      </div>
+    )
+  }
+
+  // =========================================================================
+  // VIEW MODE B: FULL-WIDTH INBOX EMAIL FEED (GMAIL & LINEAR STYLE)
+  // =========================================================================
   return (
-    <div
-      style={{
-        display: 'flex',
-        flex: 1,
-        height: '100%',
-        width: '100%',
-        overflow: 'hidden',
-        padding: '4px 16px 14px 16px',
-        gap: '12px',
-        boxSizing: 'border-box',
-      }}
-    >
-      {/* =========================================================================
-          COLUMN 1: NAVIGATOR (Apple Glass Floating Card ~220px)
-          ========================================================================= */}
-      <aside
-        style={{
-          width: '220px',
-          backgroundColor: 'var(--glass-surface)',
-          backdropFilter: 'blur(24px) saturate(190%)',
-          WebkitBackdropFilter: 'blur(24px) saturate(190%)',
-          border: '1px solid var(--glass-border)',
-          borderRadius: '16px',
-          boxShadow: 'var(--glass-shadow)',
-          display: 'flex',
-          flexDirection: 'column',
-          padding: '14px 10px',
-          gap: '12px',
-          overflowY: 'auto',
-          flexShrink: 0,
-        }}
-      >
-        {/* Sync Button Pill */}
-        <div>
-          <button
-            type="button"
-            disabled={isSyncing}
-            onClick={handleSyncNow}
-            style={{
-              width: '100%',
-              padding: '8px 12px',
-              fontSize: '12px',
-              fontWeight: 600,
-              borderRadius: 'var(--radius-full)',
-              border: '1px solid var(--border-default)',
-              backgroundColor: isSyncing ? 'var(--bg-surface-subtle)' : 'var(--bg-surface)',
-              color: 'var(--text-secondary)',
-              cursor: isSyncing ? 'not-allowed' : 'pointer',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              gap: '7px',
-              boxShadow: 'var(--shadow-xs)',
-              transition: 'all var(--transition-fast)',
-            }}
-            onMouseEnter={(e) => {
-              if (!isSyncing) e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)'
-            }}
-            onMouseLeave={(e) => {
-              if (!isSyncing) e.currentTarget.style.backgroundColor = 'var(--bg-surface)'
-            }}
-          >
-            <RotateCw size={13} className={isSyncing ? 'spin-animation' : ''} style={{ animation: isSyncing ? 'spin 1s linear infinite' : 'none' }} />
-            <span>{isSyncing ? 'Đang đồng bộ...' : 'Đồng bộ hộp thư'}</span>
+    <div className="inbox-feed-page-wrapper">
+      {/* Toast Notification */}
+      {notification && (
+        <div className={`inbox-toast inbox-toast--${notification.type}`}>
+          <span>{notification.message}</span>
+          <button type="button" onClick={() => setNotification(null)} className="inbox-toast-close">
+            ✕
           </button>
         </div>
+      )}
 
-        {/* Folders & Views */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-          <span
-            style={{
-              fontSize: '10.5px',
-              textTransform: 'uppercase',
-              letterSpacing: '0.06em',
-              color: 'var(--text-dim)',
-              fontWeight: 700,
-              padding: '4px 10px',
-            }}
-          >
-            Hộp thư
-          </span>
+      {/* ─── TOP CONTROL BAR ──────────────────────────────────────────────── */}
+      <div className="inbox-top-card">
+        {/* Row 1: Title, Count, Sync, Compose */}
+        <div className="inbox-title-row">
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
+            <h1 className="inbox-main-title">{activeFilterTitle}</h1>
+            <span className="inbox-count-pill">{totalEmails} thư</span>
 
-          {folderItems.map((f) => {
-            const active = activeFilter === f.id
-            const Icon = f.icon
-            return (
-              <button
-                key={f.id}
-                type="button"
-                onClick={() => {
-                  setActiveFilter(f.id)
-                  setPage(1)
-                }}
-                style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '9px',
-                  padding: '7px 12px',
-                  borderRadius: 'var(--radius-full)',
-                  background: active ? 'var(--accent-subtle)' : 'transparent',
-                  border: active ? '1px solid var(--border-subtle)' : '1px solid transparent',
-                  color: active ? 'var(--accent-primary)' : 'var(--text-secondary)',
-                  cursor: 'pointer',
-                  fontSize: '12.5px',
-                  textAlign: 'left',
-                  fontWeight: active ? 600 : 500,
-                  transition: 'all var(--transition-fast)',
-                }}
-                onMouseEnter={(e) => {
-                  if (!active) {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)'
-                    e.currentTarget.style.color = 'var(--text-primary)'
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!active) {
-                    e.currentTarget.style.backgroundColor = 'transparent'
-                    e.currentTarget.style.color = 'var(--text-secondary)'
-                  }
-                }}
-              >
-                <Icon size={14} strokeWidth={active ? 2.2 : 1.8} />
-                <span>{f.label}</span>
-              </button>
-            )
-          })}
-        </div>
-
-        {/* AI Category Filtering */}
-        <div style={{ display: 'flex', flexDirection: 'column', gap: '3px' }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '4px 10px' }}>
-            <span
-              style={{
-                fontSize: '10.5px',
-                textTransform: 'uppercase',
-                letterSpacing: '0.06em',
-                color: 'var(--text-dim)',
-                fontWeight: 700,
-                display: 'flex',
-                alignItems: 'center',
-                gap: '5px',
-              }}
-            >
-              <Sparkles size={11} color="var(--accent-primary)" />
-              Phân loại AI
-            </span>
             {selectedCategory && (
               <button
                 type="button"
                 onClick={() => handleSelectCategory(null)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'var(--accent-primary)',
-                  fontSize: '10.5px',
-                  cursor: 'pointer',
-                  padding: 0,
-                  fontWeight: 600,
-                }}
+                className="inbox-clear-cat-btn"
+                title="Bỏ lọc danh mục"
               >
-                Xóa lọc
+                <X size={12} />
+                <span>Xóa lọc</span>
               </button>
             )}
           </div>
+
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <button
+              type="button"
+              onClick={handleSyncNow}
+              disabled={isSyncing}
+              className="inbox-sync-btn"
+              title="Đồng bộ ngay với Google Workspace"
+            >
+              <RotateCw size={13} style={{ animation: isSyncing ? 'spin 1s linear infinite' : 'none' }} />
+              <span>{isSyncing ? 'Đang đồng bộ...' : 'Đồng bộ'}</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setIsComposeModalOpen(true)}
+              className="inbox-compose-btn"
+            >
+              <Plus size={14} strokeWidth={2.4} />
+              <span>Soạn thư</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Row 2: Status Filter Tabs & Search Bar */}
+        <div className="inbox-filter-search-row">
+          <div className="inbox-status-tabs">
+            {folderItems.map((f) => {
+              const active = activeFilter === f.id
+              const Icon = f.icon
+              return (
+                <button
+                  key={f.id}
+                  type="button"
+                  onClick={() => {
+                    setActiveFilter(f.id)
+                    setPage(1)
+                  }}
+                  className={`inbox-tab-btn ${active ? 'inbox-tab-btn--active' : ''}`}
+                >
+                  <Icon size={13} />
+                  <span>{f.label}</span>
+                </button>
+              )
+            })}
+          </div>
+
+          <div className="inbox-search-box">
+            <Search size={14} color="var(--text-dim)" />
+            <input
+              type="text"
+              placeholder="Tìm theo người gửi, tiêu đề... (⌘K)"
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="inbox-search-input"
+            />
+            {searchQuery && (
+              <button type="button" onClick={() => setSearchQuery('')} className="inbox-clear-search-btn">
+                <X size={12} />
+              </button>
+            )}
+          </div>
+        </div>
+
+        {/* Row 3: Horizontal AI Category Pills */}
+        <div className="inbox-ai-chips-scroll">
+          <span className="inbox-ai-chips-label">
+            <Sparkles size={12} color="var(--accent-primary)" />
+            <span>PHÂN LOẠI AI:</span>
+          </span>
+
+          <button
+            type="button"
+            onClick={() => handleSelectCategory(null)}
+            className={`inbox-cat-chip ${!selectedCategory ? 'inbox-cat-chip--active' : ''}`}
+          >
+            Tất cả
+          </button>
 
           {AI_CATEGORIES.map((cat) => {
             const active = selectedCategory === cat.id
@@ -480,333 +527,63 @@ export default function Inbox() {
                 key={cat.id}
                 type="button"
                 onClick={() => handleSelectCategory(cat.id)}
+                className={`inbox-cat-chip ${active ? 'inbox-cat-chip--active' : ''}`}
                 style={{
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                  padding: '6px 12px',
-                  borderRadius: 'var(--radius-full)',
-                  background: active ? `${cat.color}15` : 'transparent',
-                  border: active ? `1px solid ${cat.color}45` : '1px solid transparent',
-                  color: active ? cat.color : 'var(--text-muted)',
-                  cursor: 'pointer',
-                  fontSize: '12px',
-                  textAlign: 'left',
-                  fontWeight: active ? 600 : 500,
-                  transition: 'all var(--transition-fast)',
-                }}
-                onMouseEnter={(e) => {
-                  if (!active) {
-                    e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)'
-                    e.currentTarget.style.color = 'var(--text-primary)'
-                  }
-                }}
-                onMouseLeave={(e) => {
-                  if (!active) {
-                    e.currentTarget.style.backgroundColor = 'transparent'
-                    e.currentTarget.style.color = 'var(--text-muted)'
-                  }
+                  borderColor: active ? cat.color : undefined,
+                  color: active ? cat.color : undefined,
+                  backgroundColor: active ? `${cat.color}15` : undefined,
                 }}
               >
-                <span style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
-                  <Icon size={13} color={active ? cat.color : 'inherit'} strokeWidth={active ? 2.2 : 1.8} />
-                  <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                    {cat.label}
-                  </span>
-                </span>
-                {count > 0 && (
-                  <span
-                    style={{
-                      fontSize: '10px',
-                      backgroundColor: active ? cat.color : 'var(--bg-surface-subtle)',
-                      color: active ? '#ffffff' : 'var(--text-dim)',
-                      padding: '1px 6px',
-                      borderRadius: 'var(--radius-full)',
-                      fontWeight: 600,
-                    }}
-                  >
-                    {count}
-                  </span>
-                )}
+                <Icon size={12} color={active ? cat.color : 'inherit'} />
+                <span>{cat.label}</span>
+                {count > 0 && <span className="inbox-cat-chip-count">{count}</span>}
               </button>
             )
           })}
         </div>
+      </div>
 
-        {/* Account Filtering */}
-        <div style={{ marginTop: 'auto', borderTop: '1px solid var(--border-subtle)', paddingTop: '10px' }}>
-          <AccountFilter
-            accounts={accounts}
-            selectedAccountId={selectedAccountId}
-            onSelectAccount={(accId) => {
-              setSelectedAccountId(accId)
-              setPage(1)
-            }}
-          />
-        </div>
-      </aside>
-
-      {/* =========================================================================
-          COLUMN 2: EMAIL FEED (Apple Glass Floating Card ~380px)
-          ========================================================================= */}
-      <section
-        style={{
-          width: '380px',
-          minWidth: '320px',
-          maxWidth: '430px',
-          backgroundColor: 'var(--glass-surface)',
-          backdropFilter: 'blur(24px) saturate(190%)',
-          WebkitBackdropFilter: 'blur(24px) saturate(190%)',
-          border: '1px solid var(--glass-border)',
-          borderRadius: '16px',
-          boxShadow: 'var(--glass-shadow)',
-          display: 'flex',
-          flexDirection: 'column',
-          overflow: 'hidden',
-          flexShrink: 0,
-        }}
-      >
-        {/* Stream Header */}
-        <div
-          style={{
-            padding: '12px 16px',
-            borderBottom: '1px solid var(--glass-border-subtle)',
-            backgroundColor: 'var(--glass-surface-subtle)',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: '8px',
-          }}
-        >
-          {/* Title & Count & Refresh */}
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-              <h2 style={{ fontSize: '14.5px', fontWeight: 700, color: 'var(--text-primary)', margin: 0 }}>
-                {activeFilterTitle}
-              </h2>
-              <span
-                style={{
-                  fontSize: '11px',
-                  backgroundColor: 'var(--bg-surface-subtle)',
-                  color: 'var(--text-muted)',
-                  padding: '1px 6px',
-                  borderRadius: 'var(--radius-pill)',
-                  fontWeight: 500,
-                }}
-              >
-                {totalEmails}
-              </span>
-            </div>
-
-            <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <button
-                type="button"
-                onClick={loadEmails}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--text-dim)',
-                  cursor: 'pointer',
-                  padding: '4px',
-                  borderRadius: '4px',
-                  display: 'flex',
-                  alignItems: 'center',
-                }}
-                title="Làm mới danh sách"
-              >
-                <RotateCw size={13} />
-              </button>
-            </div>
-          </div>
-
-          {/* Quick Search Input */}
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: '6px',
-              padding: '5px 10px',
-              borderRadius: 'var(--radius-xs)',
-              backgroundColor: 'var(--bg-surface-subtle)',
-              border: '1px solid var(--border-subtle)',
-            }}
-          >
-            <Search size={13} color="var(--text-dim)" />
-            <input
-              type="text"
-              placeholder="Tìm theo người gửi, tiêu đề..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                flex: 1,
-                border: 'none',
-                background: 'transparent',
-                outline: 'none',
-                fontSize: '12px',
-                color: 'var(--text-primary)',
-              }}
-            />
-            {searchQuery && (
-              <button
-                type="button"
-                onClick={() => setSearchQuery('')}
-                style={{ background: 'transparent', border: 'none', color: 'var(--text-dim)', cursor: 'pointer', padding: 0 }}
-              >
-                <X size={12} />
-              </button>
-            )}
-          </div>
-
-          {/* Active Category Filter Chip */}
-          {selectedCategory && (
-            <div
-              style={{
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                padding: '5px 10px',
-                borderRadius: 'var(--radius-xs)',
-                backgroundColor: `${currentCategoryObj?.color || 'var(--accent-primary)'}14`,
-                border: `1px solid ${currentCategoryObj?.color || 'var(--accent-primary)'}35`,
-                fontSize: '11.5px',
-                color: currentCategoryObj?.color || 'var(--accent-primary)',
-                fontWeight: 600,
-              }}
-            >
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <Tag size={12} />
-                <span>Đang lọc: {currentCategoryObj?.label || selectedCategory}</span>
-              </div>
-              <button
-                type="button"
-                onClick={() => handleSelectCategory(null)}
-                style={{
-                  background: 'none',
-                  border: 'none',
-                  color: 'inherit',
-                  cursor: 'pointer',
-                  fontSize: '11px',
-                  display: 'flex',
-                  alignItems: 'center',
-                  gap: '3px',
-                  fontWeight: 600,
-                  padding: 0,
-                  opacity: 0.85,
-                }}
-                title="Bỏ lọc danh mục"
-              >
-                <X size={12} /> Bỏ lọc
-              </button>
-            </div>
-          )}
-        </div>
-
-        {/* Notification Banner */}
-        {notification && (
-          <div
-            style={{
-              padding: '6px 12px',
-              backgroundColor: notification.type === 'success' ? 'var(--success-subtle)' : 'var(--danger-subtle)',
-              color: notification.type === 'success' ? 'var(--success)' : 'var(--danger)',
-              fontSize: '12px',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              borderBottom: '1px solid var(--border-subtle)',
-            }}
-          >
-            <span>{notification.message}</span>
-            <button
-              type="button"
-              onClick={() => setNotification(null)}
-              style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', fontSize: '12px' }}
-            >
-              ✕
-            </button>
-          </div>
-        )}
-
-        {/* Email Cards Stream */}
-        <div style={{ flex: 1, overflow: 'hidden' }}>
-          <EmailList
-            emails={emails}
-            selectedEmailId={selectedEmailId}
-            isLoading={isLoadingEmails}
-            page={page}
-            pageSize={pageSize}
-            total={totalEmails}
-            onPageChange={(newPage) => setPage(newPage)}
-            onSelectEmail={handleSelectEmail}
-          />
-        </div>
-      </section>
-
-      {/* =========================================================================
-          COLUMN 3: EXECUTIVE READING STUDIO (Apple Glass Floating Card, flex: 1)
-          ========================================================================= */}
-      <main
-        style={{
-          flex: 1,
-          height: '100%',
-          overflow: 'hidden',
-          backgroundColor: 'var(--glass-surface)',
-          backdropFilter: 'blur(24px) saturate(190%)',
-          WebkitBackdropFilter: 'blur(24px) saturate(190%)',
-          border: '1px solid var(--glass-border)',
-          borderRadius: '16px',
-          boxShadow: 'var(--glass-shadow)',
-          display: 'flex',
-          flexDirection: 'column',
-        }}
-      >
-        <ReadingStudio
-          messageId={selectedEmailId}
-          accounts={accounts}
-          onClose={() => handleSelectEmail(null)}
-          onEmailUpdated={() => loadEmails()}
+      {/* ─── FULL-WIDTH FLAT EMAIL LIST ───────────────────────────────────── */}
+      <div className="inbox-list-card">
+        <EmailList
+          emails={emails}
+          selectedEmailId={selectedEmailId}
+          focusedEmailId={focusedEmailId}
+          isLoading={isLoadingEmails}
+          page={page}
+          pageSize={pageSize}
+          total={totalEmails}
+          onPageChange={(p) => setPage(p)}
+          onSelectEmail={handleSelectEmail}
+          onToggleStar={handleToggleStar}
         />
-      </main>
+      </div>
 
-      {/* =========================================================================
-          COMPOSE EMAIL MODAL (When clicking "Soạn thư mới")
-          ========================================================================= */}
+      {/* ─── DESKTOP KEYBOARD HELPER FOOTER ───────────────────────────────── */}
+      <div className="inbox-keyboard-bar">
+        <span>⌨️ Phím tắt:</span>
+        <span>
+          <kbd className="inbox-kbd">↑</kbd>/<kbd className="inbox-kbd">↓</kbd> hoặc <kbd className="inbox-kbd">J</kbd>/<kbd className="inbox-kbd">K</kbd> Chọn thư
+        </span>
+        <span className="inbox-bar-dot">•</span>
+        <span>
+          <kbd className="inbox-kbd">Enter</kbd> Đọc thư
+        </span>
+        <span className="inbox-bar-dot">•</span>
+        <span>
+          <kbd className="inbox-kbd">E</kbd> Đã đọc
+        </span>
+        <span className="inbox-bar-dot">•</span>
+        <span>
+          <kbd className="inbox-kbd">R</kbd> Soạn thư
+        </span>
+      </div>
+
+      {/* ─── COMPOSE EMAIL MODAL ──────────────────────────────────────────── */}
       {isComposeModalOpen && (
-        <div
-          style={{
-            position: 'fixed',
-            inset: 0,
-            zIndex: 1000,
-            backgroundColor: 'rgba(0, 0, 0, 0.55)',
-            backdropFilter: 'blur(4px)',
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'center',
-            padding: '20px',
-          }}
-        >
-          <div
-            style={{
-              width: '100%',
-              maxWidth: '780px',
-              maxHeight: '90vh',
-              overflowY: 'auto',
-              borderRadius: 'var(--radius-md)',
-              backgroundColor: 'var(--bg-surface)',
-              border: '1px solid var(--border-default)',
-              boxShadow: 'var(--shadow-xl)',
-              display: 'flex',
-              flexDirection: 'column',
-            }}
-          >
-            <div
-              style={{
-                padding: '12px 18px',
-                borderBottom: '1px solid var(--border-subtle)',
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'space-between',
-                backgroundColor: 'var(--bg-surface-elevated)',
-              }}
-            >
+        <div className="inbox-compose-backdrop">
+          <div className="inbox-compose-modal">
+            <div className="inbox-compose-header">
               <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
                 <Sparkles size={16} color="var(--accent-primary)" />
                 <span style={{ fontSize: '14px', fontWeight: 600, color: 'var(--text-primary)' }}>
@@ -816,14 +593,7 @@ export default function Inbox() {
               <button
                 type="button"
                 onClick={() => setIsComposeModalOpen(false)}
-                style={{
-                  background: 'transparent',
-                  border: 'none',
-                  color: 'var(--text-muted)',
-                  cursor: 'pointer',
-                  display: 'flex',
-                  alignItems: 'center',
-                }}
+                className="inbox-compose-close-btn"
               >
                 <X size={16} />
               </button>
@@ -835,13 +605,387 @@ export default function Inbox() {
               onDiscard={() => setIsComposeModalOpen(false)}
               onSent={() => {
                 setIsComposeModalOpen(false)
-                alert('Email đã được gửi thành công!')
                 loadEmails()
               }}
             />
           </div>
         </div>
       )}
+
+      {/* ─── CSS STYLES FOR THE FULL-WIDTH INBOX ────────────────────────────── */}
+      <style>{`
+        .inbox-feed-page-wrapper {
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          padding: 16px 24px;
+          max-width: 1280px;
+          margin: 0 auto;
+          width: 100%;
+          height: 100%;
+          box-sizing: border-box;
+          overflow: hidden;
+        }
+
+        .inbox-toast {
+          position: fixed;
+          top: 60px;
+          right: 24px;
+          z-index: 1000;
+          padding: 8px 14px;
+          border-radius: 8px;
+          font-size: 12.5px;
+          font-weight: 500;
+          display: flex;
+          align-items: center;
+          gap: 10px;
+          box-shadow: var(--shadow-md);
+        }
+        .inbox-toast--success {
+          background-color: var(--success-bg);
+          color: var(--success);
+          border: 1px solid var(--success-border);
+        }
+        .inbox-toast--danger {
+          background-color: var(--danger-bg);
+          color: var(--danger);
+          border: 1px solid var(--danger-border);
+        }
+        .inbox-toast-close {
+          background: transparent;
+          border: none;
+          color: inherit;
+          cursor: pointer;
+          padding: 0;
+          font-size: 12px;
+        }
+
+        /* Top card */
+        .inbox-top-card {
+          background-color: var(--bg-surface);
+          border: 1px solid var(--border-default);
+          border-radius: 12px;
+          padding: 12px 16px;
+          display: flex;
+          flex-direction: column;
+          gap: 10px;
+          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+          flex-shrink: 0;
+        }
+
+        .inbox-title-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          flex-wrap: wrap;
+          gap: 10px;
+        }
+
+        .inbox-main-title {
+          font-size: 17px;
+          font-weight: 700;
+          color: var(--text-primary);
+          margin: 0;
+          letter-spacing: -0.01em;
+        }
+
+        .inbox-count-pill {
+          font-size: 11.5px;
+          font-weight: 600;
+          padding: 2px 8px;
+          border-radius: 999px;
+          background-color: var(--bg-surface-subtle);
+          color: var(--text-muted);
+          border: 1px solid var(--border-subtle);
+        }
+
+        .inbox-clear-cat-btn {
+          background-color: var(--accent-subtle);
+          color: var(--accent-primary);
+          border: 1px solid var(--accent-glow);
+          border-radius: 6px;
+          padding: 2px 8px;
+          font-size: 11px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+        }
+
+        .inbox-sync-btn {
+          padding: 6px 12px;
+          border-radius: 8px;
+          border: 1px solid var(--border-default);
+          background-color: var(--bg-surface);
+          color: var(--text-secondary);
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          transition: all 0.12s ease;
+        }
+        .inbox-sync-btn:hover:not(:disabled) {
+          background-color: var(--bg-surface-hover);
+          border-color: var(--border-strong);
+        }
+
+        .inbox-compose-btn {
+          padding: 6px 14px;
+          border-radius: 8px;
+          border: none;
+          background-color: var(--accent-primary);
+          color: #ffffff;
+          font-size: 12px;
+          font-weight: 600;
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          transition: background 0.12s ease;
+        }
+        .inbox-compose-btn:hover {
+          background-color: var(--accent-hover);
+        }
+
+        .inbox-filter-search-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          flex-wrap: wrap;
+        }
+
+        .inbox-status-tabs {
+          display: flex;
+          align-items: center;
+          gap: 4px;
+          overflow-x: auto;
+        }
+
+        .inbox-tab-btn {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 5px 12px;
+          border-radius: 8px;
+          border: 1px solid transparent;
+          background: transparent;
+          color: var(--text-secondary);
+          font-size: 12.5px;
+          font-weight: 500;
+          cursor: pointer;
+          transition: all 0.12s ease;
+          white-space: nowrap;
+        }
+        .inbox-tab-btn:hover {
+          background-color: var(--bg-surface-hover);
+          color: var(--text-primary);
+        }
+        .inbox-tab-btn--active {
+          background-color: var(--accent-subtle) !important;
+          color: var(--accent-primary) !important;
+          font-weight: 600;
+          border-color: var(--accent-glow) !important;
+        }
+
+        .inbox-search-box {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          padding: 5px 10px;
+          border-radius: 8px;
+          background-color: var(--bg-surface-subtle);
+          border: 1px solid var(--border-default);
+          width: 260px;
+          transition: all 0.15s ease;
+        }
+        .inbox-search-box:focus-within {
+          background-color: var(--bg-surface);
+          border-color: var(--accent-primary);
+          box-shadow: 0 0 0 2px var(--accent-glow);
+          width: 300px;
+        }
+
+        .inbox-search-input {
+          flex: 1;
+          border: none;
+          background: transparent;
+          outline: none;
+          font-size: 12px;
+          color: var(--text-primary);
+        }
+
+        .inbox-clear-search-btn {
+          background: transparent;
+          border: none;
+          color: var(--text-dim);
+          cursor: pointer;
+          padding: 0;
+          display: flex;
+          align-items: center;
+        }
+
+        /* Category Chips Horizontal Bar */
+        .inbox-ai-chips-scroll {
+          display: flex;
+          align-items: center;
+          gap: 6px;
+          overflow-x: auto;
+          padding-top: 4px;
+          border-top: 1px solid var(--border-subtle);
+        }
+
+        .inbox-ai-chips-label {
+          font-size: 11px;
+          font-weight: 700;
+          color: var(--text-dim);
+          letter-spacing: 0.04em;
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          flex-shrink: 0;
+          margin-right: 2px;
+        }
+
+        .inbox-cat-chip {
+          display: inline-flex;
+          align-items: center;
+          gap: 6px;
+          padding: 3px 9px;
+          border-radius: 6px;
+          border: 1px solid var(--border-subtle);
+          background-color: var(--bg-surface);
+          color: var(--text-secondary);
+          font-size: 11.5px;
+          font-weight: 500;
+          cursor: pointer;
+          white-space: nowrap;
+          transition: all 0.12s ease;
+        }
+        .inbox-cat-chip:hover {
+          background-color: var(--bg-surface-hover);
+          color: var(--text-primary);
+        }
+        .inbox-cat-chip--active {
+          border-color: var(--accent-primary) !important;
+          background-color: var(--accent-subtle) !important;
+          color: var(--accent-primary) !important;
+          font-weight: 600;
+        }
+
+        .inbox-cat-chip-count {
+          font-size: 10px;
+          font-weight: 700;
+          padding: 0 5px;
+          border-radius: 999px;
+          background: rgba(0, 0, 0, 0.08);
+        }
+
+        /* List container card */
+        .inbox-list-card {
+          flex: 1;
+          background-color: var(--bg-surface);
+          border: 1px solid var(--border-default);
+          border-radius: 12px;
+          overflow: hidden;
+          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
+          display: flex;
+          flex-direction: column;
+          min-height: 0;
+        }
+
+        /* Bottom keyboard helper */
+        .inbox-keyboard-bar {
+          display: flex;
+          align-items: center;
+          justifyContent: center;
+          gap: 8px;
+          padding: 6px 14px;
+          background-color: var(--bg-surface);
+          border: 1px solid var(--border-default);
+          border-radius: 8px;
+          font-size: 11.5px;
+          color: var(--text-muted);
+          flex-shrink: 0;
+        }
+
+        .inbox-kbd {
+          padding: 1px 5px;
+          border-radius: 4px;
+          background-color: var(--bg-surface-subtle);
+          border: 1px solid var(--border-default);
+          font-size: 10.5px;
+          font-family: monospace;
+          color: var(--text-secondary);
+        }
+
+        .inbox-bar-dot {
+          color: var(--border-strong);
+        }
+
+        /* Compose modal */
+        .inbox-compose-backdrop {
+          position: fixed;
+          inset: 0;
+          z-index: 1000;
+          background-color: rgba(15, 23, 42, 0.55);
+          backdrop-filter: blur(4px);
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          padding: 20px;
+        }
+
+        .inbox-compose-modal {
+          width: 100%;
+          max-width: 780px;
+          max-height: 90vh;
+          overflow-y: auto;
+          border-radius: 12px;
+          background-color: var(--bg-surface);
+          border: 1px solid var(--border-default);
+          box-shadow: var(--shadow-xl);
+          display: flex;
+          flex-direction: column;
+        }
+
+        .inbox-compose-header {
+          padding: 12px 18px;
+          border-bottom: 1px solid var(--border-subtle);
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          background-color: var(--bg-surface-elevated);
+        }
+
+        .inbox-compose-close-btn {
+          background: transparent;
+          border: none;
+          color: var(--text-muted);
+          cursor: pointer;
+          display: flex;
+          align-items: center;
+        }
+
+        @media (max-width: 768px) {
+          .inbox-feed-page-wrapper {
+            padding: 10px;
+            gap: 8px;
+          }
+          .inbox-search-box {
+            width: 100%;
+          }
+          .inbox-search-box:focus-within {
+            width: 100%;
+          }
+          .inbox-keyboard-bar {
+            display: none;
+          }
+        }
+      `}</style>
     </div>
   )
 }
