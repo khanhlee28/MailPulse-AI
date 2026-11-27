@@ -18,7 +18,7 @@ By default the AI features can run fully on your own machine, so email content i
 2. In `backend/.env` set `AI_PROVIDER=ollama` (see `backend/.env.example` for `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT_SECONDS`).
 3. Restart the backend. If Ollama is unreachable, drafts fall back to the offline Mock provider and are marked `mock_fallback`.
 
-`AI_PROVIDER=gemini` sends email content to Google's Gemini API and `mock` uses offline heuristics only. The Render blueprint cannot reach an Ollama instance on your machine, so a hosted deployment needs its own AI server.
+`AI_PROVIDER=mock` uses offline heuristics only. No external AI API is used. The Render blueprint defaults to `mock` because it cannot reach an Ollama instance on your machine; a hosted deployment needs its own Ollama server.
 
 ## Deployment
 
