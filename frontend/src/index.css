@@ -44,24 +44,24 @@
   color-scheme: light;
 
   /* Ambient Glass Background */
-  --bg-app: #f4f6fb;
-  --bg-app-ambient: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.08) 0%, rgba(244, 246, 251, 1) 60%);
+  --bg-app: #f8fafc;
+  --bg-app-ambient: radial-gradient(circle at 50% 0%, rgba(79, 70, 229, 0.05) 0%, rgba(248, 250, 252, 1) 60%);
   --bg-surface: #ffffff;
   --bg-surface-elevated: #ffffff;
-  --bg-surface-subtle: #f1f4f9;
-  --bg-surface-hover: #e8ecf4;
-  --bg-sidebar: rgba(255, 255, 255, 0.78);
-  --bg-header: rgba(255, 255, 255, 0.82);
+  --bg-surface-subtle: #f1f5f9;
+  --bg-surface-hover: #eef2f6;
+  --bg-sidebar: rgba(255, 255, 255, 0.85);
+  --bg-header: rgba(255, 255, 255, 0.88);
   --bg-card: #ffffff;
 
   /* Apple Glass Tokens */
-  --glass-surface: rgba(255, 255, 255, 0.75);
-  --glass-surface-subtle: rgba(255, 255, 255, 0.45);
-  --glass-surface-elevated: rgba(255, 255, 255, 0.9);
-  --glass-border: rgba(255, 255, 255, 0.85);
-  --glass-border-subtle: rgba(226, 232, 240, 0.7);
-  --glass-shadow: 0 10px 30px -5px rgba(31, 38, 135, 0.07), 0 2px 6px -1px rgba(0, 0, 0, 0.04);
-  --glass-glow: 0 0 20px rgba(99, 102, 241, 0.18);
+  --glass-surface: rgba(255, 255, 255, 0.85);
+  --glass-surface-subtle: rgba(255, 255, 255, 0.55);
+  --glass-surface-elevated: rgba(255, 255, 255, 0.95);
+  --glass-border: rgba(255, 255, 255, 0.9);
+  --glass-border-subtle: rgba(226, 232, 240, 0.8);
+  --glass-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(0, 0, 0, 0.03);
+  --glass-glow: 0 0 20px rgba(79, 70, 229, 0.12);
 
   /* Typography / Text colors */
   --text-primary: #0f172a;
@@ -70,18 +70,43 @@
   --text-dim: #94a3b8;
 
   /* Borders & Dividers */
-  --border-subtle: #edf2f7;
+  --border-subtle: #f1f5f9;
   --border-default: #e2e8f0;
   --border-strong: #cbd5e1;
-  --border-focus: #6366f1;
+  --border-focus: #4f46e5;
 
-  /* Accent (Indigo/Purple calibrated for Apple aesthetic) */
-  --accent-primary: #5850ec;
-  --accent-hover: #4b41e0;
+  /* Accent (Indigo Linear/Notion calibrated) */
+  --accent-primary: #4f46e5;
+  --accent-hover: #4338ca;
   --accent-subtle: #eef2ff;
   --accent-text: #ffffff;
   --accent-text-subtle: #4f46e5;
-  --accent-glow: rgba(88, 80, 236, 0.25);
+  --accent-glow: rgba(79, 70, 229, 0.2);
+
+  /* Pastel Badge Design System (Clean Office) */
+  --badge-deadline-bg: #fef2f2;
+  --badge-deadline-text: #dc2626;
+  --badge-deadline-border: #fecaca;
+
+  --badge-approval-bg: #fffbeb;
+  --badge-approval-text: #d97706;
+  --badge-approval-border: #fde68a;
+
+  --badge-task-bg: #eff6ff;
+  --badge-task-text: #2563eb;
+  --badge-task-border: #bfdbfe;
+
+  --badge-reply-bg: #f0fdf4;
+  --badge-reply-text: #16a34a;
+  --badge-reply-border: #bbf7d0;
+
+  --badge-meeting-bg: #faf5ff;
+  --badge-meeting-text: #7c3aed;
+  --badge-meeting-border: #e9d5ff;
+
+  --badge-neutral-bg: #f8fafc;
+  --badge-neutral-text: #475569;
+  --badge-neutral-border: #e2e8f0;
 
   /* Semantic status states */
   --success: #10b981;
@@ -178,6 +203,31 @@
   --info: #38bdf8;
   --info-bg: rgba(56, 189, 248, 0.14);
   --info-border: rgba(56, 189, 248, 0.28);
+
+  /* Pastel Badge Design System (Dark mode calibrated) */
+  --badge-deadline-bg: rgba(239, 68, 68, 0.16);
+  --badge-deadline-text: #fca5a5;
+  --badge-deadline-border: rgba(239, 68, 68, 0.32);
+
+  --badge-approval-bg: rgba(245, 158, 11, 0.16);
+  --badge-approval-text: #fcd34d;
+  --badge-approval-border: rgba(245, 158, 11, 0.32);
+
+  --badge-task-bg: rgba(59, 130, 246, 0.16);
+  --badge-task-text: #93c5fd;
+  --badge-task-border: rgba(59, 130, 246, 0.32);
+
+  --badge-reply-bg: rgba(16, 185, 129, 0.16);
+  --badge-reply-text: #6ee7b7;
+  --badge-reply-border: rgba(16, 185, 129, 0.32);
+
+  --badge-meeting-bg: rgba(139, 92, 246, 0.16);
+  --badge-meeting-text: #c4b5fd;
+  --badge-meeting-border: rgba(139, 92, 246, 0.32);
+
+  --badge-neutral-bg: rgba(148, 163, 184, 0.16);
+  --badge-neutral-text: #cbd5e1;
+  --badge-neutral-border: rgba(148, 163, 184, 0.28);
 
   /* Shadows */
   --shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.3);

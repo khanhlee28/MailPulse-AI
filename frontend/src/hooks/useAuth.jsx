@@ -17,6 +17,18 @@ export const AuthProvider = ({ children }) => {
   // Verify and fetch profile on app mount if token exists
   useEffect(() => {
     const initAuth = async () => {
+      const urlParams = new URLSearchParams(window.location.search)
+      if (urlParams.get('demo') === '1' && !localStorage.getItem('mailpulse_access_token')) {
+        try {
+          const quickData = await AuthService.quickLogin('polkhanh@gmail.com')
+          handleAuthSuccess(quickData)
+          setIsLoading(false)
+          return
+        } catch (err) {
+          console.error('Auto demo login failed:', err)
+        }
+      }
+
       const token = localStorage.getItem('mailpulse_access_token')
       if (token) {
         try {
