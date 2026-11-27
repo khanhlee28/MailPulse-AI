@@ -526,6 +526,9 @@ export default function AppShell({ children }) {
           .header-search-form {
             width: 140px !important;
           }
+          main {
+            overflow-y: auto !important;
+          }
         }
       `}</style>
     </div>

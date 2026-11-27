@@ -59,19 +59,7 @@ function CompactStatCard({ icon: Icon, label, value, subtitle, badgeClass, onCli
   return (
     <div
       onClick={onClick}
-      style={{
-        backgroundColor: 'var(--bg-surface)',
-        borderRadius: '10px',
-        border: '1px solid var(--border-default)',
-        padding: '10px 14px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '12px',
-        cursor: onClick ? 'pointer' : 'default',
-        transition: 'all 0.15s cubic-bezier(0.16, 1, 0.3, 1)',
-        boxShadow: 'var(--shadow-xs)',
-      }}
+      className="dashboard-stat-card"
       onMouseEnter={(e) => {
         if (!onClick) return
         e.currentTarget.style.transform = 'translateY(-1.5px)'
@@ -85,25 +73,25 @@ function CompactStatCard({ icon: Icon, label, value, subtitle, badgeClass, onCli
         e.currentTarget.style.boxShadow = 'var(--shadow-xs)'
       }}
     >
-      <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
-        <span className={`office-badge ${badgeClass}`} style={{ padding: '6px', borderRadius: '8px', flexShrink: 0 }}>
-          <Icon size={15} strokeWidth={2.2} />
+      <div style={{ display: 'flex', alignItems: 'center', gap: '8px', minWidth: 0 }}>
+        <span className={`office-badge ${badgeClass}`} style={{ padding: '5px', borderRadius: '7px', flexShrink: 0 }}>
+          <Icon size={14} strokeWidth={2.2} />
         </span>
         <div style={{ minWidth: 0 }}>
-          <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.02em', whiteSpace: 'nowrap' }}>
+          <div style={{ fontSize: '11px', color: 'var(--text-muted)', fontWeight: 600, textTransform: 'uppercase', letterSpacing: '0.02em', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
             {label}
           </div>
-          <div style={{ fontSize: '11px', color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+          <div className="hide-on-mobile" style={{ fontSize: '10.5px', color: 'var(--text-dim)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
             {subtitle}
           </div>
         </div>
       </div>
 
-      <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexShrink: 0 }}>
-        <span style={{ fontSize: '20px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: '4px', flexShrink: 0 }}>
+        <span style={{ fontSize: '19px', fontWeight: 800, color: 'var(--text-primary)', letterSpacing: '-0.02em' }}>
           {typeof value === 'number' ? animated : value}
         </span>
-        <ArrowUpRight size={13} color="var(--text-dim)" style={{ opacity: 0.6 }} />
+        <ArrowUpRight size={12} color="var(--text-dim)" style={{ opacity: 0.6 }} />
       </div>
     </div>
   )
@@ -255,18 +243,7 @@ export default function Dashboard() {
   ]
 
   return (
-    <div style={{
-      padding: '12px 18px',
-      display: 'flex',
-      flexDirection: 'column',
-      gap: '12px',
-      maxWidth: '1440px',
-      margin: '0 auto',
-      width: '100%',
-      height: 'calc(100vh - 66px)',
-      boxSizing: 'border-box',
-      overflow: 'hidden',
-    }}>
+    <div className="dashboard-container">
 
       {/* ─── NOTIFICATION TOAST ────────────────────────────────────────────── */}
       {notification && (
@@ -293,27 +270,16 @@ export default function Dashboard() {
         </div>
       )}
 
-      {/* ─── 1. COMPACT OFFICE HEADER BAR (Cao chỉ ~46px) ──────────────────── */}
-      <div style={{
-        backgroundColor: 'var(--bg-surface)',
-        borderRadius: '10px',
-        border: '1px solid var(--border-default)',
-        padding: '8px 16px',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'space-between',
-        gap: '12px',
-        boxShadow: 'var(--shadow-xs)',
-        flexShrink: 0,
-      }}>
+      {/* ─── 1. COMPACT OFFICE HEADER BAR ──────────────────────────────────── */}
+      <div className="dashboard-header-bar">
         {/* Left: Greeting + status text */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
           <h1 style={{ fontSize: '15px', fontWeight: 700, color: 'var(--text-primary)', margin: 0, whiteSpace: 'nowrap' }}>
             {greeting}, {(user?.full_name || 'Khánh').split(' ').pop()} 👋
           </h1>
-          <span style={{ color: 'var(--border-strong)', fontSize: '11px' }}>•</span>
-          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>
-            <span style={{ textTransform: 'capitalize', color: 'var(--text-muted)' }}>{dateStr}:</span>
+          <span className="hide-on-mobile" style={{ color: 'var(--border-strong)', fontSize: '11px' }}>•</span>
+          <div style={{ fontSize: '12px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '5px', flexWrap: 'wrap' }}>
+            <span className="hide-on-mobile" style={{ textTransform: 'capitalize', color: 'var(--text-muted)' }}>{dateStr}:</span>
             <span>
               <strong>{pendingActionsCount + upcomingDeadlinesCount}</strong> việc cần xử lý
             </span>
@@ -325,7 +291,7 @@ export default function Dashboard() {
         </div>
 
         {/* Right: AI Engine Status pill & Action buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexShrink: 0 }}>
+        <div className="dashboard-header-actions">
           {/* Subtle Local AI pill */}
           <div
             title="Động cơ AI cục bộ: Không gửi dữ liệu email ra Internet"
@@ -400,8 +366,8 @@ export default function Dashboard() {
         </div>
       </div>
 
-      {/* ─── 2. 4 THẺ CHỈ SỐ HÀNG NGANG (Gọn gàng ~58px) ───────────────────── */}
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '10px', flexShrink: 0 }}>
+      {/* ─── 2. 4 THẺ CHỈ SỐ HÀNG NGANG (Responsive Grid) ──────────────────── */}
+      <div className="dashboard-stats-grid">
         <CompactStatCard
           icon={MessageSquare}
           label="Cần phản hồi"
@@ -436,14 +402,8 @@ export default function Dashboard() {
         />
       </div>
 
-      {/* ─── 3. WORKSPACE 2 CỘT CHÍNH (Tự động chiếm trọn màn hình) ────────── */}
-      <div style={{
-        display: 'grid',
-        gridTemplateColumns: '1.2fr 0.9fr',
-        gap: '12px',
-        flex: 1,
-        minHeight: 0, // Quan trọng để flex scroll hoạt động mượt mà
-      }}>
+      {/* ─── 3. WORKSPACE 2 CỘT CHÍNH (Responsive Workspace) ───────────────── */}
+      <div className="dashboard-workspace-grid">
 
         {/* CỘT TRÁI: Danh sách Deadline & Việc cần làm gấp (Có scroll nội bộ) */}
         <div style={{
@@ -858,6 +818,134 @@ export default function Dashboard() {
       <style>{`
         @keyframes spin { from { transform:rotate(0deg) } to { transform:rotate(360deg) } }
         @keyframes fadeIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* ─── RESPONSIVE MULTI-DEVICE WORKSPACE LAYOUT ───────────────────── */
+        .dashboard-container {
+          padding: 12px 18px;
+          display: flex;
+          flex-direction: column;
+          gap: 12px;
+          max-width: 1440px;
+          margin: 0 auto;
+          width: 100%;
+          box-sizing: border-box;
+        }
+
+        .dashboard-header-bar {
+          background-color: var(--bg-surface);
+          border-radius: 10px;
+          border: 1px solid var(--border-default);
+          padding: 8px 16px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 12px;
+          box-shadow: var(--shadow-xs);
+          flex-shrink: 0;
+        }
+
+        .dashboard-header-actions {
+          display: flex;
+          align-items: center;
+          gap: 8px;
+          flex-shrink: 0;
+        }
+
+        .dashboard-stats-grid {
+          display: grid;
+          grid-template-columns: repeat(4, 1fr);
+          gap: 10px;
+          flex-shrink: 0;
+        }
+
+        .dashboard-stat-card {
+          background-color: var(--bg-surface);
+          border-radius: 10px;
+          border: 1px solid var(--border-default);
+          padding: 10px 14px;
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          cursor: pointer;
+          transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+          box-shadow: var(--shadow-xs);
+          min-width: 0;
+        }
+
+        .dashboard-workspace-grid {
+          display: grid;
+          grid-template-columns: 1.2fr 0.9fr;
+          gap: 12px;
+          flex: 1;
+          min-height: 0;
+        }
+
+        /* 💻 Desktop & Laptop phổ thông: Vừa khít 1 màn hình (Zero-scroll) */
+        @media (min-width: 1024px) {
+          .dashboard-container {
+            height: calc(100vh - 66px);
+            overflow: hidden;
+          }
+        }
+
+        /* 📱 Tablet (768px - 1023px): Cuộn dọc tự nhiên, thẻ 2x2 */
+        @media (max-width: 1023px) {
+          .dashboard-container {
+            height: auto;
+            min-height: 100%;
+            overflow-y: auto;
+            padding: 12px;
+          }
+          .dashboard-stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+          }
+          .dashboard-workspace-grid {
+            grid-template-columns: 1fr;
+            min-height: auto;
+          }
+        }
+
+        /* 📱 Smartphone / Điện thoại (< 768px, iPhone, Android): Xếp chồng mượt mà */
+        @media (max-width: 767px) {
+          .dashboard-container {
+            height: auto;
+            min-height: 100%;
+            overflow-y: auto;
+            padding: 8px 10px;
+            gap: 10px;
+          }
+          .dashboard-header-bar {
+            flex-direction: column;
+            align-items: stretch;
+            padding: 10px 12px;
+            gap: 8px;
+          }
+          .dashboard-header-actions {
+            display: flex;
+            align-items: center;
+            justifyContent: space-between;
+            flex-wrap: wrap;
+            gap: 6px;
+            width: 100%;
+          }
+          .hide-on-mobile {
+            display: none !important;
+          }
+          .dashboard-stats-grid {
+            grid-template-columns: repeat(2, 1fr);
+            gap: 6px;
+          }
+          .dashboard-stat-card {
+            padding: 8px 10px;
+            gap: 6px;
+          }
+          .dashboard-workspace-grid {
+            grid-template-columns: 1fr;
+            min-height: auto;
+            gap: 10px;
+          }
+        }
 
         /* Unified Office Badges */
         .office-badge {
