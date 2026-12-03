@@ -1,6 +1,7 @@
 from datetime import datetime
+import re
 from typing import Optional
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 
 class ConnectedAccountResponse(BaseModel):
     id: int
@@ -28,3 +29,24 @@ class UpdateSyncRequest(BaseModel):
 class GoogleAuthUrlResponse(BaseModel):
     authorization_url: str
     state: str
+
+
+class OAuthFlowStartRequest(BaseModel):
+    browser_nonce: str = Field(..., min_length=43, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
+    code_challenge: str = Field(..., min_length=43, max_length=43, pattern=r"^[A-Za-z0-9_-]+$")
+
+
+class OAuthFlowCompleteRequest(BaseModel):
+    state: str = Field(..., min_length=43, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
+    browser_nonce: str = Field(..., min_length=43, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
+    code_verifier: str = Field(..., min_length=43, max_length=128, pattern=r"^[A-Za-z0-9._~-]+$")
+    invite_code: Optional[str] = None
+
+    @field_validator("invite_code")
+    @classmethod
+    def normalize_invalid_invite(cls, value: Optional[str]) -> Optional[str]:
+        if value is None:
+            return None
+        if len(value) < 32 or len(value) > 128 or not re.fullmatch(r"[A-Za-z0-9_-]+", value):
+            return ""
+        return value

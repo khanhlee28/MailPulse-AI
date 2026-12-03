@@ -11,8 +11,13 @@ export const connectedAccountService = {
     return res.data
   },
 
-  async connectGoogle() {
-    const res = await api.get('/google/connect')
+  async connectGoogle({ browser_nonce, code_challenge }) {
+    const res = await api.post('/google/connect', { browser_nonce, code_challenge })
+    return res.data
+  },
+
+  async completeGoogleConnect({ state, browser_nonce, code_verifier }) {
+    const res = await api.post('/google/connect/complete', { state, browser_nonce, code_verifier })
     return res.data
   },
 
@@ -33,8 +38,8 @@ export const connectedAccountService = {
     return res.data
   },
 
-  async reconnect(accountId) {
-    const res = await api.post(`/connected-accounts/${accountId}/reconnect`)
+  async reconnect(accountId, { browser_nonce, code_challenge }) {
+    const res = await api.post(`/connected-accounts/${accountId}/reconnect`, { browser_nonce, code_challenge })
     return res.data
   },
 }

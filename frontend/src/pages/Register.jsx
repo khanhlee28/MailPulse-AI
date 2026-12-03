@@ -10,6 +10,7 @@ export default function Register() {
   const [formData, setFormData] = useState({
     fullName: '',
     email: '',
+    inviteCode: '',
     password: '',
     confirmPassword: '',
   })
@@ -41,6 +42,7 @@ export default function Register() {
     try {
       await register({
         email: formData.email,
+        invite_code: formData.inviteCode.trim(),
         password: formData.password,
         confirm_password: formData.confirmPassword,
         full_name: formData.fullName,
@@ -95,10 +97,10 @@ export default function Register() {
             <Sparkles size={24} color="#ffffff" />
           </div>
           <h1 style={{ fontSize: '24px', fontWeight: '700', letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
-            Create an Account
+            Đăng ký beta riêng tư
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginTop: '6px' }}>
-            Get started with MailPulse AI email platform
+            MailPulse AI hiện chỉ mở đăng ký bằng mã mời.
           </p>
         </div>
 
@@ -141,6 +143,26 @@ export default function Register() {
                 placeholder="you@company.com"
                 className="form-input"
                 value={formData.email}
+                onChange={handleChange}
+              />
+            </div>
+          </div>
+
+          <div className="form-group">
+            <label className="form-label" htmlFor="inviteCode">Mã mời</label>
+            <div className="input-with-icon">
+              <Sparkles className="left-icon" size={18} />
+              <input
+                id="inviteCode"
+                name="inviteCode"
+                type="text"
+                required
+                autoComplete="off"
+                minLength={32}
+                maxLength={128}
+                placeholder="Nhập mã mời được cấp cho email này"
+                className="form-input"
+                value={formData.inviteCode}
                 onChange={handleChange}
               />
             </div>
@@ -210,7 +232,7 @@ export default function Register() {
             ) : (
               <>
                 <UserPlus size={18} />
-                Create Account
+                Tạo tài khoản bằng mã mời
               </>
             )}
           </button>
@@ -218,9 +240,9 @@ export default function Register() {
 
         {/* Footer */}
         <div style={{ textAlign: 'center', marginTop: '24px', fontSize: '13px', color: 'var(--text-muted)' }}>
-          Already have an account?{' '}
+          Đã có tài khoản?{' '}
           <Link to="/login" style={{ color: 'var(--accent-text-subtle)', fontWeight: '500', textDecoration: 'none' }}>
-            Sign in
+            Đăng nhập
           </Link>
         </div>
       </div>

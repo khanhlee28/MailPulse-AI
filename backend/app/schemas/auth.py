@@ -37,6 +37,13 @@ class RegisterRequest(BaseModel):
     password: str = Field(..., min_length=8, description="Password must be at least 8 characters long")
     confirm_password: Optional[str] = Field(None, description="Optional confirmation password")
     full_name: Optional[str] = Field(None, max_length=255)
+    invite_code: Optional[str] = Field(
+        None,
+        min_length=32,
+        max_length=128,
+        pattern=r"^[A-Za-z0-9_-]+$",
+        description="Email-bound invitation code required for private beta registration",
+    )
 
     @field_validator("email")
     @classmethod

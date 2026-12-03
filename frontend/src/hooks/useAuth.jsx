@@ -18,9 +18,9 @@ export const AuthProvider = ({ children }) => {
   useEffect(() => {
     const initAuth = async () => {
       const urlParams = new URLSearchParams(window.location.search)
-      if (urlParams.get('demo') === '1' && !localStorage.getItem('mailpulse_access_token')) {
+      if (import.meta.env.DEV && urlParams.get('demo') === '1' && !localStorage.getItem('mailpulse_access_token')) {
         try {
-          const quickData = await AuthService.quickLogin('polkhanh@gmail.com')
+          const quickData = await AuthService.quickLogin()
           handleAuthSuccess(quickData)
           setIsLoading(false)
           return
@@ -68,19 +68,26 @@ export const AuthProvider = ({ children }) => {
     return data
   }
 
-  const quickLogin = async (email = 'polkhanh@gmail.com') => {
-    const data = await AuthService.quickLogin(email)
+  const quickLogin = async () => {
+    const data = await AuthService.quickLogin()
+    handleAuthSuccess(data)
+    return data
+  }
+
+  const completeGoogleLogin = async (credentials) => {
+    const data = await AuthService.completeGoogleLogin(credentials)
     handleAuthSuccess(data)
     return data
   }
 
 
-  const register = async ({ email, password, confirm_password, full_name }) => {
+  const register = async ({ email, password, confirm_password, full_name, invite_code }) => {
     const data = await AuthService.register({
       email,
       password,
       confirm_password,
       full_name,
+      invite_code,
     })
     handleAuthSuccess(data)
     return data
@@ -127,6 +134,7 @@ export const AuthProvider = ({ children }) => {
     isLoading,
     login,
     quickLogin,
+    completeGoogleLogin,
     register,
     logout,
     updateProfile,

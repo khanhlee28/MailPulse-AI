@@ -1,9 +1,11 @@
 from typing import Optional
+import ipaddress
 from fastapi import Depends, HTTPException, Request, status
 from fastapi.security import HTTPBearer, HTTPAuthorizationCredentials
 from sqlalchemy.orm import Session
 
 from app.core.security import decode_token
+from app.core.config import settings
 from app.db.session import get_db
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
@@ -12,10 +14,43 @@ from app.repositories.user_repository import UserRepository
 security_scheme = HTTPBearer(auto_error=False)
 
 def get_client_ip(request: Request) -> Optional[str]:
+    peer = request.client.host if request.client else None
+    if not peer:
+        return None
+
+    try:
+        peer_ip = ipaddress.ip_address(peer)
+    except ValueError:
+        return peer
+
+    configured_proxies = [
+        item.strip()
+        for item in settings.TRUSTED_PROXY_IPS.split(",")
+        if item.strip()
+    ]
+    try:
+        trusted_networks = [
+            ipaddress.ip_network(item, strict=False)
+            for item in configured_proxies
+        ]
+    except ValueError as exc:
+        raise RuntimeError("TRUSTED_PROXY_IPS contains an invalid IP address or network") from exc
+
+    if not any(peer_ip in network for network in trusted_networks):
+        return str(peer_ip)
+
     forwarded = request.headers.get("x-forwarded-for")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else None
+    if not forwarded:
+        return str(peer_ip)
+    try:
+        forwarded_ips = [ipaddress.ip_address(item.strip()) for item in forwarded.split(",")]
+    except ValueError:
+        return str(peer_ip)
+
+    for forwarded_ip in reversed(forwarded_ips):
+        if not any(forwarded_ip in network for network in trusted_networks):
+            return str(forwarded_ip)
+    return str(forwarded_ips[0]) if forwarded_ips else str(peer_ip)
 
 def get_user_agent(request: Request) -> Optional[str]:
     return request.headers.get("user-agent")

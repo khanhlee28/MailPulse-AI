@@ -1,6 +1,7 @@
 from datetime import datetime
 from typing import Optional, Dict, Any
 from sqlalchemy.orm import Session
+from app.core.security import hash_token
 from app.models.user import User
 
 class UserRepository:
@@ -14,9 +15,15 @@ class UserRepository:
         return self.db.query(User).filter(User.email == email.strip().lower()).first()
 
     def get_by_reset_token(self, token: str) -> Optional[User]:
-        return self.db.query(User).filter(User.reset_password_token == token).first()
+        return self.db.query(User).filter(User.reset_password_token == hash_token(token)).first()
 
     def create(self, email: str, hashed_password: str, full_name: Optional[str] = None) -> User:
+        user = self.create_pending(email, hashed_password, full_name)
+        self.db.commit()
+        self.db.refresh(user)
+        return user
+
+    def create_pending(self, email: str, hashed_password: str, full_name: Optional[str] = None) -> User:
         user = User(
             email=email.strip().lower(),
             hashed_password=hashed_password,
@@ -25,8 +32,7 @@ class UserRepository:
             is_verified=True,
         )
         self.db.add(user)
-        self.db.commit()
-        self.db.refresh(user)
+        self.db.flush()
         return user
 
     def update(self, user: User, data: Dict[str, Any]) -> User:

@@ -35,6 +35,17 @@ class ConnectedAccountRepository:
             ConnectedAccount.email_address == email_address.strip().lower()
         ).first()
 
+    def get_all_by_email(self, email_address: str) -> List[ConnectedAccount]:
+        return self.db.query(ConnectedAccount).filter(
+            ConnectedAccount.email_address == email_address.strip().lower()
+        ).all()
+
+    def get_by_provider_identity(self, provider: str, provider_account_id: str) -> Optional[ConnectedAccount]:
+        return self.db.query(ConnectedAccount).filter(
+            ConnectedAccount.provider == provider,
+            ConnectedAccount.provider_account_id == provider_account_id,
+        ).first()
+
     def count_by_user(self, user_id: int) -> int:
         return self.db.query(ConnectedAccount).filter(
             ConnectedAccount.user_id == user_id
@@ -85,9 +96,24 @@ class ConnectedAccountRepository:
         return account
 
     def update(self, account: ConnectedAccount, data: Dict[str, Any]) -> ConnectedAccount:
+        mutable_fields = {
+            "provider_account_id",
+            "email_address",
+            "account_name",
+            "encrypted_access_token",
+            "encrypted_refresh_token",
+            "token_expires_at",
+            "scopes",
+            "is_default",
+            "sync_enabled",
+            "connection_status",
+            "is_active",
+        }
+        unsupported_fields = set(data) - mutable_fields
+        if unsupported_fields:
+            raise ValueError(f"Connected account fields cannot be updated: {', '.join(sorted(unsupported_fields))}")
         for field, value in data.items():
-            if hasattr(account, field):
-                setattr(account, field, value)
+            setattr(account, field, value)
         self.db.commit()
         self.db.refresh(account)
         return account

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import {
   Mail,
@@ -16,6 +16,7 @@ import {
 } from 'lucide-react'
 import connectedAccountService from '../services/connectedAccountService'
 import { syncService } from '../services/syncService'
+import { consumeOAuthProof, createOAuthProof, storeOAuthProof } from '../utils/oauth'
 
 export default function ConnectedAccounts() {
   const [searchParams, setSearchParams] = useSearchParams()
@@ -24,31 +25,7 @@ export default function ConnectedAccounts() {
   const [isConnecting, setIsConnecting] = useState(false)
   const [actionLoadingId, setActionLoadingId] = useState(null)
   const [notification, setNotification] = useState(null)
-
-  // Handle URL query feedback from OAuth redirect
-  useEffect(() => {
-    const googleStatus = searchParams.get('google')
-    const accountEmail = searchParams.get('account')
-    const googleError = searchParams.get('google_error')
-
-    if (googleStatus === 'connected') {
-      setNotification({
-        type: 'success',
-        message: `Successfully connected Gmail account ${accountEmail || ''}!`,
-      })
-      // Clean query params from URL
-      searchParams.delete('google')
-      searchParams.delete('account')
-      setSearchParams(searchParams, { replace: true })
-    } else if (googleError) {
-      setNotification({
-        type: 'error',
-        message: `Google OAuth error: ${decodeURIComponent(googleError)}`,
-      })
-      searchParams.delete('google_error')
-      setSearchParams(searchParams, { replace: true })
-    }
-  }, [searchParams, setSearchParams])
+  const oauthCallbackHandled = useRef(false)
 
   const fetchAccounts = async () => {
     setIsLoading(true)
@@ -70,12 +47,60 @@ export default function ConnectedAccounts() {
     fetchAccounts()
   }, [])
 
+  useEffect(() => {
+    const googleStatus = searchParams.get('google')
+    const googleState = searchParams.get('google_state')
+    const googleError = searchParams.get('google_error')
+
+    if (googleStatus === 'complete' && googleState && !oauthCallbackHandled.current) {
+      oauthCallbackHandled.current = true
+      setSearchParams(new URLSearchParams(), { replace: true })
+      const proof = consumeOAuthProof('connect', googleState)
+      if (!proof) {
+        setNotification({
+          type: 'error',
+          message: 'Không tìm thấy phiên trình duyệt ban đầu. Hãy bắt đầu kết nối Gmail lại.',
+        })
+        return
+      }
+
+      connectedAccountService.completeGoogleConnect({
+        state: googleState,
+        browser_nonce: proof.browser_nonce,
+        code_verifier: proof.code_verifier,
+      })
+        .then(() => {
+          setNotification({ type: 'success', message: 'Đã kết nối Gmail thành công.' })
+          return fetchAccounts()
+        })
+        .catch((err) => {
+          console.error('Failed to complete Google OAuth:', err)
+          setNotification({
+            type: 'error',
+            message: err.response?.data?.detail || 'Không thể hoàn tất kết nối Gmail. Hãy thử lại.',
+          })
+        })
+    } else if (googleError) {
+      const errorMessages = {
+        consent_denied: 'Bạn đã hủy hoặc từ chối quyền truy cập Google.',
+        invalid_or_expired_state: 'Phiên Google đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.',
+      }
+      setNotification({
+        type: 'error',
+        message: errorMessages[googleError] || 'Kết nối Google thất bại. Vui lòng thử lại.',
+      })
+      setSearchParams(new URLSearchParams(), { replace: true })
+    }
+  }, [searchParams, setSearchParams])
+
   const handleConnectGmail = async () => {
     setIsConnecting(true)
     setNotification(null)
     try {
-      const { authorization_url } = await connectedAccountService.connectGoogle()
+      const proof = await createOAuthProof()
+      const { authorization_url, state } = await connectedAccountService.connectGoogle(proof)
       if (authorization_url) {
+        storeOAuthProof('connect', state, proof)
         window.location.href = authorization_url
       } else {
         throw new Error('No authorization URL returned')
@@ -158,8 +183,10 @@ export default function ConnectedAccounts() {
   const handleReconnect = async (accountId) => {
     setActionLoadingId(accountId)
     try {
-      const { authorization_url } = await connectedAccountService.reconnect(accountId)
+      const proof = await createOAuthProof()
+      const { authorization_url, state } = await connectedAccountService.reconnect(accountId, proof)
       if (authorization_url) {
+        storeOAuthProof('connect', state, proof)
         window.location.href = authorization_url
       }
     } catch (err) {

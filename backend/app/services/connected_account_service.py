@@ -6,6 +6,7 @@ from sqlalchemy.orm import Session
 
 from app.core.security import encrypt_token, decrypt_token
 from app.models.connected_account import ConnectedAccount
+from app.models.security import GoogleIdentity
 from app.repositories.connected_account_repository import ConnectedAccountRepository
 from app.repositories.audit_log_repository import AuditLogRepository
 from app.schemas.connected_account import ConnectedAccountResponse
@@ -18,169 +19,143 @@ class ConnectedAccountService:
         self.audit_repo = AuditLogRepository(db)
         self.google_oauth = GoogleOAuthService()
 
-    def handle_google_callback(
+    def connect_google_identity(
         self,
-        code: str,
-        state: str,
+        user_id: int,
+        provider_subject: str,
+        email: str,
+        account_name: Optional[str],
+        access_token: str,
+        refresh_token: Optional[str],
+        expires_in: int,
+        scopes: str,
+        expected_account_id: Optional[int] = None,
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
-        override_user_id: Optional[int] = None,
     ) -> ConnectedAccount:
-        # 1. Validate state and extract user_id
-        user_id = override_user_id if override_user_id is not None else self.google_oauth.validate_state(state)
-        if not user_id:
-            self.audit_repo.create(
-                action="GOOGLE_OAUTH_FAILED",
-                user_id=None,
-                resource_type="google_oauth",
-                ip_address=ip_address,
-                user_agent=user_agent,
-                details=json.dumps({"reason": "invalid_or_expired_state"}),
-            )
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Invalid or expired OAuth state parameter"
-            )
-
-        # 2. Exchange code for tokens
-        try:
-            token_data = self.google_oauth.exchange_code(code)
-        except Exception as e:
-            self.audit_repo.create(
-                action="GOOGLE_OAUTH_FAILED",
-                user_id=user_id,
-                resource_type="google_oauth",
-                ip_address=ip_address,
-                user_agent=user_agent,
-                details=json.dumps({"reason": "token_exchange_failed"}),
-            )
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Google token exchange failed: {str(e)}"
-            )
-
-        raw_access_token = token_data.get("access_token")
-        raw_refresh_token = token_data.get("refresh_token")
-        expires_in = token_data.get("expires_in", 3600)
-        scopes = token_data.get("scope", "")
-
-        if not raw_access_token:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="No access token received from Google"
-            )
-
-        # 3. Fetch Google User Profile
-        try:
-            user_info = self.google_oauth.get_user_info(raw_access_token)
-        except Exception as e:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail=f"Failed to fetch Google profile: {str(e)}"
-            )
-
-        google_email = user_info.get("email", "").strip().lower()
-        google_name = user_info.get("name")
-        google_sub = str(user_info.get("id") or user_info.get("sub") or "")
-
-        if not google_email:
-            raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST,
-                detail="Google account did not return a verified email"
-            )
-
-        # 4. Token encryption via Fernet
-        encrypted_access = encrypt_token(raw_access_token)
-        encrypted_refresh = encrypt_token(raw_refresh_token) if raw_refresh_token else None
-        token_expires_at = datetime.now(timezone.utc) + timedelta(seconds=expires_in)
-
-        # 5. Check duplicate or existing accounts
-        existing_for_user = self.repo.get_by_user_and_email(user_id, google_email)
-        if existing_for_user:
-            # Reconnection / update tokens
-            update_data = {
-                "account_name": google_name or existing_for_user.account_name,
-                "provider_account_id": google_sub or existing_for_user.provider_account_id,
-                "encrypted_access_token": encrypted_access,
-                "token_expires_at": token_expires_at,
-                "scopes": scopes or existing_for_user.scopes,
-                "connection_status": "connected",
-                "is_active": True,
-            }
-            if encrypted_refresh:
-                update_data["encrypted_refresh_token"] = encrypted_refresh
-
-            account = self.repo.update(existing_for_user, update_data)
-            self.audit_repo.create(
-                action="GOOGLE_ACCOUNT_RECONNECTED",
-                user_id=user_id,
-                resource_type="connected_account",
-                resource_id=str(account.id),
-                ip_address=ip_address,
-                user_agent=user_agent,
-                details=json.dumps({"email": google_email}),
-            )
-            return account
-
-        # Check if connected to another user
-        existing_other = self.repo.get_by_email(google_email)
-        if existing_other and existing_other.user_id != user_id:
-            # The user has successfully authenticated via Google OAuth, proving ownership.
-            # Reassign the connected account to the currently active user session.
-            update_data = {
-                "user_id": user_id,
-                "account_name": google_name or existing_other.account_name,
-                "provider_account_id": google_sub or existing_other.provider_account_id,
-                "encrypted_access_token": encrypted_access,
-                "token_expires_at": token_expires_at,
-                "scopes": scopes or existing_other.scopes,
-                "connection_status": "connected",
-                "is_active": True,
-            }
-            if encrypted_refresh:
-                update_data["encrypted_refresh_token"] = encrypted_refresh
-
-            account = self.repo.update(existing_other, update_data)
-            self.audit_repo.create(
-                action="GOOGLE_ACCOUNT_REASSIGNED",
-                user_id=user_id,
-                resource_type="connected_account",
-                resource_id=str(account.id),
-                ip_address=ip_address,
-                user_agent=user_agent,
-                details=json.dumps({"email": google_email, "reassigned_to_user_id": user_id}),
-            )
-            return account
-
-        # Determine if this is the user's first account
-        user_account_count = self.repo.count_by_user(user_id)
-        is_default = (user_account_count == 0)
-
-        account = self.repo.create(
-            user_id=user_id,
-            provider="google",
-            email_address=google_email,
-            account_name=google_name,
-            provider_account_id=google_sub,
-            encrypted_access_token=encrypted_access,
-            encrypted_refresh_token=encrypted_refresh,
-            token_expires_at=token_expires_at,
-            scopes=scopes,
-            is_default=is_default,
-            sync_enabled=True,
-            connection_status="connected",
+        google_email = email.strip().lower()
+        identity = (
+            self.db.query(GoogleIdentity)
+            .filter(GoogleIdentity.provider_subject == provider_subject)
+            .first()
         )
+        if identity and identity.user_id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This Google identity is already linked to another user.",
+            )
+
+        existing_by_subject = self.repo.get_by_provider_identity("google", provider_subject)
+        if existing_by_subject and existing_by_subject.user_id != user_id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This Gmail account is already linked to another user.",
+            )
+
+        existing_by_email_other_user = next(
+            (
+                account
+                for account in self.repo.get_all_by_email(google_email)
+                if account.user_id != user_id
+            ),
+            None,
+        )
+        if existing_by_email_other_user:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This Gmail address is already associated with another user's account.",
+            )
+
+        expected_account = None
+        if expected_account_id is not None:
+            expected_account = self.repo.get_by_id_and_user(expected_account_id, user_id)
+            if not expected_account:
+                raise HTTPException(
+                    status_code=status.HTTP_404_NOT_FOUND,
+                    detail="Connected account not found or access denied",
+                )
+            if expected_account.provider_account_id and expected_account.provider_account_id != provider_subject:
+                raise HTTPException(
+                    status_code=status.HTTP_409_CONFLICT,
+                    detail="The reconnected Google identity does not match this account.",
+                )
+
+        existing_for_email = self.repo.get_by_user_and_email(user_id, google_email)
+        if existing_by_subject and expected_account and existing_by_subject.id != expected_account.id:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This Google identity is already linked to another account.",
+            )
+        if existing_for_email and existing_for_email.provider_account_id not in (None, provider_subject):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This email is already associated with a different Google identity.",
+            )
+
+        existing = existing_by_subject or expected_account or existing_for_email
+        if existing and existing.provider_account_id not in (None, provider_subject):
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="This account is associated with a different Google identity.",
+            )
+
+        try:
+            ttl_seconds = max(0, int(expires_in))
+        except (TypeError, ValueError):
+            ttl_seconds = 3600
+        encrypted_access = encrypt_token(access_token)
+        encrypted_refresh = encrypt_token(refresh_token) if refresh_token else None
+        token_expires_at = datetime.now(timezone.utc) + timedelta(seconds=ttl_seconds)
+        update_data = {
+            "provider_account_id": provider_subject,
+            "email_address": google_email,
+            "account_name": account_name or (existing.account_name if existing else None),
+            "encrypted_access_token": encrypted_access,
+            "token_expires_at": token_expires_at,
+            "scopes": scopes or (existing.scopes if existing else None),
+            "connection_status": "connected",
+            "is_active": True,
+            "sync_enabled": True,
+        }
+        if encrypted_refresh:
+            update_data["encrypted_refresh_token"] = encrypted_refresh
+
+        if existing:
+            account = self.repo.update(existing, update_data)
+            action = "GOOGLE_ACCOUNT_RECONNECTED"
+        else:
+            account = self.repo.create(
+                user_id=user_id,
+                provider="google",
+                email_address=google_email,
+                account_name=account_name,
+                provider_account_id=provider_subject,
+                encrypted_access_token=encrypted_access,
+                encrypted_refresh_token=encrypted_refresh,
+                token_expires_at=token_expires_at,
+                scopes=scopes,
+                is_default=False,
+                sync_enabled=True,
+                connection_status="connected",
+            )
+            action = "GOOGLE_ACCOUNT_CONNECTED"
+            has_default = (
+                self.db.query(ConnectedAccount)
+                .filter(ConnectedAccount.user_id == user_id, ConnectedAccount.is_default.is_(True))
+                .first()
+            )
+            if not has_default:
+                account = self.repo.set_default(user_id, account.id) or account
 
         self.audit_repo.create(
-            action="GOOGLE_ACCOUNT_CONNECTED",
+            action=action,
             user_id=user_id,
             resource_type="connected_account",
             resource_id=str(account.id),
             ip_address=ip_address,
             user_agent=user_agent,
-            details=json.dumps({"email": google_email, "is_default": is_default}),
+            details=json.dumps({"provider": "google"}),
         )
-
         return account
 
     def get_user_accounts(self, user_id: int) -> List[ConnectedAccountResponse]:
@@ -218,7 +193,7 @@ class ConnectedAccountService:
             resource_id=str(account_id),
             ip_address=ip_address,
             user_agent=user_agent,
-            details=json.dumps({"email": account.email_address}),
+            details=json.dumps({"provider": "google"}),
         )
         return ConnectedAccountResponse.model_validate(updated)
 
@@ -246,7 +221,7 @@ class ConnectedAccountService:
             resource_id=str(account_id),
             ip_address=ip_address,
             user_agent=user_agent,
-            details=json.dumps({"sync_enabled": sync_enabled, "email": account.email_address}),
+            details=json.dumps({"sync_enabled": sync_enabled}),
         )
         return ConnectedAccountResponse.model_validate(updated)
 
@@ -286,7 +261,7 @@ class ConnectedAccountService:
             resource_id=str(account_id),
             ip_address=ip_address,
             user_agent=user_agent,
-            details=json.dumps({"email": email}),
+            details=json.dumps({"provider": "google"}),
         )
 
         return {"message": f"Successfully disconnected account {email}"}

@@ -23,3 +23,4 @@ class User(Base):
     refresh_tokens = relationship("RefreshToken", back_populates="user", cascade="all, delete-orphan")
     audit_logs = relationship("AuditLog", back_populates="user")
     personas = relationship("Persona", back_populates="user", cascade="all, delete-orphan")
+    google_identities = relationship("GoogleIdentity", back_populates="user", cascade="all, delete-orphan")

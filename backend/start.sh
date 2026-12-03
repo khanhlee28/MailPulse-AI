@@ -8,14 +8,25 @@ echo "=== MailPulse AI — Startup ==="
 echo "Environment: ${ENVIRONMENT:-development}"
 echo "Python: $(python --version)"
 
-# Init / migrate database tables
-echo ""
-echo ">>> Running database initialization..."
-python -c "
+# Init / migrate database tables only when explicitly enabled for the deployment.
+case "${RUN_DATABASE_INIT:-true}" in
+  true|1|yes)
+    echo ""
+    echo ">>> Running database initialization..."
+    python -c "
 from app.db.init_db import init_database
 init_database()
 print('Database ready!')
 "
+    ;;
+  false|0|no)
+    echo ">>> Skipping database initialization (RUN_DATABASE_INIT is disabled)."
+    ;;
+  *)
+    echo "Invalid RUN_DATABASE_INIT value; use true or false."
+    exit 1
+    ;;
+esac
 
 # Start FastAPI
 echo ""

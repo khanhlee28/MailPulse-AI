@@ -1,36 +1,53 @@
 import time
+from threading import Lock
 from collections import defaultdict
-from typing import Dict, List
+from typing import Callable, Dict, List
 from fastapi import Request, HTTPException, status
 
 class InMemoryRateLimiter:
-    """Thread-safe in-memory rate limiter with sliding window."""
+    """Single-process in-memory sliding-window limiter; not shared across instances."""
     def __init__(self, requests_limit: int = 5, window_seconds: int = 60):
         self.requests_limit = requests_limit
         self.window_seconds = window_seconds
         self.history: Dict[str, List[float]] = defaultdict(list)
+        self._lock = Lock()
 
     def check(self, key: str):
-        now = time.time()
-        window_start = now - self.window_seconds
-        
-        # Filter out timestamps outside the active window
-        timestamps = [t for t in self.history[key] if t > window_start]
-        
-        if len(timestamps) >= self.requests_limit:
-            retry_after = int(self.window_seconds - (now - timestamps[0])) + 1
-            raise HTTPException(
-                status_code=status.HTTP_429_TOO_MANY_REQUESTS,
-                detail=f"Too many attempts. Please try again after {retry_after} seconds.",
-                headers={"Retry-After": str(retry_after)},
-            )
-        
-        timestamps.append(now)
-        self.history[key] = timestamps
+        with self._lock:
+            now = time.time()
+            window_start = now - self.window_seconds
+            timestamps = [t for t in self.history[key] if t > window_start]
+
+            if len(timestamps) >= self.requests_limit:
+                retry_after = int(self.window_seconds - (now - timestamps[0])) + 1
+                raise HTTPException(
+                    status_code=status.HTTP_429_TOO_MANY_REQUESTS,
+                    detail=f"Too many attempts. Please try again after {retry_after} seconds.",
+                    headers={"Retry-After": str(retry_after)},
+                )
+
+            timestamps.append(now)
+            self.history[key] = timestamps
 
 login_rate_limiter = InMemoryRateLimiter(requests_limit=10, window_seconds=60)
+register_rate_limiter = InMemoryRateLimiter(requests_limit=5, window_seconds=60)
+forgot_password_rate_limiter = InMemoryRateLimiter(requests_limit=5, window_seconds=60)
+google_start_rate_limiter = InMemoryRateLimiter(requests_limit=10, window_seconds=60)
+google_completion_rate_limiter = InMemoryRateLimiter(requests_limit=10, window_seconds=60)
+google_callback_rate_limiter = InMemoryRateLimiter(requests_limit=20, window_seconds=60)
 
-def rate_limit_login(request: Request):
-    """FastAPI dependency for login endpoint rate limiting."""
-    client_ip = request.client.host if request.client else "unknown"
-    login_rate_limiter.check(client_ip)
+def _rate_limit_dependency(limiter: InMemoryRateLimiter) -> Callable[[Request], None]:
+    def dependency(request: Request) -> None:
+        from app.api.deps import get_client_ip
+
+        limiter.check(get_client_ip(request) or "unknown")
+
+    return dependency
+
+
+rate_limit_login = _rate_limit_dependency(login_rate_limiter)
+rate_limit_register = _rate_limit_dependency(register_rate_limiter)
+rate_limit_forgot_password = _rate_limit_dependency(forgot_password_rate_limiter)
+rate_limit_google_start = _rate_limit_dependency(google_start_rate_limiter)
+rate_limit_google_completion = _rate_limit_dependency(google_completion_rate_limiter)
+rate_limit_google_callback = _rate_limit_dependency(google_callback_rate_limiter)

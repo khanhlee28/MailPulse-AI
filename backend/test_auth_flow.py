@@ -3,6 +3,8 @@ import uuid
 from fastapi.testclient import TestClient
 from app.main import app
 from app.core.rate_limiter import login_rate_limiter
+from app.core.config import settings
+from test_support import configure_registration_invite
 
 client = TestClient(app)
 
@@ -22,13 +24,16 @@ def test_full_auth_suite():
     test_email = f"testuser_{unique_suffix}@example.com"
     test_password = "SecurePassword123!"
     new_password = "UpdatedPassword456!"
+    invite_code = configure_registration_invite(settings, test_email)
+    settings.PASSWORD_RESET_TEST_MODE = True
 
     # 1. Register thành công
     res = client.post("/api/auth/register", json={
         "email": test_email,
         "password": test_password,
         "confirm_password": test_password,
-        "full_name": "Test Suite User"
+        "full_name": "Test Suite User",
+        "invite_code": invite_code,
     })
     assert res.status_code == 201, f"Register failed: {res.text}"
     reg_data = res.json()
@@ -60,11 +65,12 @@ def test_full_auth_suite():
         "email": test_email,
         "password": "AnotherPassword123!",
         "confirm_password": "AnotherPassword123!",
-        "full_name": "Duplicate User"
+        "full_name": "Duplicate User",
+        "invite_code": invite_code
     })
-    assert res.status_code == 400, f"Duplicate register should fail with 400: {res.text}"
-    assert "already registered" in res.json()["detail"].lower()
-    print(" [PASS] 2. Register duplicate email rejected")
+    assert res.status_code == 403, f"Used invite should fail with 403: {res.text}"
+    assert "invitation code" in res.json()["detail"].lower()
+    print(" [PASS] 2. Reused invitation rejected")
 
     # 3. Login đúng
     res = client.post("/api/auth/login", json={

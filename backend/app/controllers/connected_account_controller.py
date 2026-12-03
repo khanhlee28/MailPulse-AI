@@ -13,9 +13,10 @@ from app.schemas.connected_account import (
     ConnectedAccountResponse,
     UpdateSyncRequest,
     GoogleAuthUrlResponse,
+    OAuthFlowStartRequest,
 )
 from app.services.connected_account_service import ConnectedAccountService
-from app.services.google_oauth_service import GoogleOAuthService
+from app.services.oauth_flow_service import OAuthFlowService
 
 router = APIRouter(prefix="/connected-accounts", tags=["Connected Accounts"])
 
@@ -120,6 +121,7 @@ def disconnect_account(
 )
 def reconnect_account(
     account_id: int,
+    req: OAuthFlowStartRequest,
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
@@ -127,6 +129,11 @@ def reconnect_account(
     # Verify account ownership first
     service.get_account_detail(current_user.id, account_id)
     
-    oauth_service = GoogleOAuthService()
-    url, state = oauth_service.get_authorization_url(current_user.id)
-    return GoogleAuthUrlResponse(authorization_url=url, state=state)
+    result = OAuthFlowService(db).begin(
+        flow_type="reconnect",
+        user_id=current_user.id,
+        connected_account_id=account_id,
+        browser_nonce=req.browser_nonce,
+        code_challenge=req.code_challenge,
+    )
+    return GoogleAuthUrlResponse(**result)

@@ -10,6 +10,11 @@ class Settings(BaseSettings):
     
     # Environment
     ENVIRONMENT: str = "development"
+    DEMO_LOGIN_ENABLED: bool = False
+    DEMO_USER_EMAIL: str = ""
+    REGISTRATION_INVITES_JSON: str = "[]"
+    PASSWORD_RESET_TEST_MODE: bool = False
+    TRUSTED_PROXY_IPS: str = ""
     
     # ─── PostgreSQL (Supabase / Render) ───────────────────────────────────────
     # Set this on Render/Supabase. Format:
@@ -44,18 +49,39 @@ class Settings(BaseSettings):
 
     @property
     def BACKEND_CORS_ORIGINS(self) -> List[str]:
-        origins = [
+        local_origins = [
             "http://localhost:5173",
             "http://127.0.0.1:5173",
             "http://localhost:3000",
         ]
-        if self.FRONTEND_URL and self.FRONTEND_URL not in origins:
-            origins.append(self.FRONTEND_URL)
-        if self.EXTRA_CORS_ORIGINS:
-            for o in self.EXTRA_CORS_ORIGINS.split(","):
-                o = o.strip()
-                if o and o not in origins:
-                    origins.append(o)
+        production = self.ENVIRONMENT.strip().lower() in {
+            "production",
+            "prod",
+            "beta",
+            "private-beta",
+        }
+        origins = [] if production else local_origins.copy()
+        configured_origins = [self.FRONTEND_URL, *self.EXTRA_CORS_ORIGINS.split(",")]
+
+        for configured in configured_origins:
+            origin = configured.strip().rstrip("/")
+            if not origin:
+                continue
+            if production:
+                parsed = urllib.parse.urlsplit(origin)
+                if (
+                    parsed.scheme != "https"
+                    or not parsed.netloc
+                    or parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+                    or parsed.path
+                    or parsed.query
+                    or parsed.fragment
+                ):
+                    raise RuntimeError(
+                        "Production CORS origins must be HTTPS origins without paths or localhost."
+                    )
+            if origin not in origins:
+                origins.append(origin)
         return origins
 
     # AI Engine Configuration

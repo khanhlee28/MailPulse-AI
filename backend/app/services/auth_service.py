@@ -4,6 +4,7 @@ from datetime import datetime, timedelta, timezone
 from typing import Optional
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
+from sqlalchemy.exc import IntegrityError
 
 from app.core.config import settings
 from app.core.security import (
@@ -18,6 +19,7 @@ from app.models.user import User
 from app.repositories.user_repository import UserRepository
 from app.repositories.refresh_token_repository import RefreshTokenRepository
 from app.repositories.audit_log_repository import AuditLogRepository
+from app.repositories.registration_invite_repository import RegistrationInviteRepository
 from app.schemas.auth import (
     RegisterRequest,
     LoginRequest,
@@ -29,6 +31,7 @@ from app.schemas.auth import (
     UserProfileResponse,
     MessageResponse,
 )
+from app.services.registration_invite_service import require_valid_invite
 
 
 def is_expired(expires_at: Optional[datetime]) -> bool:
@@ -45,6 +48,7 @@ class AuthService:
         self.user_repo = UserRepository(db)
         self.token_repo = RefreshTokenRepository(db)
         self.audit_repo = AuditLogRepository(db)
+        self.invite_repo = RegistrationInviteRepository(db)
 
     def _generate_token_response(self, user: User) -> TokenResponse:
         access_token = create_access_token(user.id)
@@ -69,6 +73,13 @@ class AuthService:
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
     ) -> TokenResponse:
+        invite = require_valid_invite(req.email, req.invite_code)
+        if self.invite_repo.has_been_used(invite.code_hash):
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="A valid invitation code is required to register for the private beta",
+            )
+
         existing = self.user_repo.get_by_email(req.email)
         if existing:
             raise HTTPException(
@@ -77,22 +88,35 @@ class AuthService:
             )
 
         hashed_pwd = hash_password(req.password)
-        user = self.user_repo.create(
-            email=req.email,
-            hashed_password=hashed_pwd,
-            full_name=req.full_name,
-        )
-
-        # Audit log REGISTER
-        self.audit_repo.create(
-            action="REGISTER",
-            user_id=user.id,
-            resource_type="user",
-            resource_id=str(user.id),
-            ip_address=ip_address,
-            user_agent=user_agent,
-            details=json.dumps({"email": user.email}),
-        )
+        try:
+            user = self.user_repo.create_pending(
+                email=req.email,
+                hashed_password=hashed_pwd,
+                full_name=req.full_name,
+            )
+            self.invite_repo.record_use(invite.code_hash)
+            self.audit_repo.create(
+                action="REGISTER",
+                user_id=user.id,
+                resource_type="user",
+                resource_id=str(user.id),
+                ip_address=ip_address,
+                user_agent=user_agent,
+                details=json.dumps({"email": user.email}),
+            )
+        except IntegrityError as exc:
+            self.db.rollback()
+            if self.user_repo.get_by_email(req.email):
+                raise HTTPException(
+                    status_code=status.HTTP_400_BAD_REQUEST,
+                    detail="Email is already registered",
+                ) from exc
+            if self.invite_repo.has_been_used(invite.code_hash):
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="A valid invitation code is required to register for the private beta",
+                ) from exc
+            raise
 
         return self._generate_token_response(user)
 
@@ -229,12 +253,20 @@ class AuthService:
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
     ) -> dict:
+        if not (
+            settings.ENVIRONMENT.strip().lower() == "development"
+            and settings.PASSWORD_RESET_TEST_MODE
+        ):
+            return {
+                "message": "If the email is registered, password reset instructions have been sent."
+            }
+
         user = self.user_repo.get_by_email(req.email)
         reset_token = None
 
         if user and user.is_active:
             reset_token = secrets.token_urlsafe(32)
-            user.reset_password_token = reset_token
+            user.reset_password_token = hash_token(reset_token)
             user.reset_password_token_expires_at = datetime.now(timezone.utc) + timedelta(minutes=30)
             self.user_repo.save(user)
 
@@ -252,7 +284,7 @@ class AuthService:
             "message": "If the email is registered, password reset instructions have been sent."
         }
         # In development mode, provide reset_token directly to enable seamless frontend / API testing
-        if settings.ENVIRONMENT == "development" and reset_token:
+        if settings.ENVIRONMENT.strip().lower() == "development" and settings.PASSWORD_RESET_TEST_MODE and reset_token:
             resp["reset_token"] = reset_token
 
         return resp
@@ -263,6 +295,12 @@ class AuthService:
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
     ) -> MessageResponse:
+        if not (
+            settings.ENVIRONMENT.strip().lower() == "development"
+            and settings.PASSWORD_RESET_TEST_MODE
+        ):
+            raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+
         user = self.user_repo.get_by_reset_token(req.token)
 
         if not user or not user.reset_password_token_expires_at:

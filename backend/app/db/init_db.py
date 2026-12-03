@@ -124,6 +124,26 @@ def _ensure_mssql_fk_and_indexes() -> None:
                 ))
 
 
+def _verify_security_indexes() -> None:
+    required = {
+        "uq_connected_accounts_provider_subject",
+        "uq_connected_accounts_user_default",
+    }
+    indexes = {
+        index["name"]
+        for index in inspect(engine).get_indexes("connected_accounts")
+        if index.get("name")
+    }
+    missing = required - indexes
+    if missing:
+        log.error(
+            "Required security index(es) missing: %s. Run migrate_security_package_a.py "
+            "preflight and apply it only after resolving any conflicts.",
+            ", ".join(sorted(missing)),
+        )
+        sys.exit(1)
+
+
 # ---------------------------------------------------------------------------
 # Public entry-point
 # ---------------------------------------------------------------------------
@@ -140,6 +160,9 @@ EXPECTED_TABLES = frozenset({
     "sync_states",
     "refresh_tokens",
     "audit_logs",
+    "oauth_transactions",
+    "google_identities",
+    "registration_invite_uses",
     "email_analysis",
     "extracted_actions",
     "deadlines",
@@ -165,7 +188,10 @@ def init_database() -> None:
     # 3. SQL Server: ensure FK + indexes on pre-existing tables
     _ensure_mssql_fk_and_indexes()
 
-    # 4. Verify all expected tables are present
+    # 4. Require the manually preflighted identity ownership constraints.
+    _verify_security_indexes()
+
+    # 5. Verify all expected tables are present
     actual_tables = set(inspect(engine).get_table_names())
     missing = EXPECTED_TABLES - actual_tables
     if missing:

@@ -12,6 +12,8 @@ from app.models.email import EmailMessage, EmailThread
 from app.models.analysis import EmailAnalysis, ExtractedAction, Deadline
 from app.services.ai_provider import AIProvider, MockAIProvider, StructuredAIOutput, ActionItemExtract, DeadlineExtract
 from app.core.rate_limiter import login_rate_limiter
+from app.core.config import settings
+from test_support import configure_registration_invite
 
 client = TestClient(app)
 
@@ -30,21 +32,25 @@ def test_milestone7_ai_suite():
     email_a = f"user_ai_a_{ts}@example.com"
     email_b = f"user_ai_b_{ts}@example.com"
     pwd = "Password123!@"
+    invite_code_a = configure_registration_invite(settings, email_a)
 
     res_a = client.post("/api/auth/register", json={
         "email": email_a,
         "password": pwd,
         "confirm_password": pwd,
         "full_name": "User AI A",
+        "invite_code": invite_code_a,
     })
     token_a = res_a.json()["access_token"]
     headers_a = {"Authorization": f"Bearer {token_a}"}
 
+    invite_code_b = configure_registration_invite(settings, email_b)
     res_b = client.post("/api/auth/register", json={
         "email": email_b,
         "password": pwd,
         "confirm_password": pwd,
         "full_name": "User AI B",
+        "invite_code": invite_code_b,
     })
     token_b = res_b.json()["access_token"]
     headers_b = {"Authorization": f"Bearer {token_b}"}
@@ -352,11 +358,7 @@ def test_milestone7_ai_suite():
     test_full_auth_suite()
     print(" [PASS] 21. Milestone 4 Authentication regression suite passed 100%")
 
-    # 22. Milestone 5 OAuth regression pass
-    login_rate_limiter.history.clear()
-    from test_milestone5_oauth import test_milestone5_suite
-    test_milestone5_suite()
-    print(" [PASS] 22. Milestone 5 OAuth regression suite passed 100%")
+    # OAuth security regressions are collected independently by pytest.
 
     # 23. Milestone 6 Gmail Sync regression pass
     login_rate_limiter.history.clear()

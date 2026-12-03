@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text, ForeignKey, UniqueConstraint, func
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text, ForeignKey, UniqueConstraint, Index, func
 from sqlalchemy.orm import relationship
 from app.db.base import Base
 
@@ -24,6 +24,23 @@ class ConnectedAccount(Base):
 
     __table_args__ = (
         UniqueConstraint("user_id", "email_address", name="uq_user_connected_email"),
+        Index(
+            "uq_connected_accounts_provider_subject",
+            "provider",
+            "provider_account_id",
+            unique=True,
+            postgresql_where=provider_account_id.is_not(None),
+            mssql_where=provider_account_id.is_not(None),
+            sqlite_where=provider_account_id.is_not(None),
+        ),
+        Index(
+            "uq_connected_accounts_user_default",
+            "user_id",
+            unique=True,
+            postgresql_where=is_default.is_(True),
+            mssql_where=is_default.is_(True),
+            sqlite_where=is_default.is_(True),
+        ),
     )
 
     # Relationships

@@ -1,5 +1,5 @@
 from typing import Optional
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -8,8 +8,14 @@ from app.api.deps import (
     get_user_agent,
     security_scheme,
 )
-from app.core.rate_limiter import rate_limit_login
+from app.core.rate_limiter import (
+    rate_limit_forgot_password,
+    rate_limit_google_completion,
+    rate_limit_login,
+    rate_limit_register,
+)
 from app.core.security import decode_token
+from app.core.config import settings
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.auth import (
@@ -23,6 +29,8 @@ from app.schemas.auth import (
     MessageResponse,
 )
 from app.services.auth_service import AuthService
+from app.schemas.connected_account import OAuthFlowCompleteRequest
+from app.services.oauth_flow_service import OAuthFlowService
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -30,6 +38,7 @@ router = APIRouter(prefix="/auth", tags=["Authentication"])
     "/register",
     response_model=TokenResponse,
     status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(rate_limit_register)],
     summary="Register a new user account"
 )
 def register(
@@ -69,16 +78,30 @@ def quick_login(
     req: Optional[dict] = None,
     db: Session = Depends(get_db),
 ):
-    target_email = (req.get("email") if req else None) or "polkhanh@gmail.com"
+    if settings.ENVIRONMENT.lower() != "development" or not settings.DEMO_LOGIN_ENABLED:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
+    target_email = settings.DEMO_USER_EMAIL.strip().lower()
+    if not target_email:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
     user = db.query(User).filter(User.email == target_email).first()
-    if not user:
-        user = db.query(User).first()
-    if not user:
-        raise HTTPException(status_code=404, detail="No user available in database")
+    if not user or not user.is_active:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Demo account is unavailable")
     
     service = AuthService(db)
     return service._generate_token_response(user)
 
+
+@router.post(
+    "/google-login/complete",
+    response_model=TokenResponse,
+    dependencies=[Depends(rate_limit_google_completion)],
+    summary="Complete Google sign-in using a browser-bound OAuth transaction"
+)
+def complete_google_login(
+    req: OAuthFlowCompleteRequest,
+    db: Session = Depends(get_db),
+):
+    return OAuthFlowService(db).complete_login(req)
 
 
 @router.post(
@@ -128,6 +151,7 @@ def logout(
 
 @router.post(
     "/forgot-password",
+    dependencies=[Depends(rate_limit_forgot_password)],
     summary="Request a password reset token"
 )
 def forgot_password(

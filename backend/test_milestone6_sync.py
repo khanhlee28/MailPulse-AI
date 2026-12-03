@@ -12,6 +12,8 @@ from app.models.email import EmailMessage, EmailThread, EmailLabel, EmailAttachm
 from app.models.sync import SyncState
 from app.models.security import AuditLog
 from app.services.gmail_client_service import GmailClientService
+from app.core.config import settings
+from test_support import configure_registration_invite
 
 client = TestClient(app)
 
@@ -19,11 +21,13 @@ def create_test_user():
     suffix = uuid.uuid4().hex[:8]
     email = f"user_{suffix}@example.com"
     pwd = "TestPassword123!"
+    invite_code = configure_registration_invite(settings, email)
     res = client.post("/api/auth/register", json={
         "email": email,
         "password": pwd,
         "confirm_password": pwd,
-        "full_name": f"User {suffix}"
+        "full_name": f"User {suffix}",
+        "invite_code": invite_code,
     })
     assert res.status_code == 201
     data = res.json()
@@ -435,11 +439,7 @@ def test_milestone6_sync_suite():
     test_full_auth_suite()
     print(" [PASS] 22. Milestone 4 Authentication regression suite passed 100%")
 
-    # 23. Milestone 5 OAuth regression pass
-    login_rate_limiter.history.clear()
-    from test_milestone5_oauth import test_milestone5_suite
-    test_milestone5_suite()
-    print(" [PASS] 23. Milestone 5 OAuth regression suite passed 100%")
+    # OAuth security regressions are collected independently by pytest.
 
     print("\n ALL MILESTONE 6 GMAIL SYNC ENGINE & UNIFIED INBOX TESTS PASSED SUCCESSFULLY! ")
 

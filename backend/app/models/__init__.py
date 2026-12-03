@@ -10,7 +10,13 @@ from app.models.email import (
     EmailDraft,
 )
 from app.models.sync import SyncState
-from app.models.security import RefreshToken, AuditLog
+from app.models.security import (
+    RefreshToken,
+    AuditLog,
+    OAuthTransaction,
+    GoogleIdentity,
+    RegistrationInviteUse,
+)
 from app.models.analysis import EmailAnalysis, ExtractedAction, Deadline
 from app.models.persona import Persona
 
@@ -27,6 +33,9 @@ __all__ = [
     "SyncState",
     "RefreshToken",
     "AuditLog",
+    "OAuthTransaction",
+    "GoogleIdentity",
+    "RegistrationInviteUse",
     "EmailAnalysis",
     "ExtractedAction",
     "Deadline",

@@ -1,46 +1,61 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Mail, Lock, Eye, EyeOff, LogIn, AlertCircle, Sparkles, Zap } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import AuthService from '../services/authService'
+import { consumeOAuthProof, createOAuthProof, storeOAuthProof } from '../utils/oauth'
 
 export default function Login() {
-  const { login, quickLogin } = useAuth()
+  const { login, quickLogin, completeGoogleLogin } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const from = location.state?.from?.pathname || '/inbox'
 
-  const [formData, setFormData] = useState({ email: '', password: '' })
+  const [formData, setFormData] = useState({ email: '', password: '', inviteCode: '' })
   const [showPassword, setShowPassword] = useState(false)
   const [isLoading, setIsLoading] = useState(false)
   const [error, setError] = useState('')
+  const googleCallbackHandled = useRef(false)
 
   // Handle Google OAuth callback parameters
   useEffect(() => {
     const params = new URLSearchParams(location.search)
-    const token = params.get('token')
-    const refreshToken = params.get('refresh_token')
+    const googleState = params.get('google_state')
+    const googleStatus = params.get('google')
     const googleError = params.get('google_error')
 
     if (googleError) {
-      setError(`Đăng nhập Google thất bại: ${decodeURIComponent(googleError)}`)
-    } else if (token) {
-      setIsLoading(true)
-      localStorage.setItem('mailpulse_access_token', token)
-      if (refreshToken) {
-        localStorage.setItem('mailpulse_refresh_token', refreshToken)
+      const callbackState = params.get('google_state')
+      if (callbackState) consumeOAuthProof('login', callbackState)
+      const errorMessages = {
+        consent_denied: 'Bạn đã hủy hoặc từ chối quyền truy cập Google.',
+        invalid_or_expired_state: 'Phiên Google đã hết hạn hoặc không hợp lệ. Vui lòng thử lại.',
       }
-      AuthService.getCurrentUser()
-        .then((profile) => {
-          localStorage.setItem('mailpulse_user', JSON.stringify(profile))
-          navigate(from, { replace: true })
-        })
+      setError(errorMessages[googleError] || 'Đăng nhập Google thất bại. Vui lòng thử lại.')
+      navigate('/login', { replace: true, state: location.state })
+    } else if (googleStatus === 'complete' && googleState && !googleCallbackHandled.current) {
+      googleCallbackHandled.current = true
+      setIsLoading(true)
+      navigate('/login', { replace: true, state: location.state })
+      const proof = consumeOAuthProof('login', googleState)
+      if (!proof) {
+        setError('Không tìm thấy phiên trình duyệt ban đầu. Vui lòng bắt đầu đăng nhập lại.')
+        setIsLoading(false)
+        return
+      }
+      completeGoogleLogin({
+        state: googleState,
+        browser_nonce: proof.browser_nonce,
+        code_verifier: proof.code_verifier,
+        invite_code: proof.invite_code,
+      })
+        .then(() => navigate(from, { replace: true }))
         .catch((err) => {
-          console.error('Failed to get user after Google auth:', err)
-          navigate('/inbox', { replace: true })
+          setError(err.response?.data?.detail || 'Đăng nhập Google thất bại. Vui lòng thử lại.')
         })
+        .finally(() => setIsLoading(false))
     }
-  }, [location.search, navigate, from])
+  }, [location.search, navigate, from, completeGoogleLogin, location.state])
 
   const handleChange = (e) => {
     setFormData((prev) => ({ ...prev, [e.target.name]: e.target.value }))
@@ -50,17 +65,24 @@ export default function Login() {
   const handleGoogleSignIn = async () => {
     setIsLoading(true)
     setError('')
+    let flowState
     try {
-      const res = await AuthService.getGoogleLoginUrl()
+      const proof = await createOAuthProof()
+      const res = await AuthService.getGoogleLoginUrl(proof)
       if (res && res.authorization_url) {
+        flowState = res.state
+        storeOAuthProof('login', flowState, {
+          ...proof,
+          invite_code: formData.inviteCode.trim() || undefined,
+        })
         window.location.href = res.authorization_url
       } else {
-        window.location.href = 'http://localhost:8000/api/v1/google/login'
+        throw new Error('No authorization URL returned')
       }
-    } catch (err) {
-      console.error('Google login error:', err)
-      // Fallback direct redirect
-      window.location.href = 'http://localhost:8000/api/v1/google/login'
+    } catch {
+      if (flowState) consumeOAuthProof('login', flowState)
+      setError('Không thể bắt đầu đăng nhập Google. Vui lòng thử lại.')
+      setIsLoading(false)
     }
   }
 
@@ -68,7 +90,7 @@ export default function Login() {
     setIsLoading(true)
     setError('')
     try {
-      await quickLogin('polkhanh@gmail.com')
+      await quickLogin()
       navigate(from, { replace: true })
     } catch (err) {
       console.error('Quick login error:', err)
@@ -158,6 +180,26 @@ export default function Login() {
         )}
 
         {/* 1. Google Sign-In Button */}
+        <div className="form-group">
+          <label className="form-label" htmlFor="googleInviteCode">
+            Mã mời (chỉ cần khi tạo tài khoản Google mới)
+          </label>
+          <div className="input-with-icon">
+            <Sparkles className="left-icon" size={18} />
+            <input
+              id="googleInviteCode"
+              name="inviteCode"
+              type="password"
+              autoComplete="off"
+              minLength={32}
+              maxLength={128}
+              placeholder="Nhập mã mời được cấp cho email này"
+              className="form-input"
+              value={formData.inviteCode}
+              onChange={handleChange}
+            />
+          </div>
+        </div>
         <button
           type="button"
           onClick={handleGoogleSignIn}
@@ -192,8 +234,8 @@ export default function Login() {
           Đăng nhập với Google (Gmail)
         </button>
 
-        {/* 2. Quick Access Button for polkhanh@gmail.com */}
-        <button
+        {/* Demo login is available only in development; the backend also requires explicit configuration. */}
+        {import.meta.env.DEV && <button
           type="button"
           onClick={handleQuickLogin}
           disabled={isLoading}
@@ -224,8 +266,8 @@ export default function Login() {
           }}
         >
           <Zap size={15} color="var(--accent-primary)" />
-          Đăng nhập nhanh: polkhanh@gmail.com
-        </button>
+          Đăng nhập demo (local)
+        </button>}
 
         {/* Divider */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
@@ -316,9 +358,9 @@ export default function Login() {
 
         {/* Footer */}
         <div style={{ textAlign: 'center', marginTop: '24px', fontSize: '13px', color: 'var(--text-muted)' }}>
-          Chưa có tài khoản?{' '}
+          Có mã mời beta?{' '}
           <Link to="/register" style={{ color: 'var(--accent-text-subtle)', fontWeight: '500', textDecoration: 'none' }}>
-            Tạo tài khoản mới
+            Đăng ký bằng mã mời
           </Link>
         </div>
       </div>
