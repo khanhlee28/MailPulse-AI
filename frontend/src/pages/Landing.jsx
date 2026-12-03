@@ -4,12 +4,14 @@ import '@fontsource-variable/archivo/wdth.css'
 import { useAuth } from '../hooks/useAuth'
 import './Landing.css'
 
-// Kết quả MailPulse rút ra từ thư mẫu; mỗi hàng gắn với một cụm chữ trong thư.
+// Bảng MailPulse tạo ra từ thư mẫu; hàng có `key` gắn với một cụm chữ trong thư.
 const ROWS = [
-  { key: 'task', label: 'Việc cần làm', value: 'Nộp báo cáo DACS2 kèm slide', delay: 0.9 },
-  { key: 'due1', label: 'Hạn chót', value: 'Thứ Sáu, 17:00', delay: 1.05 },
-  { key: 'reply', label: 'Cần trả lời', value: 'Có. Bản nháp đã soạn, chưa gửi', delay: 1.2 },
-  { key: 'due2', label: 'Hạn chót phụ', value: 'Thứ Tư, nếu cần xin gia hạn', delay: 1.35 },
+  { label: 'Phân loại', value: 'Dự án và báo cáo', delay: 0.8 },
+  { label: 'Ưu tiên', value: 'Cao, có hạn chót trong tuần', delay: 0.9 },
+  { key: 'task', label: 'Việc cần làm', value: 'Gửi bản cập nhật tiến độ dự án', delay: 1.0 },
+  { key: 'due', label: 'Hạn chót', value: 'Thứ Năm, 16:00', delay: 1.1 },
+  { key: 'meet', label: 'Lịch họp', value: 'Thứ Hai, 9:00, phòng B2', delay: 1.2 },
+  { key: 'reply', label: 'Cần trả lời', value: 'Có. Bản nháp đã soạn, chưa gửi', delay: 1.3 },
 ]
 
 const STEPS = [
@@ -64,67 +66,64 @@ export default function Landing() {
             </button>
           </div>
         </div>
+        <svg className="mp-pulse" viewBox="0 0 112 28" aria-hidden="true">
+          <rect width="112" height="28" fill="var(--mp-paper)" />
+          <path d="M0 14 H30 L38 3 L50 25 L58 10 L64 14 H112" fill="none" stroke="var(--mp-accent)" strokeWidth="3" strokeLinejoin="round" strokeLinecap="round" />
+        </svg>
       </header>
 
       <main>
         <section className="mp-wrap mp-hero">
-          <div className="mp-grid">
-            <h1 className="mp-h1">Đọc thư giúp bạn. Ghi lại hạn chót.</h1>
+          <div className="mp-hero-copy">
+            <h1 className="mp-h1">Biết hôm nay cần làm gì, ngay từ hộp thư.</h1>
+            <p className="mp-lead">
+              MailPulse gom thư từ nhiều tài khoản Gmail, tìm hạn chót và việc cần làm trong từng thư, rồi soạn sẵn bản
+              nháp trả lời. AI chạy trên máy của bạn, và thư chỉ được gửi khi bạn đồng ý.
+            </p>
+            <div className="mp-cta">
+              <button type="button" className="mp-btn mp-btn--accent" onClick={openApp}>Dùng thử bản demo</button>
+              <button
+                type="button"
+                className="mp-text-btn"
+                onClick={() => document.getElementById('cach-lam-viec')?.scrollIntoView({ behavior: 'smooth' })}
+              >
+                Xem cách làm việc
+              </button>
+            </div>
           </div>
 
-          <div className="mp-grid mp-hero-row">
-            <div className="mp-hero-copy">
-              <p className="mp-lead">
-                MailPulse kết nối với các tài khoản Gmail của bạn, tìm hạn chót và việc cần làm trong từng thư, rồi soạn
-                sẵn bản nháp trả lời. Thư chỉ được gửi khi bạn đồng ý.
+          <figure className="mp-conv">
+            <div className="mp-conv-bar"><strong>Gmail công việc</strong><span>Phòng Kế hoạch, 08:12</span></div>
+            <div className="mp-mail">
+              <p className="mp-subject">Họp rà soát tiến độ dự án</p>
+              <p>
+                Chào anh chị, nhờ anh chị {mark('task', 0.3, 'gửi bản cập nhật tiến độ dự án')} {mark('due', 0.45, 'trước 16:00 thứ Năm')}.
+                Buổi {mark('meet', 0.6, 'họp rà soát diễn ra 9:00 thứ Hai tại phòng B2')}. Xin {mark('reply', 0.75, 'phản hồi xác nhận tham dự')} giúp phòng.
               </p>
-              <div className="mp-cta">
-                <button type="button" className="mp-btn mp-btn--red" onClick={openApp}>Dùng thử bản demo</button>
-                <button
-                  type="button"
-                  className="mp-text-btn"
-                  onClick={() => document.getElementById('cach-lam-viec')?.scrollIntoView({ behavior: 'smooth' })}
-                >
-                  Xem cách làm việc
-                </button>
-              </div>
             </div>
 
-            <figure className="mp-conv">
-              <div className="mp-conv-bar">Thư đến <span>Cô Lan, Nhắc nộp báo cáo DACS2</span></div>
-              <div className="mp-mail">
-                <p>Chào em,</p>
-                <p>
-                  Nhóm em nhớ {mark('task', 0.3, 'nộp báo cáo đồ án DACS2')} {mark('due1', 0.5, 'trước 17:00 thứ Sáu')} nhé.
-                  Nhớ kèm file slide và {mark('reply', 0.7, 'gửi lại cô xác nhận đã nhận')}.
-                </p>
-                <p>Nếu cần gia hạn thì {mark('due2', 0.9, 'báo cô trước thứ Tư')}.</p>
-              </div>
-
-              <table className="mp-table">
-                <caption>MailPulse rút ra</caption>
-                <tbody>
-                  {ROWS.map((r, i) => (
-                    <tr
-                      key={r.key}
-                      className={`mp-row${active === r.key ? ' is-active' : ''}`}
-                      style={{ '--d': `${r.delay}s` }}
-                      tabIndex={0}
-                      onMouseEnter={() => setActive(r.key)}
-                      onMouseLeave={() => setActive(null)}
-                      onFocus={() => setActive(r.key)}
-                      onBlur={() => setActive(null)}
-                    >
-                      <th scope="row">{i + 1}</th>
-                      <td className="k">{r.label}</td>
-                      <td className="v">{r.value}</td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-              <figcaption className="mp-caption">Ví dụ minh họa: một thư mẫu và bảng MailPulse tạo ra từ thư đó.</figcaption>
-            </figure>
-          </div>
+            <table className="mp-table">
+              <caption>MailPulse rút ra</caption>
+              <tbody>
+                {ROWS.map((r) => (
+                  <tr
+                    key={r.label}
+                    className={`mp-row${r.key ? ' is-link' : ''}${active && active === r.key ? ' is-active' : ''}`}
+                    style={{ '--d': `${r.delay}s` }}
+                    tabIndex={r.key ? 0 : undefined}
+                    onMouseEnter={() => r.key && setActive(r.key)}
+                    onMouseLeave={() => r.key && setActive(null)}
+                    onFocus={() => r.key && setActive(r.key)}
+                    onBlur={() => r.key && setActive(null)}
+                  >
+                    <td className="k">{r.label}</td>
+                    <td className="v">{r.value}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            <figcaption className="mp-caption">Ví dụ minh họa: một thư mẫu và bảng MailPulse tạo ra từ thư đó.</figcaption>
+          </figure>
         </section>
 
         <section id="cach-lam-viec" className="mp-wrap mp-part">
@@ -178,7 +177,7 @@ export default function Landing() {
         <section className="mp-wrap mp-last">
           <p>Thử với một hộp thư Gmail thử nghiệm.</p>
           <div className="mp-cta" style={{ marginTop: 0 }}>
-            <button type="button" className="mp-btn mp-btn--red" onClick={openApp}>Dùng thử bản demo</button>
+            <button type="button" className="mp-btn mp-btn--accent" onClick={openApp}>Dùng thử bản demo</button>
             <button type="button" className="mp-text-btn" onClick={openLogin}>Tôi đã có tài khoản</button>
           </div>
         </section>
