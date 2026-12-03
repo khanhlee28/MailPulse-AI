@@ -256,6 +256,7 @@ class ConnectedAccountService:
         account_id: int,
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
+        purge: bool = False,
     ) -> dict:
         account = self.repo.get_by_id_and_user(account_id, user_id)
         if not account:
@@ -275,8 +276,23 @@ class ConnectedAccountService:
         except Exception:
             pass  # Do not block disconnect if Google revocation endpoint is unreachable
 
-        # Soft disconnect or delete
         email = account.email_address
+
+        if purge:
+            # Xóa hẳn: tài khoản liên kết và toàn bộ thư, tóm tắt, việc, hạn chót, bản nháp
+            # của tài khoản này (cascade). Nhật ký chỉ ghi id, không ghi địa chỉ email.
+            self.audit_repo.create(
+                action="GOOGLE_ACCOUNT_PURGED",
+                user_id=user_id,
+                resource_type="connected_account",
+                resource_id=str(account_id),
+                ip_address=ip_address,
+                user_agent=user_agent,
+                details=json.dumps({"purged": True}),
+            )
+            self.repo.delete(account)
+            return {"message": f"Disconnected {email} and deleted all of its stored data", "purged": True}
+
         self.repo.disconnect(account)
 
         self.audit_repo.create(
@@ -289,4 +305,4 @@ class ConnectedAccountService:
             details=json.dumps({"email": email}),
         )
 
-        return {"message": f"Successfully disconnected account {email}"}
+        return {"message": f"Successfully disconnected account {email}", "purged": False}

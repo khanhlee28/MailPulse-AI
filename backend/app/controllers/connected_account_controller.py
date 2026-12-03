@@ -1,5 +1,5 @@
 from typing import List
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 from sqlalchemy.orm import Session
 
 from app.api.deps import (
@@ -94,11 +94,12 @@ def toggle_sync_enabled(
 
 @router.delete(
     "/{account_id}",
-    summary="Disconnect a connected Gmail account and revoke access"
+    summary="Disconnect a Gmail account and revoke access; purge=true also deletes its stored data"
 )
 def disconnect_account(
     account_id: int,
     request: Request,
+    purge: bool = Query(False, description="Also delete every stored email, summary, task, deadline and draft of this account"),
     current_user: User = Depends(get_current_active_user),
     db: Session = Depends(get_db),
 ):
@@ -110,6 +111,7 @@ def disconnect_account(
         account_id=account_id,
         ip_address=ip_address,
         user_agent=user_agent,
+        purge=purge,
     )
 
 
