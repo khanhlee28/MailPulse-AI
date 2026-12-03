@@ -440,6 +440,35 @@ button, input, select, textarea {
   border: 1px solid var(--accent-border);
 }
 
+.beta-data-warning {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 13px 14px;
+  margin: 0 0 18px;
+  border: 1px solid var(--warning-border);
+  border-radius: var(--radius-md);
+  color: var(--warning-text);
+  background: var(--warning-bg);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.beta-data-warning > svg {
+  flex: 0 0 auto;
+  margin-top: 1px;
+  color: var(--warning);
+}
+
+.beta-data-warning strong {
+  display: block;
+  margin-bottom: 3px;
+}
+
+.beta-data-warning p {
+  margin: 0;
+}
+
 /* Animation utilities */
 @keyframes fadeIn {
   from { opacity: 0; transform: translateY(3px); }

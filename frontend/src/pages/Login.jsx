@@ -3,6 +3,7 @@ import { Link, useNavigate, useLocation } from 'react-router-dom'
 import { Mail, Lock, Eye, EyeOff, LogIn, AlertCircle, Sparkles, Zap } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import AuthService from '../services/authService'
+import BetaDataWarning from '../components/BetaDataWarning'
 import { consumeOAuthProof, createOAuthProof, storeOAuthProof } from '../utils/oauth'
 
 export default function Login() {
@@ -170,6 +171,8 @@ export default function Login() {
             Đăng nhập vào MailPulse AI thông minh
           </p>
         </div>
+
+        <BetaDataWarning />
 
         {/* Error notification */}
         {error && (

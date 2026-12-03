@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { Mail, Lock, User, Eye, EyeOff, UserPlus, AlertCircle, Sparkles } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import BetaDataWarning from '../components/BetaDataWarning'
 
 export default function Register() {
   const { register } = useAuth()
@@ -103,6 +104,8 @@ export default function Register() {
             MailPulse AI hiện chỉ mở đăng ký bằng mã mời.
           </p>
         </div>
+
+        <BetaDataWarning />
 
         {/* Error notification */}
         {error && (

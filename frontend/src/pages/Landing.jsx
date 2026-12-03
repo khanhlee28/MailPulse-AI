@@ -20,6 +20,7 @@ import {
   X,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import BetaDataWarning from '../components/BetaDataWarning'
 import './Landing.css'
 
 const navigation = [
@@ -138,6 +139,7 @@ export default function Landing() {
                 MailPulse AI giúp bạn gom nhiều tài khoản Gmail về một nơi, tự động phân loại thư,
                 nhận diện việc cần làm và theo dõi deadline — để không bỏ lỡ điều quan trọng.
               </p>
+              <BetaDataWarning />
               <div className="landing-hero-buttons">
                 <button type="button" className="landing-btn landing-btn--primary" onClick={handleStart}>
                   Bắt đầu miễn phí <ArrowRight size={16} />
