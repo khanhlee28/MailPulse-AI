@@ -1,5 +1,10 @@
+/* ==========================================================================
+   MODERN EXECUTIVE CRAFT DESIGN SYSTEM (Linear, Superhuman & Notion Mail)
+   ========================================================================== */
 :root {
-  --font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'DM Sans', 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-family: var(--font-sans);
+  --font-display: var(--font-sans);
   
   /* Typography scale */
   --font-xs: 11px;
@@ -10,162 +15,168 @@
   --font-xl: 22px;
   --font-2xl: 26px;
 
-  /* Spacing */
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
-
-  /* Radii */
+  /* Executive Craft Radii */
+  --radius-stage: 18px;
+  --radius-card: 12px;
+  --radius-control: 9px;
+  --radius-badge: 6px;
   --radius-xs: 4px;
   --radius-sm: 6px;
   --radius-md: 10px;
   --radius-lg: 14px;
   --radius-full: 9999px;
 
-  /* Transition speeds */
+  /* Transitions */
   --transition-fast: 0.12s ease;
   --transition-normal: 0.2s cubic-bezier(0.16, 1, 0.3, 1);
   --transition-theme: background-color 0.2s ease, border-color 0.2s ease, color 0.15s ease;
 
   /* Layout dimensions */
-  --sidebar-width: 256px;
-  --sidebar-collapsed-width: 72px;
-  --header-height: 58px;
+  --sidebar-width: 230px;
+  --sidebar-collapsed-width: 68px;
+  --header-height: 48px;
 }
 
-/* ==========================================================================
-   LIGHT MODE DESIGN TOKENS (Premium Clean SaaS)
-   ========================================================================== */
 :root[data-theme="light"] {
   color-scheme: light;
 
-  /* Ambient Glass Background */
-  --bg-app: #f1f5f9;
-  --bg-app-ambient: radial-gradient(circle at 50% 0%, rgba(79, 70, 229, 0.04) 0%, rgba(241, 245, 249, 1) 60%);
-  --bg-surface: #ffffff;
-  --bg-surface-elevated: #ffffff;
-  --bg-surface-subtle: #f8fafc;
-  --bg-surface-hover: #f1f5f9;
-  --bg-sidebar: rgba(255, 255, 255, 0.85);
-  --bg-header: rgba(255, 255, 255, 0.88);
-  --bg-card: #ffffff;
+  /* Surface & Canvas */
+  --bg-canvas: #F7F5EF;
+  --bg-app: #F2EFE6;
+  --bg-app-ambient: radial-gradient(ellipse 75% 45% at 50% -8%, rgba(72, 102, 76, 0.08), transparent);
+  --bg-surface: #FFFEFA;
+  --bg-surface-elevated: #FFFFFF;
+  --bg-surface-subtle: #F8F7F2;
+  --bg-surface-hover: #F1F0E9;
+  --bg-subtle: #F1F0E9;
+  --bg-muted: #F7F5EF;
+  --bg-sidebar: #294B36;
+  --bg-header: #FFFEFA;
+  --bg-card: #FFFEFA;
 
-  /* Apple Glass Tokens */
-  --glass-surface: rgba(255, 255, 255, 0.85);
-  --glass-surface-subtle: rgba(255, 255, 255, 0.55);
-  --glass-surface-elevated: rgba(255, 255, 255, 0.95);
-  --glass-border: rgba(255, 255, 255, 0.9);
-  --glass-border-subtle: rgba(226, 232, 240, 0.8);
-  --glass-shadow: 0 4px 20px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(0, 0, 0, 0.03);
-  --glass-glow: 0 0 20px rgba(79, 70, 229, 0.12);
-
-  /* Typography / Text colors */
-  --text-primary: #0f172a;
-  --text-secondary: #334155;
-  --text-muted: #64748b;
-  --text-dim: #94a3b8;
+  /* Text Hierarchy */
+  --text-primary: #171A17;
+  --text-secondary: #3E453D;
+  --text-muted: #656A64;
+  --text-faint: #92958D;
+  --text-dim: #858A82;
 
   /* Borders & Dividers */
-  --border-subtle: #f1f5f9;
-  --border-default: #e2e8f0;
-  --border-strong: #cbd5e1;
-  --border-focus: #4f46e5;
+  --border-hairline: #F0EEE8;
+  --border-subtle: #EEEAE2;
+  --border-default: #E7E4DC;
+  --border-strong: #D8D4C9;
+  --border-focus: #48664C;
 
-  /* Accent (Indigo Linear/Notion calibrated) */
-  --accent-primary: #4f46e5;
-  --accent-hover: #4338ca;
-  --accent-subtle: #eef2ff;
-  --accent-text: #ffffff;
-  --accent-text-subtle: #4f46e5;
-  --accent-glow: rgba(79, 70, 229, 0.2);
+  /* Brand & Semantic Accents (Cobalt Blue #1D4ED8) */
+  --accent: #294B36;
+  --accent-primary: #294B36;
+  --accent-hover: #1E3B2A;
+  --accent-soft: #E8ECDF;
+  --accent-subtle: #E8ECDF;
+  --accent-border: #CCD8C6;
+  --accent-text: #FFFFFF;
+  --accent-text-subtle: #294B36;
+  --accent-glow: rgba(41, 75, 54, 0.14);
 
-  /* Pastel Badge Design System (Clean Office) */
-  --badge-deadline-bg: #fef2f2;
-  --badge-deadline-text: #dc2626;
-  --badge-deadline-border: #fecaca;
+  /* Soft surfaces for the shared glass-panel utility */
+  --glass-surface: rgba(255, 254, 250, 0.96);
+  --glass-surface-subtle: rgba(255, 254, 250, 0.78);
+  --glass-border-subtle: rgba(41, 75, 54, 0.10);
+  --glass-shadow: 0 24px 70px rgba(48, 54, 43, 0.13);
 
-  --badge-approval-bg: #fffbeb;
-  --badge-approval-text: #d97706;
-  --badge-approval-border: #fde68a;
+  /* Semantic Soft Badges */
+  --danger-text: #DC2626;
+  --danger-soft: #FEF2F2;
+  --danger-border: #FECACA;
+  --badge-deadline-bg: #FEF2F2;
+  --badge-deadline-text: #DC2626;
+  --badge-deadline-border: #FECACA;
 
-  --badge-task-bg: #eff6ff;
-  --badge-task-text: #2563eb;
-  --badge-task-border: #bfdbfe;
+  --warning-text: #B45309;
+  --warning-soft: #FFFBEB;
+  --warning-border: #FDE68A;
+  --badge-approval-bg: #FFFBEB;
+  --badge-approval-text: #B45309;
+  --badge-approval-border: #FDE68A;
 
-  --badge-reply-bg: #f0fdf4;
-  --badge-reply-text: #16a34a;
-  --badge-reply-border: #bbf7d0;
+  --success-text: #15803D;
+  --success-soft: #F0FDF4;
+  --success-border: #BBF7D0;
+  --badge-reply-bg: #E8ECDF;
+  --badge-reply-text: #294B36;
+  --badge-reply-border: #CCD8C6;
 
-  --badge-meeting-bg: #faf5ff;
-  --badge-meeting-text: #7c3aed;
-  --badge-meeting-border: #e9d5ff;
+  --badge-task-bg: #E8ECDF;
+  --badge-task-text: #294B36;
+  --badge-task-border: #CCD8C6;
 
-  --badge-neutral-bg: #f8fafc;
-  --badge-neutral-text: #475569;
-  --badge-neutral-border: #e2e8f0;
+  --badge-meeting-bg: #FAF5FF;
+  --badge-meeting-text: #7C3AED;
+  --badge-meeting-border: #E9D5FF;
 
-  /* Semantic status states */
-  --success: #10b981;
-  --success-bg: #ecfdf5;
-  --success-border: #a7f3d0;
-  
-  --warning: #f59e0b;
-  --warning-bg: #fffbeb;
-  --warning-border: #fde68a;
+  --badge-neutral-bg: #F4F4F5;
+  --badge-neutral-text: #52525B;
+  --badge-neutral-border: #E4E4E7;
 
-  --danger: #ef4444;
-  --danger-bg: #fef2f2;
-  --danger-border: #fecaca;
+  /* Status */
+  --success: #15803D;
+  --success-bg: #F0FDF4;
+  --success-border: #BBF7D0;
+  --warning: #B45309;
+  --warning-bg: #FFFBEB;
+  --warning-border: #FDE68A;
+  --danger: #DC2626;
+  --danger-bg: #FEF2F2;
+  --danger-border: #FECACA;
+  --info: #48664C;
+  --info-bg: #E8ECDF;
+  --info-border: #CCD8C6;
 
-  --info: #0284c7;
-  --info-bg: #f0f9ff;
-  --info-border: #bae6fd;
+  /* Shadows - Modern Executive Craft */
+  --shadow-card: 0 1px 2px rgba(48, 54, 43, 0.035), 0 4px 12px rgba(48, 54, 43, 0.025);
+  --shadow-stage:
+    0 0 0 1px rgba(41, 75, 54, 0.05),
+    0 12px 32px -6px rgba(48, 54, 43, 0.07),
+    0 32px 64px -12px rgba(72, 102, 76, 0.08);
+  --shadow-modal:
+    0 0 0 1px rgba(41, 75, 54, 0.08),
+    0 24px 60px -12px rgba(48, 54, 43, 0.18);
+  --shadow-xs: 0 1px 2px rgba(48, 54, 43, 0.03);
+  --shadow-sm: 0 1px 3px rgba(48, 54, 43, 0.05), 0 1px 2px rgba(48, 54, 43, 0.03);
+  --shadow-md: 0 4px 14px -2px rgba(48, 54, 43, 0.10);
+  --shadow-lg: 0 12px 28px -4px rgba(48, 54, 43, 0.12);
 
-  /* Shadows */
-  --shadow-xs: 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-sm: 0 2px 5px rgba(15, 23, 42, 0.06), 0 1px 2px rgba(15, 23, 42, 0.04);
-  --shadow-md: 0 8px 20px -3px rgba(15, 23, 42, 0.08), 0 3px 6px -2px rgba(15, 23, 42, 0.04);
-  --shadow-lg: 0 14px 28px -5px rgba(15, 23, 42, 0.1), 0 6px 10px -4px rgba(15, 23, 42, 0.04);
-  --shadow-popover: 0 20px 40px -8px rgba(15, 23, 42, 0.16), 0 6px 16px -4px rgba(15, 23, 42, 0.08);
-
-  /* Legacy aliases */
+  /* Fallback aliases */
   --primary: var(--accent-primary);
   --primary-hover: var(--accent-hover);
   --primary-light: var(--accent-subtle);
   --primary-text: var(--accent-text);
   --text-main: var(--text-primary);
-  --border-color: var(--border-default);
 }
 
-/* ==========================================================================
-   DARK MODE DESIGN TOKENS (Apple Dark Glassmorphism)
-   ========================================================================== */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
   /* Ambient Glass Background */
-  --bg-app: #090d16;
-  --bg-app-ambient: radial-gradient(circle at 50% 0%, rgba(99, 102, 241, 0.15) 0%, rgba(9, 13, 22, 1) 65%);
-  --bg-surface: #0f172a;
-  --bg-surface-elevated: #151e33;
-  --bg-surface-subtle: #192339;
-  --bg-surface-hover: #212e4a;
-  --bg-sidebar: rgba(15, 23, 42, 0.78);
-  --bg-header: rgba(15, 23, 42, 0.82);
-  --bg-card: #131c31;
+  --bg-app: #141B15;
+  --bg-app-ambient: radial-gradient(circle at 50% 0%, rgba(72, 102, 76, 0.20) 0%, rgba(20, 27, 21, 1) 65%);
+  --bg-surface: #1B251C;
+  --bg-surface-elevated: #232E24;
+  --bg-surface-subtle: #202B21;
+  --bg-surface-hover: #29372B;
+  --bg-sidebar: #1D3325;
+  --bg-header: #1B251C;
+  --bg-card: #1D281F;
 
   /* Apple Glass Tokens */
-  --glass-surface: rgba(21, 30, 51, 0.75);
+  --glass-surface: rgba(27, 37, 28, 0.92);
   --glass-surface-subtle: rgba(255, 255, 255, 0.04);
-  --glass-surface-elevated: rgba(25, 35, 57, 0.88);
+  --glass-surface-elevated: rgba(35, 46, 36, 0.94);
   --glass-border: rgba(255, 255, 255, 0.12);
   --glass-border-subtle: rgba(255, 255, 255, 0.06);
   --glass-shadow: 0 10px 30px -5px rgba(0, 0, 0, 0.5), 0 2px 6px -1px rgba(0, 0, 0, 0.3);
-  --glass-glow: 0 0 25px rgba(99, 102, 241, 0.28);
+  --glass-glow: 0 0 25px rgba(115, 145, 110, 0.22);
 
   /* Typography / Text colors */
   --text-primary: #f8fafc;
@@ -177,15 +188,17 @@
   --border-subtle: rgba(255, 255, 255, 0.06);
   --border-default: rgba(255, 255, 255, 0.1);
   --border-strong: rgba(255, 255, 255, 0.18);
-  --border-focus: #818cf8;
+  --border-focus: #AFC2A3;
 
   /* Accent */
-  --accent-primary: #6366f1;
-  --accent-hover: #4f46e5;
-  --accent-subtle: rgba(99, 102, 241, 0.18);
+  --accent-primary: #AFC2A3;
+  --accent-hover: #C4D2BA;
+  --accent-soft: rgba(175, 194, 163, 0.12);
+  --accent-subtle: rgba(175, 194, 163, 0.16);
+  --accent-border: rgba(175, 194, 163, 0.3);
   --accent-text: #ffffff;
-  --accent-text-subtle: #a5b4fc;
-  --accent-glow: rgba(99, 102, 241, 0.35);
+  --accent-text-subtle: #C4D2BA;
+  --accent-glow: rgba(175, 194, 163, 0.24);
 
   /* Semantic status states */
   --success: #10b981;
@@ -200,9 +213,9 @@
   --danger-bg: rgba(239, 68, 68, 0.14);
   --danger-border: rgba(239, 68, 68, 0.28);
 
-  --info: #38bdf8;
-  --info-bg: rgba(56, 189, 248, 0.14);
-  --info-border: rgba(56, 189, 248, 0.28);
+  --info: #AFC2A3;
+  --info-bg: rgba(175, 194, 163, 0.14);
+  --info-border: rgba(175, 194, 163, 0.28);
 
   /* Pastel Badge Design System (Dark mode calibrated) */
   --badge-deadline-bg: rgba(239, 68, 68, 0.16);
@@ -213,9 +226,9 @@
   --badge-approval-text: #fcd34d;
   --badge-approval-border: rgba(245, 158, 11, 0.32);
 
-  --badge-task-bg: rgba(59, 130, 246, 0.16);
-  --badge-task-text: #93c5fd;
-  --badge-task-border: rgba(59, 130, 246, 0.32);
+  --badge-task-bg: rgba(175, 194, 163, 0.16);
+  --badge-task-text: #C4D2BA;
+  --badge-task-border: rgba(175, 194, 163, 0.32);
 
   --badge-reply-bg: rgba(16, 185, 129, 0.16);
   --badge-reply-text: #6ee7b7;
@@ -424,7 +437,7 @@ button, input, select, textarea {
 .badge-primary {
   background-color: var(--accent-subtle);
   color: var(--accent-text-subtle);
-  border: 1px solid rgba(99, 102, 241, 0.25);
+  border: 1px solid var(--accent-border);
 }
 
 /* Animation utilities */
@@ -512,3 +525,354 @@ button, input, select, textarea {
   background: rgba(148, 163, 184, 0.6);
 }
 
+
+
+h1, h2, h3, .display-font {
+  font-family: var(--font-display);
+  line-height: 1.18;
+  letter-spacing: -0.025em;
+}
+
+/* Lightweight surface refinement: remove heavy boxed outlines */
+.glass-panel {
+  border-color: var(--border-subtle);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.025);
+}
+
+:root[data-theme="light"] .app-sidebar,
+:root[data-theme="light"] .app-topbar,
+:root[data-theme="light"] .sidebar-footer,
+:root[data-theme="light"] .dashboard-panel,
+:root[data-theme="light"] .kpi-card,
+:root[data-theme="light"] .inbox-top-card,
+:root[data-theme="light"] .inbox-list-card {
+  border-color: var(--border-subtle);
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.018);
+}
+
+:root[data-theme="light"] .app-sidebar {
+  box-shadow: 1px 0 8px rgba(15, 23, 42, 0.025);
+}
+
+:root[data-theme="light"] .topbar-search-form,
+:root[data-theme="light"] .topbar-user-btn,
+:root[data-theme="light"] .inbox-search-box,
+:root[data-theme="light"] .inbox-sync-btn,
+:root[data-theme="light"] .dashboard-sync-btn,
+:root[data-theme="light"] .sidebar-ollama-pill {
+  border-color: var(--border-subtle);
+  background-color: var(--bg-surface-subtle);
+}
+
+:root[data-theme="light"] .topbar-dropdown-menu,
+:root[data-theme="light"] .inbox-compose-modal,
+:root[data-theme="light"] .send-confirm-modal,
+:root[data-theme="light"] .modal-content {
+  border-color: var(--border-subtle);
+  box-shadow: 0 12px 32px rgba(15, 23, 42, 0.10);
+}
+
+.auth-page {
+  width: min(1320px, 100%);
+  min-height: 100vh;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(390px, .92fr);
+  align-items: center;
+  gap: 22px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+.auth-brand-panel {
+  min-height: min(720px, calc(100vh - 48px));
+  position: relative;
+  overflow: hidden;
+  border: 1px solid var(--border-default);
+  border-radius: 14px;
+  background: linear-gradient(145deg, #f8f6f0 0%, #f0eee3 72%, #dfe6d8 100%);
+  box-shadow: var(--shadow-card);
+}
+
+.auth-brand-panel::before {
+  position: absolute;
+  top: 13%;
+  right: -14%;
+  width: 58%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: rgba(192, 202, 174, .38);
+  content: "";
+}
+
+.auth-brand-panel::after {
+  position: absolute;
+  right: -8%;
+  bottom: -16%;
+  left: -8%;
+  height: 38%;
+  border-radius: 50% 50% 0 0;
+  background: linear-gradient(160deg, rgba(142, 161, 127, .75), rgba(72, 102, 76, .9));
+  content: "";
+}
+
+.auth-brand-wordmark {
+  position: absolute;
+  z-index: 2;
+  top: 30px;
+  left: 30px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #171a17;
+  font-size: 15px;
+  font-weight: 800;
+}
+
+.auth-brand-wordmark > span {
+  width: 25px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+  border-radius: 5px;
+  color: #fffefa;
+  background: var(--accent-primary);
+}
+
+.auth-brand-wordmark b {
+  color: var(--accent-primary);
+}
+
+.auth-brand-copy {
+  position: absolute;
+  z-index: 2;
+  top: 29%;
+  left: 34px;
+  max-width: 310px;
+}
+
+.auth-brand-copy h2 {
+  margin: 0 0 12px;
+  color: #294b36;
+  font-family: var(--font-display);
+  font-size: clamp(30px, 3.2vw, 42px);
+  font-weight: 800;
+  line-height: 1.08;
+  letter-spacing: -1.3px;
+}
+
+.auth-brand-copy p {
+  max-width: 300px;
+  margin: 0;
+  color: #3e453d;
+  font-size: 13px;
+  line-height: 1.65;
+}
+
+.auth-brand-art {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  height: 47%;
+}
+
+.auth-art-desk {
+  position: absolute;
+  right: -4%;
+  bottom: 15%;
+  left: -4%;
+  height: 18%;
+  border-top: 1px solid rgba(115, 93, 66, .18);
+  background: linear-gradient(180deg, #eee4d4, #c9b99d);
+  transform: rotate(-2deg);
+  box-shadow: 0 14px 20px rgba(35, 44, 34, .12);
+}
+
+.auth-art-device {
+  position: absolute;
+  right: 13%;
+  bottom: 31%;
+  width: 37%;
+  height: 40%;
+  border: 7px solid #273129;
+  border-bottom-width: 11px;
+  border-radius: 11px 11px 4px 4px;
+  background: linear-gradient(145deg, #425744, #1d2c20 70%);
+  box-shadow: 0 10px 24px rgba(26, 34, 26, .28);
+  transform: perspective(500px) rotateY(-11deg) rotateX(3deg);
+}
+
+.auth-art-device::after {
+  position: absolute;
+  right: -12%;
+  bottom: -17px;
+  left: -12%;
+  height: 10px;
+  border-radius: 2px 2px 8px 8px;
+  background: linear-gradient(180deg, #d9d4c9, #9f9b8e);
+  content: "";
+}
+
+.auth-art-leaf {
+  position: absolute;
+  bottom: 31%;
+  left: 12%;
+  width: 24px;
+  height: 74px;
+  border-radius: 100% 0 100% 0;
+  background: #647d55;
+  transform: rotate(-34deg);
+  transform-origin: bottom center;
+}
+
+.auth-art-leaf--two {
+  left: 17%;
+  height: 58px;
+  background: #8a9b70;
+  transform: rotate(27deg);
+}
+
+.auth-card {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+  padding: 36px;
+  border-color: var(--border-default);
+  border-radius: 14px;
+  background: var(--bg-surface);
+  box-shadow: var(--shadow-stage);
+}
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-label {
+  display: block;
+  margin-bottom: 6px;
+  color: var(--text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.input-with-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+}
+
+.input-with-icon .left-icon {
+  position: absolute;
+  left: 12px;
+  color: var(--text-muted);
+  pointer-events: none;
+}
+
+.input-with-icon .form-input {
+  padding-left: 40px;
+}
+
+.auth-card .form-input {
+  min-height: 42px;
+  border-radius: 8px;
+}
+
+.toggle-password {
+  position: absolute;
+  right: 10px;
+  display: grid;
+  place-items: center;
+  padding: 3px;
+  border: 0;
+  color: var(--text-muted);
+  background: transparent;
+  cursor: pointer;
+}
+
+@media (max-width: 860px) {
+  .auth-page {
+    max-width: 640px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+    padding: 16px;
+  }
+
+  .auth-brand-panel {
+    min-height: 270px;
+  }
+
+  .auth-brand-copy {
+    top: 31%;
+    left: 26px;
+    max-width: 48%;
+  }
+
+  .auth-brand-copy h2 {
+    font-size: 30px;
+  }
+
+  .auth-brand-copy p {
+    font-size: 12px;
+  }
+
+  .auth-brand-art {
+    width: 55%;
+    height: 80%;
+    left: auto;
+  }
+
+  .auth-art-leaf {
+    display: none;
+  }
+}
+
+@media (max-width: 520px) {
+  .auth-page {
+    padding: 12px;
+  }
+
+  .auth-brand-panel {
+    min-height: 210px;
+  }
+
+  .auth-brand-wordmark {
+    top: 18px;
+    left: 18px;
+  }
+
+  .auth-brand-copy {
+    top: 31%;
+    left: 18px;
+    max-width: 58%;
+  }
+
+  .auth-brand-copy h2 {
+    margin-bottom: 7px;
+    font-size: 25px;
+  }
+
+  .auth-brand-copy p {
+    font-size: 10px;
+  }
+
+  .auth-brand-art {
+    width: 48%;
+    height: 75%;
+  }
+
+  .auth-art-device {
+    right: 8%;
+    width: 65%;
+    height: 34%;
+  }
+
+  .auth-art-desk {
+    bottom: 20%;
+    height: 14%;
+  }
+
+  .auth-card {
+    padding: 24px 20px;
+  }
+}

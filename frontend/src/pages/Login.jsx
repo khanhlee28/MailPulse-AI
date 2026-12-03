@@ -109,8 +109,21 @@ export default function Login() {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-      <div className="glass-panel animate-fade-in" style={{ maxWidth: '440px', width: '100%', padding: '36px' }}>
+    <div className="auth-page auth-page--login">
+      <section className="auth-brand-panel">
+        <div className="auth-brand-wordmark"><span><Mail size={18} /></span> MailPulse <b>AI</b></div>
+        <div className="auth-brand-copy">
+          <h2>Smart Email.<br />Smarter You.</h2>
+          <p>Kết nối nhiều hộp thư, quản lý thông minh và để AI hỗ trợ công việc bận rộn của bạn.</p>
+        </div>
+        <div className="auth-brand-art" aria-hidden="true">
+          <span className="auth-art-leaf auth-art-leaf--one" />
+          <span className="auth-art-leaf auth-art-leaf--two" />
+          <span className="auth-art-desk" />
+          <span className="auth-art-device" />
+        </div>
+      </section>
+      <div className="glass-panel animate-fade-in auth-card">
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: '24px' }}>
           <div
@@ -121,14 +134,14 @@ export default function Login() {
               width: '48px',
               height: '48px',
               borderRadius: '14px',
-              background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+              background: 'linear-gradient(135deg, #294b36 0%, #48664c 100%)',
               marginBottom: '14px',
-              boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)',
+              boxShadow: '0 4px 14px rgba(41, 75, 54, 0.25)',
             }}
           >
             <Sparkles size={24} color="#ffffff" />
           </div>
-          <h1 style={{ fontSize: '24px', fontWeight: '700', letterSpacing: '-0.02em', color: '#f8fafc' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: '700', letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
             Chào mừng trở lại
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '6px' }}>
@@ -152,9 +165,9 @@ export default function Login() {
           style={{
             width: '100%',
             height: '44px',
-            backgroundColor: '#ffffff',
-            color: '#1f2937',
-            border: '1px solid rgba(255, 255, 255, 0.25)',
+            backgroundColor: 'var(--bg-surface)',
+            color: 'var(--text-primary)',
+            border: '1px solid var(--border-default)',
             fontWeight: '600',
             fontSize: '14px',
             display: 'flex',
@@ -164,11 +177,11 @@ export default function Login() {
             borderRadius: '12px',
             cursor: 'pointer',
             marginBottom: '12px',
-            boxShadow: '0 4px 12px rgba(0, 0, 0, 0.15)',
+            boxShadow: 'var(--shadow-sm)',
             transition: 'all 0.2s ease',
           }}
-          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = '#f1f5f9')}
-          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = '#ffffff')}
+          onMouseEnter={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface-hover)')}
+          onMouseLeave={(e) => (e.currentTarget.style.backgroundColor = 'var(--bg-surface)')}
         >
           <svg width="18" height="18" viewBox="0 0 24 24">
             <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" />
@@ -187,9 +200,9 @@ export default function Login() {
           style={{
             width: '100%',
             height: '38px',
-            backgroundColor: 'rgba(99, 102, 241, 0.15)',
-            color: '#a5b4fc',
-            border: '1px solid rgba(99, 102, 241, 0.35)',
+            backgroundColor: 'var(--accent-subtle)',
+            color: 'var(--accent-text-subtle)',
+            border: '1px solid var(--accent-border)',
             fontWeight: '600',
             fontSize: '13px',
             display: 'flex',
@@ -202,25 +215,25 @@ export default function Login() {
             transition: 'all 0.2s ease',
           }}
           onMouseEnter={(e) => {
-            e.currentTarget.style.backgroundColor = 'rgba(99, 102, 241, 0.25)'
+            e.currentTarget.style.backgroundColor = 'var(--accent-border)'
             e.currentTarget.style.color = '#ffffff'
           }}
           onMouseLeave={(e) => {
-            e.currentTarget.style.backgroundColor = 'rgba(99, 102, 241, 0.15)'
-            e.currentTarget.style.color = '#a5b4fc'
+            e.currentTarget.style.backgroundColor = 'var(--accent-subtle)'
+            e.currentTarget.style.color = 'var(--accent-text-subtle)'
           }}
         >
-          <Zap size={15} color="#818cf8" />
+          <Zap size={15} color="var(--accent-primary)" />
           Đăng nhập nhanh: polkhanh@gmail.com
         </button>
 
         {/* Divider */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
-          <div style={{ flex: 1, height: '1px', backgroundColor: 'rgba(255, 255, 255, 0.1)' }} />
+          <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border-default)' }} />
           <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
             hoặc đăng nhập thủ công
           </span>
-          <div style={{ flex: 1, height: '1px', backgroundColor: 'rgba(255, 255, 255, 0.1)' }} />
+          <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border-default)' }} />
         </div>
 
         {/* Form */}
@@ -248,7 +261,7 @@ export default function Login() {
               <label className="form-label" htmlFor="password" style={{ margin: 0 }}>Mật khẩu</label>
               <Link
                 to="/forgot-password"
-                style={{ fontSize: '12px', color: '#818cf8', textDecoration: 'none' }}
+                style={{ fontSize: '12px', color: 'var(--accent-text-subtle)', textDecoration: 'none' }}
               >
                 Quên mật khẩu?
               </Link>
@@ -304,7 +317,7 @@ export default function Login() {
         {/* Footer */}
         <div style={{ textAlign: 'center', marginTop: '24px', fontSize: '13px', color: 'var(--text-muted)' }}>
           Chưa có tài khoản?{' '}
-          <Link to="/register" style={{ color: '#818cf8', fontWeight: '500', textDecoration: 'none' }}>
+          <Link to="/register" style={{ color: 'var(--accent-text-subtle)', fontWeight: '500', textDecoration: 'none' }}>
             Tạo tài khoản mới
           </Link>
         </div>

@@ -225,7 +225,7 @@ export default function ConnectedAccounts() {
             <ArrowLeft size={16} /> Profile
           </Link>
           <div>
-            <h1 style={{ fontSize: '26px', fontWeight: '800', letterSpacing: '-0.02em', color: '#f8fafc' }}>
+            <h1 style={{ fontSize: '26px', fontWeight: '800', letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
               Connected Accounts
             </h1>
             <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '2px' }}>
@@ -286,13 +286,13 @@ export default function ConnectedAccounts() {
           display: 'flex',
           alignItems: 'center',
           gap: '12px',
-          background: 'rgba(99, 102, 241, 0.05)',
-          borderColor: 'rgba(99, 102, 241, 0.2)',
+          background: 'var(--accent-subtle)',
+          borderColor: 'var(--accent-border)',
         }}
       >
-        <ShieldCheck size={22} color="#818cf8" style={{ flexShrink: 0 }} />
+        <ShieldCheck size={22} color="var(--accent-primary)" style={{ flexShrink: 0 }} />
         <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-          <strong style={{ color: '#f8fafc' }}>Zero Token Exposure:</strong> All Google OAuth tokens are AES-encrypted with Fernet at rest. Access tokens are kept strictly in backend isolation and never exposed to the browser.
+          <strong style={{ color: 'var(--text-primary)' }}>Zero Token Exposure:</strong> All Google OAuth tokens are AES-encrypted with Fernet at rest. Access tokens are kept strictly in backend isolation and never exposed to the browser.
         </div>
       </div>
 
@@ -301,7 +301,7 @@ export default function ConnectedAccounts() {
         <div className="glass-panel" style={{ padding: '48px', textAlign: 'center' }}>
           <div
             className="spinner"
-            style={{ width: '32px', height: '32px', border: '3px solid rgba(99, 102, 241, 0.2)', borderTopColor: '#6366f1', borderRadius: '50%', margin: '0 auto 16px auto' }}
+            style={{ width: '32px', height: '32px', border: '3px solid var(--accent-subtle)', borderTopColor: 'var(--accent-primary)', borderRadius: '50%', margin: '0 auto 16px auto' }}
           />
           <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>Loading connected Gmail accounts...</p>
         </div>
@@ -355,8 +355,8 @@ export default function ConnectedAccounts() {
                   justifyContent: 'space-between',
                   flexWrap: 'wrap',
                   gap: '20px',
-                  borderColor: acc.is_default ? 'rgba(99, 102, 241, 0.35)' : 'var(--border-color)',
-                  background: acc.is_default ? 'rgba(30, 41, 59, 0.85)' : 'var(--bg-card)',
+                  borderColor: acc.is_default ? 'var(--accent-border)' : 'var(--border-color)',
+                  background: acc.is_default ? 'var(--accent-subtle)' : 'var(--bg-card)',
                 }}
               >
                 {/* Account Details */}
@@ -385,7 +385,7 @@ export default function ConnectedAccounts() {
                       </h3>
                       {acc.is_default && (
                         <span className="badge badge-primary" style={{ gap: '4px' }}>
-                          <Star size={10} fill="#818cf8" /> Default
+                          <Star size={10} fill="var(--accent-primary)" /> Default
                         </span>
                       )}
                       <span

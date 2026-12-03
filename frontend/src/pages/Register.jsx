@@ -62,8 +62,21 @@ export default function Register() {
   }
 
   return (
-    <div style={{ display: 'flex', minHeight: '100vh', alignItems: 'center', justifyContent: 'center', padding: '24px' }}>
-      <div className="glass-panel animate-fade-in" style={{ maxWidth: '440px', width: '100%', padding: '36px' }}>
+    <div className="auth-page auth-page--register">
+      <section className="auth-brand-panel">
+        <div className="auth-brand-wordmark"><span><Mail size={18} /></span> MailPulse <b>AI</b></div>
+        <div className="auth-brand-copy">
+          <h2>Smart Email.<br />Smarter You.</h2>
+          <p>Kết nối nhiều hộp thư, quản lý thông minh và để AI hỗ trợ công việc bận rộn của bạn.</p>
+        </div>
+        <div className="auth-brand-art" aria-hidden="true">
+          <span className="auth-art-leaf auth-art-leaf--one" />
+          <span className="auth-art-leaf auth-art-leaf--two" />
+          <span className="auth-art-desk" />
+          <span className="auth-art-device" />
+        </div>
+      </section>
+      <div className="glass-panel animate-fade-in auth-card">
         {/* Header */}
         <div style={{ textAlign: 'center', marginBottom: '28px' }}>
           <div
@@ -74,14 +87,14 @@ export default function Register() {
               width: '48px',
               height: '48px',
               borderRadius: '12px',
-              background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+              background: 'linear-gradient(135deg, #294b36 0%, #48664c 100%)',
               marginBottom: '16px',
-              boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)',
+              boxShadow: '0 4px 14px rgba(41, 75, 54, 0.25)',
             }}
           >
             <Sparkles size={24} color="#ffffff" />
           </div>
-          <h1 style={{ fontSize: '24px', fontWeight: '700', letterSpacing: '-0.02em', color: '#f8fafc' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: '700', letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
             Create an Account
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginTop: '6px' }}>
@@ -206,7 +219,7 @@ export default function Register() {
         {/* Footer */}
         <div style={{ textAlign: 'center', marginTop: '24px', fontSize: '13px', color: 'var(--text-muted)' }}>
           Already have an account?{' '}
-          <Link to="/login" style={{ color: '#818cf8', fontWeight: '500', textDecoration: 'none' }}>
+          <Link to="/login" style={{ color: 'var(--accent-text-subtle)', fontWeight: '500', textDecoration: 'none' }}>
             Sign in
           </Link>
         </div>

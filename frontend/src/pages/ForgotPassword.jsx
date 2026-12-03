@@ -47,14 +47,14 @@ export default function ForgotPassword() {
               width: '48px',
               height: '48px',
               borderRadius: '12px',
-              background: 'linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%)',
+              background: 'linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-hover) 100%)',
               marginBottom: '16px',
-              boxShadow: '0 4px 14px rgba(99, 102, 241, 0.4)',
+              boxShadow: '0 4px 14px var(--accent-glow)',
             }}
           >
             <KeyRound size={24} color="#ffffff" />
           </div>
-          <h1 style={{ fontSize: '24px', fontWeight: '700', letterSpacing: '-0.02em', color: '#f8fafc' }}>
+          <h1 style={{ fontSize: '24px', fontWeight: '700', letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
             Forgot Password?
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginTop: '6px' }}>
@@ -81,15 +81,15 @@ export default function ForgotPassword() {
             {successInfo.reset_token && (
               <div
                 style={{
-                  background: 'rgba(99, 102, 241, 0.08)',
-                  border: '1px dashed rgba(99, 102, 241, 0.3)',
+                  background: 'var(--accent-subtle)',
+                  border: '1px dashed var(--accent-border)',
                   borderRadius: 'var(--radius-sm)',
                   padding: '14px',
                   marginBottom: '20px',
                   fontSize: '13px',
                 }}
               >
-                <div style={{ color: '#818cf8', fontWeight: '600', marginBottom: '6px' }}>
+                <div style={{ color: 'var(--accent-text-subtle)', fontWeight: '600', marginBottom: '6px' }}>
                   Development Mode Reset Token:
                 </div>
                 <div

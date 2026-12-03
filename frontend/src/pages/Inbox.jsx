@@ -663,7 +663,7 @@ export default function Inbox() {
         /* Top card */
         .inbox-top-card {
           background-color: var(--bg-surface);
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           border-radius: 12px;
           padding: 12px 16px;
           display: flex;
@@ -716,7 +716,7 @@ export default function Inbox() {
         .inbox-sync-btn {
           padding: 6px 12px;
           border-radius: 8px;
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           background-color: var(--bg-surface);
           color: var(--text-secondary);
           font-size: 12px;
@@ -798,7 +798,7 @@ export default function Inbox() {
           padding: 5px 10px;
           border-radius: 8px;
           background-color: var(--bg-surface-subtle);
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           width: 260px;
           transition: all 0.15s ease;
         }
@@ -888,7 +888,7 @@ export default function Inbox() {
         .inbox-list-card {
           flex: 1;
           background-color: var(--bg-surface);
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           border-radius: 12px;
           overflow: hidden;
           box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
@@ -905,7 +905,7 @@ export default function Inbox() {
           gap: 8px;
           padding: 6px 14px;
           background-color: var(--bg-surface);
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           border-radius: 8px;
           font-size: 11.5px;
           color: var(--text-muted);
@@ -916,7 +916,7 @@ export default function Inbox() {
           padding: 1px 5px;
           border-radius: 4px;
           background-color: var(--bg-surface-subtle);
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           font-size: 10.5px;
           font-family: monospace;
           color: var(--text-secondary);
@@ -946,7 +946,7 @@ export default function Inbox() {
           overflow-y: auto;
           border-radius: 12px;
           background-color: var(--bg-surface);
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           box-shadow: var(--shadow-xl);
           display: flex;
           flex-direction: column;

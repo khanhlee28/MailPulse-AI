@@ -176,14 +176,14 @@ export default function Profile() {
                   width: '64px',
                   height: '64px',
                   borderRadius: '50%',
-                  background: 'linear-gradient(135deg, #4f46e5 0%, #06b6d4 100%)',
+                  background: 'linear-gradient(135deg, #294b36 0%, #8ea17f 100%)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
                   fontSize: '24px',
                   fontWeight: '700',
                   color: '#ffffff',
-                  boxShadow: '0 4px 12px rgba(79, 70, 229, 0.3)',
+                  boxShadow: '0 4px 12px rgba(41, 75, 54, 0.22)',
                   overflow: 'hidden',
                 }}
               >
@@ -318,11 +318,11 @@ export default function Profile() {
                   width: '36px',
                   height: '36px',
                   borderRadius: '8px',
-                  background: 'rgba(99, 102, 241, 0.15)',
+                  background: 'var(--accent-subtle)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  color: '#818cf8',
+                  color: 'var(--accent-primary)',
                 }}
               >
                 <Shield size={20} />

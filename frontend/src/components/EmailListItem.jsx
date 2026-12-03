@@ -4,7 +4,7 @@ import { Paperclip, Star } from 'lucide-react'
 // Generate harmonious persistent pastel gradient for sender avatar
 function getAvatarGradient(nameOrEmail = '') {
   const gradients = [
-    'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+    'linear-gradient(135deg, #48664c 0%, #8ea17f 100%)',
     'linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%)',
     'linear-gradient(135deg, #ec4899 0%, #f43f5e 100%)',
     'linear-gradient(135deg, #10b981 0%, #14b8a6 100%)',

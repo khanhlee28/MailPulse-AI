@@ -25,7 +25,7 @@ import Logo from './Logo'
 // Generate pastel gradient for sender avatar
 function getAvatarGradient(nameOrEmail = '') {
   const gradients = [
-    'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+    'linear-gradient(135deg, #48664c 0%, #8ea17f 100%)',
     'linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%)',
     'linear-gradient(135deg, #ec4899 0%, #f43f5e 100%)',
     'linear-gradient(135deg, #10b981 0%, #14b8a6 100%)',
@@ -182,13 +182,13 @@ export default function ReadingStudio({
                 color: #e2e8f0;
               }
             }
-            a { color: #6366f1; text-decoration: underline; }
+            a { color: #294b36; text-decoration: underline; }
             img { max-width: 100%; height: auto; border-radius: 6px; }
             table { max-width: 100%; border-collapse: collapse; }
             blockquote {
               margin: 12px 0;
               padding-left: 12px;
-              border-left: 3px solid #6366f1;
+              border-left: 3px solid #48664c;
               color: #64748b;
             }
           </style>
@@ -664,7 +664,7 @@ export default function ReadingStudio({
               padding: '6px 15px',
               borderRadius: 'var(--radius-full)',
               border: 'none',
-              background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+              background: 'linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-hover) 100%)',
               color: '#ffffff',
               fontSize: '12px',
               fontWeight: 600,
@@ -672,16 +672,16 @@ export default function ReadingStudio({
               display: 'flex',
               alignItems: 'center',
               gap: '6px',
-              boxShadow: '0 2px 10px rgba(99, 102, 241, 0.35)',
+              boxShadow: '0 2px 10px var(--accent-glow)',
               transition: 'all var(--transition-fast)',
             }}
             onMouseEnter={(e) => {
               e.currentTarget.style.transform = 'translateY(-1px)'
-              e.currentTarget.style.boxShadow = '0 4px 14px rgba(99, 102, 241, 0.45)'
+              e.currentTarget.style.boxShadow = '0 4px 14px var(--accent-glow)'
             }}
             onMouseLeave={(e) => {
               e.currentTarget.style.transform = 'translateY(0)'
-              e.currentTarget.style.boxShadow = '0 2px 10px rgba(99, 102, 241, 0.35)'
+              e.currentTarget.style.boxShadow = '0 2px 10px var(--accent-glow)'
             }}
           >
             <Sparkles size={13} />

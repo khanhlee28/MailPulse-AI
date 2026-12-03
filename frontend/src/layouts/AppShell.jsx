@@ -405,8 +405,22 @@ export default function AppShell({ children }) {
         .app-sidebar {
           width: 230px;
           height: 100vh;
-          background-color: var(--bg-surface);
-          border-right: 1px solid var(--border-default);
+          --text-primary: #f6f5ef;
+          --text-secondary: #e2e9df;
+          --text-muted: #c5d0c4;
+          --text-dim: #b8c8ae;
+          --bg-surface: transparent;
+          --bg-surface-hover: rgba(255, 255, 255, 0.1);
+          --bg-surface-subtle: rgba(255, 255, 255, 0.1);
+          --accent-primary: #f6f5ef;
+          --accent-hover: #ffffff;
+          --accent-subtle: rgba(255, 255, 255, 0.15);
+          --accent-text-subtle: #f6f5ef;
+          --accent-glow: rgba(255, 255, 255, 0.15);
+          --border-subtle: rgba(255, 255, 255, 0.12);
+          --border-default: rgba(255, 255, 255, 0.18);
+          background: linear-gradient(180deg, #294b36 0%, #243e2e 100%);
+          border-right: 1px solid rgba(255, 255, 255, 0.08);
           display: flex;
           flex-direction: column;
           flex-shrink: 0;
@@ -438,8 +452,8 @@ export default function AppShell({ children }) {
           padding: 8px 14px;
           border-radius: 8px;
           border: none;
-          background: linear-gradient(135deg, var(--accent-primary) 0%, #4338ca 100%);
-          color: #ffffff;
+          background: #f7f5ef;
+          color: #294b36;
           font-size: 13px;
           font-weight: 600;
           cursor: pointer;
@@ -447,12 +461,12 @@ export default function AppShell({ children }) {
           align-items: center;
           justifyContent: center;
           gap: 6px;
-          box-shadow: 0 1px 3px rgba(79, 70, 229, 0.25);
+          box-shadow: 0 2px 6px rgba(15, 30, 20, 0.16);
           transition: all 0.15s ease;
         }
         .sidebar-compose-btn:hover {
-          background: linear-gradient(135deg, var(--accent-hover) 0%, #3730a3 100%);
-          box-shadow: 0 2px 6px rgba(79, 70, 229, 0.35);
+          background: #ffffff;
+          box-shadow: 0 4px 10px rgba(15, 30, 20, 0.2);
         }
 
         .sidebar-nav-scroll {
@@ -510,8 +524,8 @@ export default function AppShell({ children }) {
           color: var(--text-primary);
         }
         .sidebar-nav-item--active {
-          background-color: var(--accent-subtle) !important;
-          color: var(--accent-primary) !important;
+          background-color: rgba(255, 255, 255, 0.16) !important;
+          color: #ffffff !important;
           font-weight: 600;
         }
 
@@ -528,7 +542,7 @@ export default function AppShell({ children }) {
           color: var(--text-muted);
         }
         .sidebar-count-badge--active {
-          background-color: var(--accent-primary);
+          background-color: rgba(255, 255, 255, 0.2);
           color: #ffffff;
         }
 
@@ -557,7 +571,7 @@ export default function AppShell({ children }) {
         .sidebar-ollama-pill {
           padding: 8px 10px;
           border-radius: 8px;
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           background-color: var(--bg-surface-subtle);
           display: flex;
           flex-direction: column;
@@ -594,7 +608,7 @@ export default function AppShell({ children }) {
         .app-topbar {
           height: 48px;
           background-color: var(--bg-surface);
-          border-bottom: 1px solid var(--border-default);
+          border-bottom: 1px solid var(--border-subtle);
           padding: 0 20px;
           display: flex;
           align-items: center;
@@ -622,7 +636,7 @@ export default function AppShell({ children }) {
           width: 320px;
           height: 32px;
           background-color: var(--bg-surface-subtle);
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           border-radius: 8px;
           display: flex;
           align-items: center;
@@ -651,7 +665,7 @@ export default function AppShell({ children }) {
           gap: 7px;
           padding: 3px 8px 3px 3px;
           border-radius: 20px;
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           background-color: var(--bg-surface);
           cursor: pointer;
           transition: background 0.12s ease;
@@ -664,7 +678,7 @@ export default function AppShell({ children }) {
           width: 24px;
           height: 24px;
           border-radius: 50%;
-          background: linear-gradient(135deg, var(--accent-primary) 0%, #4338ca 100%);
+          background: linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-hover) 100%);
           color: #ffffff;
           font-size: 11px;
           font-weight: 700;
@@ -689,7 +703,7 @@ export default function AppShell({ children }) {
           right: 0;
           width: 190px;
           background-color: var(--bg-surface);
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           border-radius: 8px;
           box-shadow: var(--shadow-md);
           display: flex;

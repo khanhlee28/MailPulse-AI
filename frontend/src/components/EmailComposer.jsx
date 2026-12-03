@@ -596,7 +596,7 @@ const EmailComposer = ({
                   style={{
                     padding: '6px 12px',
                     borderRadius: 'var(--radius-full)',
-                    border: '1px solid rgba(99, 102, 241, 0.25)',
+                    border: '1px solid var(--accent-border)',
                     backgroundColor: 'var(--accent-subtle)',
                     color: 'var(--accent-primary)',
                     fontSize: '12px',
@@ -621,7 +621,7 @@ const EmailComposer = ({
                   padding: '6px 16px',
                   borderRadius: 'var(--radius-full)',
                   border: 'none',
-                  background: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+                  background: 'linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-hover) 100%)',
                   color: '#ffffff',
                   fontSize: '12px',
                   fontWeight: 600,
@@ -629,7 +629,7 @@ const EmailComposer = ({
                   display: 'flex',
                   alignItems: 'center',
                   gap: '6px',
-                  boxShadow: '0 2px 8px rgba(99, 102, 241, 0.3)',
+                  boxShadow: '0 2px 8px var(--accent-glow)',
                   transition: 'all var(--transition-fast)',
                 }}
               >

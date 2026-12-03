@@ -61,7 +61,7 @@ function KpiStatCard({ icon: Icon, label, value, subtitle, badgeClass, variant =
       className={`kpi-card ${isHot ? `kpi-card--hot kpi-card--hot-${variant}` : ''}`}
     >
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span className={`office-badge ${badgeClass}`} style={{ gap: '7px' }}>
+        <span className={`office-badge ${badgeClass}`} style={{ gap: '8px', display: 'inline-flex', alignItems: 'center' }}>
           <Icon size={13} strokeWidth={2.4} />
           <span>{label}</span>
         </span>
@@ -94,7 +94,7 @@ export default function Dashboard() {
   const [isSyncing, setIsSyncing] = useState(false)
   const [notification, setNotification] = useState(null)
   const [currentTime, setCurrentTime] = useState(new Date())
-  const [activeTaskTab, setActiveTaskTab] = useState('actions') // 'actions' | 'deadlines'
+  const [activeTaskTab, setActiveTaskTab] = useState('deadlines') // 'actions' | 'deadlines'
   const [completingIds, setCompletingIds] = useState(new Set())
 
   useEffect(() => {
@@ -122,7 +122,7 @@ export default function Dashboard() {
       setDeadlines(loadedDls)
 
       // Thông minh: Tự động chuyển sang tab có dữ liệu trước!
-      if (loadedActs.length === 0 && loadedDls.length > 0) {
+      if (loadedActs.length === 0) {
         setActiveTaskTab('deadlines')
       } else {
         setActiveTaskTab('actions')
@@ -490,8 +490,7 @@ export default function Dashboard() {
               className="panel-view-all-btn"
               style={{ marginLeft: 'auto' }}
             >
-              <span>Hộp thư</span>
-              <ChevronRight size={13} />
+              <span>Hộp thư →</span>
             </button>
           </div>
 
@@ -618,7 +617,7 @@ export default function Dashboard() {
         .dashboard-row-1 {
           background-color: var(--bg-surface);
           border-radius: 12px;
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           padding: 12px 18px;
           display: flex;
           align-items: center;
@@ -630,7 +629,7 @@ export default function Dashboard() {
         .dashboard-sync-btn {
           padding: 6px 12px;
           border-radius: 8px;
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           background-color: var(--bg-surface);
           color: var(--text-secondary);
           font-size: 12px;
@@ -656,7 +655,7 @@ export default function Dashboard() {
         .kpi-card {
           background-color: var(--bg-surface);
           border-radius: 12px;
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           padding: 14px 16px;
           display: flex;
           flex-direction: column;
@@ -673,20 +672,20 @@ export default function Dashboard() {
           box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
         }
         .kpi-card--hot-reply {
-          border-color: rgba(6, 182, 212, 0.45);
-          background: linear-gradient(180deg, var(--bg-surface) 0%, rgba(6, 182, 212, 0.05) 100%);
+          border-color: var(--accent-border);
+          background: linear-gradient(180deg, var(--accent-soft) 0%, var(--bg-surface) 100%);
         }
         .kpi-card--hot-approval {
-          border-color: rgba(245, 158, 11, 0.45);
-          background: linear-gradient(180deg, var(--bg-surface) 0%, rgba(245, 158, 11, 0.05) 100%);
+          border-color: var(--warning-border);
+          background: linear-gradient(180deg, #FFFDF7 0%, #FFFFFF 100%);
         }
         .kpi-card--hot-deadline {
-          border-color: rgba(239, 68, 68, 0.45);
-          background: linear-gradient(180deg, var(--bg-surface) 0%, rgba(239, 68, 68, 0.05) 100%);
+          border-color: var(--danger-border);
+          background: linear-gradient(180deg, #FFFBFB 0%, #FFFFFF 100%);
         }
         .kpi-card--hot-task {
-          border-color: rgba(59, 130, 246, 0.45);
-          background: linear-gradient(180deg, var(--bg-surface) 0%, rgba(59, 130, 246, 0.05) 100%);
+          border-color: var(--accent-border);
+          background: linear-gradient(180deg, var(--accent-soft) 0%, var(--bg-surface) 100%);
         }
 
         /* Hàng 3: 2 Cột Workspace */
@@ -700,7 +699,7 @@ export default function Dashboard() {
         .dashboard-panel {
           background-color: var(--bg-surface);
           border-radius: 14px;
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
           overflow: hidden;
           display: flex;
@@ -844,7 +843,7 @@ export default function Dashboard() {
         .dashboard-row-4 {
           background-color: var(--bg-surface);
           border-radius: 10px;
-          border: 1px solid var(--border-default);
+          border: 1px solid var(--border-subtle);
           padding: 8px 14px;
           display: flex;
           align-items: center;

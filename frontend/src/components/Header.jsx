@@ -168,7 +168,7 @@ export default function Header() {
                 width: '26px',
                 height: '26px',
                 borderRadius: '50%',
-                background: 'linear-gradient(135deg, var(--accent-primary) 0%, #4338ca 100%)',
+                background: 'linear-gradient(135deg, var(--accent-primary) 0%, var(--accent-hover) 100%)',
                 color: '#ffffff',
                 display: 'flex',
                 alignItems: 'center',

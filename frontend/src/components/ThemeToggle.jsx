@@ -24,13 +24,13 @@ export default function ThemeToggle({ variant = 'switch', className = '' }) {
         height: '28px',
         borderRadius: '9999px',
         padding: '3px',
-        border: isDark ? '1px solid rgba(99, 102, 241, 0.35)' : '1px solid rgba(99, 102, 241, 0.2)',
+        border: '1px solid var(--accent-border)',
         background: isDark
-          ? 'linear-gradient(135deg, #0f172a 0%, #1e1b4b 100%)'
-          : 'linear-gradient(135deg, #f8fafc 0%, #eef2ff 100%)',
+          ? 'linear-gradient(135deg, #18241b 0%, #294b36 100%)'
+          : 'linear-gradient(135deg, #f8f6f0 0%, #e8ecdf 100%)',
         boxShadow: isDark
           ? '0 2px 10px rgba(0, 0, 0, 0.5), inset 0 1px 2px rgba(255, 255, 255, 0.08)'
-          : '0 2px 10px rgba(99, 102, 241, 0.1), inset 0 1px 2px rgba(255, 255, 255, 0.9)',
+          : '0 2px 10px rgba(41, 75, 54, 0.1), inset 0 1px 2px rgba(255, 255, 255, 0.9)',
         cursor: 'pointer',
         display: 'inline-flex',
         alignItems: 'center',
@@ -63,7 +63,7 @@ export default function ThemeToggle({ variant = 'switch', className = '' }) {
           justifyContent: 'center',
           width: '22px',
           height: '22px',
-          color: isDark ? '#818cf8' : 'rgba(0, 0, 0, 0.2)',
+          color: isDark ? 'var(--accent-primary)' : 'rgba(0, 0, 0, 0.2)',
           transition: 'all 0.25s ease',
           marginRight: '1px',
         }}
@@ -81,10 +81,10 @@ export default function ThemeToggle({ variant = 'switch', className = '' }) {
           height: '22px',
           borderRadius: '50%',
           background: isDark
-            ? 'linear-gradient(135deg, #6366f1 0%, #4338ca 100%)'
-            : 'linear-gradient(135deg, #ffffff 0%, #fef3c7 100%)',
+            ? 'linear-gradient(135deg, #8ea17f 0%, #48664c 100%)'
+            : 'linear-gradient(135deg, #ffffff 0%, #e8ecdf 100%)',
           boxShadow: isDark
-            ? '0 2px 8px rgba(99, 102, 241, 0.6), 0 0 10px rgba(99, 102, 241, 0.4)'
+            ? '0 2px 8px rgba(72, 102, 76, 0.6), 0 0 10px rgba(72, 102, 76, 0.4)'
             : '0 2px 8px rgba(245, 158, 11, 0.35), 0 0 8px rgba(245, 158, 11, 0.2)',
           transform: isDark ? 'translateX(28px)' : 'translateX(0px)',
           transition: 'transform 0.3s cubic-bezier(0.16, 1, 0.3, 1), background 0.3s ease, box-shadow 0.3s ease',

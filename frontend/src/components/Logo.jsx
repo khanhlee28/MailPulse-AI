@@ -26,7 +26,7 @@ export default function Logo({ collapsed = false, size = 'md', className = '' })
           alignItems: 'center',
           justifyContent: 'center',
           flexShrink: 0,
-          filter: 'drop-shadow(0 4px 10px rgba(99, 102, 241, 0.35))',
+          filter: 'drop-shadow(0 4px 10px rgba(41, 75, 54, 0.25))',
         }}
       >
         <svg
@@ -39,28 +39,28 @@ export default function Logo({ collapsed = false, size = 'md', className = '' })
           <defs>
             {/* Facet Gradients for 3D Origami Depth */}
             <linearGradient id="origamiTopFlap" x1="6" y1="6" x2="30" y2="18" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#38bdf8" />
-              <stop offset="100%" stopColor="#0284c7" />
+              <stop offset="0%" stopColor="#8ea17f" />
+              <stop offset="100%" stopColor="#48664c" />
             </linearGradient>
 
             <linearGradient id="origamiLeftWing" x1="4" y1="12" x2="18" y2="30" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#6366f1" />
-              <stop offset="100%" stopColor="#4338ca" />
+              <stop offset="0%" stopColor="#48664c" />
+              <stop offset="100%" stopColor="#243e2e" />
             </linearGradient>
 
             <linearGradient id="origamiRightWing" x1="18" y1="12" x2="32" y2="30" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#818cf8" />
-              <stop offset="100%" stopColor="#4f46e5" />
+              <stop offset="0%" stopColor="#8ea17f" />
+              <stop offset="100%" stopColor="#294b36" />
             </linearGradient>
 
             <linearGradient id="origamiCenterPeak" x1="12" y1="14" x2="24" y2="28" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#c084fc" />
-              <stop offset="100%" stopColor="#6366f1" />
+              <stop offset="0%" stopColor="#dfe6d8" />
+              <stop offset="100%" stopColor="#48664c" />
             </linearGradient>
 
             <linearGradient id="origamiGlow" x1="18" y1="4" x2="18" y2="32" gradientUnits="userSpaceOnUse">
-              <stop offset="0%" stopColor="#06b6d4" stopOpacity="0.4" />
-              <stop offset="100%" stopColor="#4f46e5" stopOpacity="0" />
+              <stop offset="0%" stopColor="#aebf9e" stopOpacity="0.4" />
+              <stop offset="100%" stopColor="#48664c" stopOpacity="0" />
             </linearGradient>
           </defs>
 
@@ -125,7 +125,7 @@ export default function Logo({ collapsed = false, size = 'md', className = '' })
             Mail
             <span
               style={{
-                background: 'linear-gradient(135deg, #4f46e5 0%, #0284c7 100%)',
+                background: 'linear-gradient(135deg, #294b36 0%, #48664c 100%)',
                 WebkitBackgroundClip: 'text',
                 WebkitTextFillColor: 'transparent',
               }}
@@ -139,12 +139,12 @@ export default function Logo({ collapsed = false, size = 'md', className = '' })
               fontWeight: 700,
               padding: '2px 6px',
               borderRadius: '9999px',
-              background: 'linear-gradient(135deg, rgba(99, 102, 241, 0.15) 0%, rgba(14, 165, 233, 0.15) 100%)',
-              color: '#4f46e5',
-              border: '1px solid rgba(99, 102, 241, 0.3)',
+              background: 'linear-gradient(135deg, rgba(72, 102, 76, 0.18) 0%, rgba(223, 230, 216, 0.75) 100%)',
+              color: '#294b36',
+              border: '1px solid rgba(72, 102, 76, 0.24)',
               letterSpacing: '0.06em',
               lineHeight: 1.1,
-              boxShadow: '0 2px 6px rgba(99, 102, 241, 0.12)',
+              boxShadow: '0 2px 6px rgba(41, 75, 54, 0.1)',
             }}
           >
             AI

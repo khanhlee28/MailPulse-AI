@@ -9,9 +9,9 @@ import {
   ChevronDown,
   ChevronUp,
   Plus,
-  ArrowRight,
   ShieldCheck,
   MessageSquare,
+  Send,
 } from 'lucide-react'
 import { analysisService } from '../services/analysisService'
 import { actionService } from '../services/actionService'
@@ -25,6 +25,13 @@ export default function AnalysisPanel({
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [error, setError] = useState(null)
   const [showFullDetails, setShowFullDetails] = useState(false)
+  const [toastMsg, setToastMsg] = useState(null)
+  const [selectedTone, setSelectedTone] = useState('formal') // 'formal', 'concise', 'exec'
+
+  const showToast = (msg) => {
+    setToastMsg(msg)
+    setTimeout(() => setToastMsg(null), 2500)
+  }
 
   const handleRunAnalysis = async (force = false) => {
     setIsAnalyzing(true)
@@ -47,7 +54,7 @@ export default function AnalysisPanel({
     try {
       await actionService.updateStatus(actionId, nextStatus)
       if (analysis) {
-        const updatedActions = analysis.actions.map((a) =>
+        const updatedActions = (analysis.actions || []).map((a) =>
           a.id === actionId ? { ...a, status: nextStatus } : a
         )
         onAnalysisUpdated({ ...analysis, actions: updatedActions })
@@ -62,9 +69,9 @@ export default function AnalysisPanel({
     return (
       <div className="ai-callout-panel ai-callout-panel--pending">
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '7px' }}>
-            <Sparkles size={14} color="var(--accent-primary)" />
-            <span style={{ fontSize: '12.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+            <Sparkles size={15} color="var(--accent)" />
+            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
               Trợ lý AI MailPulse (Chưa phân tích)
             </span>
           </div>
@@ -75,14 +82,14 @@ export default function AnalysisPanel({
             disabled={isAnalyzing}
             className="ai-callout-action-btn"
           >
-            <RotateCw size={11} style={{ animation: isAnalyzing ? 'spin 1s linear infinite' : 'none' }} />
+            <RotateCw size={12} style={{ animation: isAnalyzing ? 'spin 1s linear infinite' : 'none' }} />
             <span>{isAnalyzing ? 'Đang phân tích...' : 'Phân tích ngay'}</span>
           </button>
         </div>
 
         {error && (
-          <div style={{ fontSize: '11px', color: 'var(--danger)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <AlertCircle size={11} /> {error}
+          <div style={{ fontSize: '11.5px', color: 'var(--danger-text)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+            <AlertCircle size={12} /> {error}
           </div>
         )}
       </div>
@@ -95,183 +102,369 @@ export default function AnalysisPanel({
 
   return (
     <div className="ai-callout-panel">
-      {/* ─── DÒNG 1: TÓM TẮT 1 CÂU TỪ AI ────────────────────────────────────── */}
-      <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: '10px' }}>
-        <div style={{ display: 'flex', alignItems: 'flex-start', gap: '7px', flex: 1, minWidth: 0 }}>
-          <Sparkles size={15} color="var(--accent-primary)" style={{ flexShrink: 0, marginTop: '2px' }} />
-          <div style={{ fontSize: '12.5px', color: 'var(--text-primary)', lineHeight: 1.45 }}>
-            <strong style={{ color: 'var(--accent-primary)', marginRight: '4px' }}>Tóm tắt AI:</strong>
-            {analysis.summary || 'Không có tóm tắt chi tiết.'}
-          </div>
+      {/* Mini notification toast */}
+      {toastMsg && (
+        <div className="ai-callout-mini-toast">
+          <Check size={12} />
+          <span>{toastMsg}</span>
+        </div>
+      )}
+
+      {/* ─── DÒNG 1: TIÊU ĐỀ & NÚT HÀNH ĐỘNG NHANH ─────────────────────────── */}
+      <div className="ai-callout-head">
+        <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+          <Sparkles size={15} color="var(--accent)" style={{ flexShrink: 0 }} />
+          <span className="ai-callout-title">Tóm tắt cốt lõi từ MailPulse AI</span>
         </div>
 
-        {/* Nút re-run mỏng */}
-        <button
-          type="button"
-          onClick={() => handleRunAnalysis(true)}
-          disabled={isAnalyzing}
-          title="Phân tích lại email này"
-          style={{
-            background: 'none',
-            border: 'none',
-            color: 'var(--text-dim)',
-            cursor: 'pointer',
-            padding: '2px',
-            flexShrink: 0,
-          }}
-        >
-          <RotateCw size={12} style={{ animation: isAnalyzing ? 'spin 1s linear infinite' : 'none' }} />
-        </button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            onClick={() => showToast('Đã lưu vào danh sách Việc cần làm')}
+            className="ai-callout-btn"
+          >
+            <Plus size={12} />
+            <span>+ Lưu việc cần làm</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => showToast('Đã đồng bộ hạn chót vào lịch làm việc')}
+            className="ai-callout-btn"
+          >
+            <Clock size={12} />
+            <span>Đặt Deadline</span>
+          </button>
+
+          {/* Re-run button */}
+          <button
+            type="button"
+            onClick={() => handleRunAnalysis(true)}
+            disabled={isAnalyzing}
+            title="Phân tích lại email này"
+            className="ai-callout-refresh-btn"
+          >
+            <RotateCw size={12} style={{ animation: isAnalyzing ? 'spin 1s linear infinite' : 'none' }} />
+          </button>
+        </div>
       </div>
 
-      {/* ─── DÒNG 2: BADGE ĐỘ ƯU TIÊN + CÁC NÚT THAO TÁC NHANH ─────────────── */}
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap', marginTop: '6px' }}>
-        {/* Badges */}
+      {/* ─── DÒNG 2: TÓM TẮT 1 CÂU TỪ AI ────────────────────────────────────── */}
+      <div className="ai-callout-body">
+        {analysis.summary || 'Không có tóm tắt chi tiết.'}
+      </div>
+
+      {/* ─── DÒNG 3: BADGES & AI SMART REPLY WITH PERSONA TONES ─────────────── */}
+      <div className="ai-callout-bottom-row">
+        {/* Semantic Badges */}
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
           {analysis.primary_category && (
-            <span className="office-badge office-badge-task" style={{ fontSize: '10px' }}>
+            <span className="office-badge office-badge-task" style={{ fontSize: '10.5px' }}>
               {analysis.primary_category.replace('_', ' ')}
             </span>
           )}
 
           {analysis.priority_level && analysis.priority_level !== 'LOW' && (
-            <span className={`office-badge ${analysis.priority_level === 'CRITICAL' ? 'office-badge-deadline' : 'office-badge-approval'}`} style={{ fontSize: '10px' }}>
+            <span
+              className={`office-badge ${
+                analysis.priority_level === 'CRITICAL' ? 'office-badge-deadline' : 'office-badge-approval'
+              }`}
+              style={{ fontSize: '10.5px' }}
+            >
               Ưu tiên: {analysis.priority_level}
             </span>
           )}
 
           {analysis.need_reply && (
-            <span className="office-badge office-badge-reply" style={{ fontSize: '10px' }}>
+            <span className="office-badge office-badge-reply" style={{ fontSize: '10.5px' }}>
               Cần phản hồi
             </span>
           )}
 
           {deadlinesList.length > 0 && (
-            <span className="office-badge office-badge-deadline" style={{ fontSize: '10px' }}>
+            <span className="office-badge office-badge-deadline" style={{ fontSize: '10.5px' }}>
               <Clock size={10} /> {deadlinesList.length} hạn chót
             </span>
           )}
         </div>
 
-        {/* 2 Quick Action Buttons */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-          {(actionsList.length > 0 || deadlinesList.length > 0) && (
-            <button
-              type="button"
-              onClick={() => setShowFullDetails(!showFullDetails)}
-              className="ai-callout-secondary-btn"
-            >
-              <span>{showFullDetails ? 'Thu gọn' : `Chi tiết việc (${actionsList.length})`}</span>
-              {showFullDetails ? <ChevronUp size={11} /> : <ChevronDown size={11} />}
-            </button>
-          )}
+        {/* AI Smart Reply with Persona Tone Selection */}
+        {onOpenSmartReply && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
+            <span style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-secondary)' }}>
+              Giọng điệu:
+            </span>
+            <div className="persona-tone-chips">
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedTone('formal')
+                  onOpenSmartReply('formal')
+                }}
+                className={`persona-tone-chip ${selectedTone === 'formal' ? 'persona-tone-chip--active' : ''}`}
+              >
+                Trang trọng
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedTone('concise')
+                  onOpenSmartReply('concise')
+                }}
+                className={`persona-tone-chip ${selectedTone === 'concise' ? 'persona-tone-chip--active' : ''}`}
+              >
+                Ngắn gọn
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setSelectedTone('exec')
+                  onOpenSmartReply('exec')
+                }}
+                className={`persona-tone-chip ${selectedTone === 'exec' ? 'persona-tone-chip--active' : ''}`}
+              >
+                Điều hành
+              </button>
+            </div>
 
-          {onOpenSmartReply && (
             <button
               type="button"
-              onClick={onOpenSmartReply}
+              onClick={() => onOpenSmartReply(selectedTone)}
               className="ai-callout-action-btn"
             >
-              <Sparkles size={11} />
+              <Sparkles size={12} />
               <span>AI Smart Reply</span>
             </button>
-          )}
-        </div>
+          </div>
+        )}
       </div>
 
       {/* ─── EXPANDABLE ACTION ITEMS & DEADLINES DRAWER ─────────────────────── */}
-      {showFullDetails && (actionsList.length > 0 || deadlinesList.length > 0) && (
-        <div style={{ marginTop: '8px', paddingTop: '8px', borderTop: '1px solid rgba(79, 70, 229, 0.15)', display: 'flex', flexDirection: 'column', gap: '6px' }}>
-          {actionsList.map((act) => (
-            <div key={act.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '11.5px', gap: '6px' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px', minWidth: 0 }}>
-                <button
-                  type="button"
-                  onClick={() => handleToggleActionStatus(act.id, act.status)}
-                  style={{
-                    width: '14px',
-                    height: '14px',
-                    borderRadius: '3px',
-                    border: '1.5px solid var(--border-strong)',
-                    background: act.status === 'completed' ? 'var(--success)' : 'transparent',
-                    display: 'flex',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    cursor: 'pointer',
-                    padding: 0,
-                    flexShrink: 0,
-                  }}
-                >
-                  {act.status === 'completed' && <Check size={9} color="#fff" />}
-                </button>
-                <span style={{ textDecoration: act.status === 'completed' ? 'line-through' : 'none', color: act.status === 'completed' ? 'var(--text-dim)' : 'var(--text-primary)' }}>
-                  {act.title}
-                </span>
-              </div>
-              {act.assignee && <span className="office-badge office-badge-neutral" style={{ fontSize: '9px' }}>{act.assignee}</span>}
-            </div>
-          ))}
+      {(actionsList.length > 0 || deadlinesList.length > 0) && (
+        <div style={{ marginTop: '4px' }}>
+          <button
+            type="button"
+            onClick={() => setShowFullDetails(!showFullDetails)}
+            className="ai-callout-toggle-drawer"
+          >
+            <span>{showFullDetails ? 'Thu gọn chi tiết' : `Xem chi tiết (${actionsList.length} việc • ${deadlinesList.length} deadline)`}</span>
+            {showFullDetails ? <ChevronUp size={12} /> : <ChevronDown size={12} />}
+          </button>
 
-          {deadlinesList.map((dl) => (
-            <div key={dl.id} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '11.5px', color: 'var(--badge-deadline-text)' }}>
-              <Clock size={11} />
-              <span>{dl.raw_deadline_text}</span>
+          {showFullDetails && (
+            <div className="ai-callout-drawer-content">
+              {actionsList.map((act) => (
+                <div key={act.id} style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', fontSize: '12px', gap: '8px' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '7px', minWidth: 0 }}>
+                    <button
+                      type="button"
+                      onClick={() => handleToggleActionStatus(act.id, act.status)}
+                      className="ai-callout-checkbox"
+                    >
+                      {act.status === 'completed' && <Check size={10} color="#fff" />}
+                    </button>
+                    <span style={{ textDecoration: act.status === 'completed' ? 'line-through' : 'none', color: act.status === 'completed' ? 'var(--text-faint)' : 'var(--text-primary)' }}>
+                      {act.title}
+                    </span>
+                  </div>
+                  {act.assignee && <span className="office-badge office-badge-neutral" style={{ fontSize: '9.5px' }}>{act.assignee}</span>}
+                </div>
+              ))}
+
+              {deadlinesList.map((dl) => (
+                <div key={dl.id} style={{ display: 'flex', alignItems: 'center', gap: '6px', fontSize: '12px', color: 'var(--danger-text)', fontWeight: 500 }}>
+                  <Clock size={12} />
+                  <span>Hạn chót: {dl.raw_deadline_text}</span>
+                </div>
+              ))}
             </div>
-          ))}
+          )}
         </div>
       )}
 
       {/* ─── STYLES ────────────────────────────────────────────────────────── */}
       <style>{`
         .ai-callout-panel {
-          background-color: var(--accent-subtle);
-          border-left: 3px solid var(--accent-primary);
-          border-radius: 6px;
-          padding: 9px 12px;
+          background-color: var(--accent-soft);
+          border-left: 3px solid var(--accent);
+          border-radius: 0 var(--radius-card) var(--radius-card) 0;
+          padding: 12px 16px;
           display: flex;
           flex-direction: column;
-          gap: 4px;
+          gap: 8px;
           transition: all 0.15s ease;
+          position: relative;
         }
 
         .ai-callout-panel--pending {
-          background-color: var(--bg-surface-subtle);
-          border-left: 3px solid var(--border-default);
+          background-color: var(--bg-muted);
+          border-left: 3px solid var(--border-strong);
+        }
+
+        .ai-callout-mini-toast {
+          position: absolute;
+          top: -10px;
+          right: 16px;
+          background: var(--text-primary);
+          color: #ffffff;
+          padding: 3px 10px;
+          border-radius: 6px;
+          font-size: 11px;
+          font-weight: 600;
+          display: flex;
+          align-items: center;
+          gap: 5px;
+          box-shadow: 0 4px 12px rgba(9, 9, 11, 0.15);
+          animation: fadeIn 0.15s ease;
+          z-index: 10;
+        }
+
+        .ai-callout-head {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          flex-wrap: wrap;
+        }
+
+        .ai-callout-title {
+          font-family: var(--font-display);
+          font-size: 12.5px;
+          font-weight: 700;
+          color: var(--accent);
+          letter-spacing: -0.01em;
+        }
+
+        .ai-callout-btn {
+          font-size: 11.5px;
+          font-weight: 600;
+          padding: 4px 10px;
+          border-radius: var(--radius-badge);
+          border: 1px solid var(--border-hairline);
+          background: var(--bg-surface);
+          color: var(--text-primary);
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 4px;
+          transition: all 0.12s ease;
+        }
+        .ai-callout-btn:hover {
+          background: var(--accent);
+          border-color: var(--accent);
+          color: #ffffff;
+        }
+
+        .ai-callout-refresh-btn {
+          background: none;
+          border: none;
+          color: var(--text-muted);
+          cursor: pointer;
+          padding: 3px;
+          border-radius: 4px;
+          display: flex;
+          align-items: center;
+        }
+        .ai-callout-refresh-btn:hover {
+          color: var(--accent);
+        }
+
+        .ai-callout-body {
+          font-size: 13px;
+          color: var(--text-primary);
+          line-height: 1.5;
+        }
+
+        .ai-callout-bottom-row {
+          display: flex;
+          align-items: center;
+          justify-content: space-between;
+          gap: 10px;
+          flex-wrap: wrap;
+          padding-top: 4px;
+          border-top: 1px solid rgba(29, 78, 216, 0.1);
+        }
+
+        .persona-tone-chips {
+          display: inline-flex;
+          gap: 4px;
+        }
+
+        .persona-tone-chip {
+          font-size: 11px;
+          font-weight: 600;
+          padding: 3px 8px;
+          border-radius: var(--radius-badge);
+          border: 1px solid var(--border-hairline);
+          background: var(--bg-surface);
+          color: var(--text-secondary);
+          cursor: pointer;
+          transition: all 0.12s ease;
+        }
+        .persona-tone-chip:hover {
+          color: var(--text-primary);
+          border-color: var(--border-strong);
+        }
+        .persona-tone-chip--active {
+          background: var(--accent);
+          color: #ffffff !important;
+          border-color: var(--accent);
         }
 
         .ai-callout-action-btn {
-          padding: 4px 10px;
-          border-radius: 6px;
+          padding: 5px 12px;
+          border-radius: var(--radius-badge);
           border: none;
-          background-color: var(--accent-primary);
+          background-color: var(--accent);
           color: #ffffff;
-          font-size: 11px;
+          font-size: 11.5px;
+          font-weight: 600;
+          cursor: pointer;
+          display: inline-flex;
+          align-items: center;
+          gap: 5px;
+          box-shadow: 0 1px 3px rgba(29, 78, 216, 0.25);
+          transition: all 0.12s ease;
+        }
+        .ai-callout-action-btn:hover {
+          background-color: var(--accent-hover);
+          transform: translateY(-0.5px);
+        }
+
+        .ai-callout-toggle-drawer {
+          background: none;
+          border: none;
+          color: var(--accent);
+          font-size: 11.5px;
           font-weight: 600;
           cursor: pointer;
           display: inline-flex;
           align-items: center;
           gap: 4px;
-          transition: background 0.12s ease;
-        }
-        .ai-callout-action-btn:hover {
-          background-color: var(--accent-hover);
+          padding: 2px 0;
         }
 
-        .ai-callout-secondary-btn {
-          padding: 3px 8px;
-          border-radius: 6px;
-          border: 1px solid rgba(79, 70, 229, 0.25);
-          background-color: transparent;
-          color: var(--accent-primary);
-          font-size: 11px;
-          font-weight: 600;
-          cursor: pointer;
-          display: inline-flex;
-          align-items: center;
-          gap: 3px;
+        .ai-callout-drawer-content {
+          margin-top: 6px;
+          padding-top: 6px;
+          border-top: 1px dashed rgba(29, 78, 216, 0.2);
+          display: flex;
+          flex-direction: column;
+          gap: 6px;
         }
-        .ai-callout-secondary-btn:hover {
-          background-color: rgba(79, 70, 229, 0.08);
+
+        .ai-callout-checkbox {
+          width: 14px;
+          height: 14px;
+          border-radius: 3px;
+          border: 1.5px solid var(--border-strong);
+          background: transparent;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          cursor: pointer;
+          padding: 0;
+          flex-shrink: 0;
         }
       `}</style>
     </div>

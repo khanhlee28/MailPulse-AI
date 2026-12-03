@@ -362,7 +362,7 @@ export default function Personas() {
                 fontWeight: 700,
                 padding: '3px 8px',
                 borderRadius: '12px',
-                background: 'linear-gradient(135deg, #6366f1 0%, #ec4899 100%)',
+                background: 'linear-gradient(135deg, #294b36 0%, #8ea17f 100%)',
                 color: '#fff',
                 textTransform: 'uppercase',
                 letterSpacing: '0.05em',
@@ -391,7 +391,7 @@ export default function Personas() {
               display: 'flex',
               alignItems: 'center',
               gap: '8px',
-              boxShadow: '0 4px 14px rgba(79, 70, 229, 0.35)',
+              boxShadow: '0 4px 14px rgba(41, 75, 54, 0.25)',
               transition: 'transform 0.15s ease',
             }}
             onMouseEnter={(e) => (e.currentTarget.style.transform = 'translateY(-1px)')}
