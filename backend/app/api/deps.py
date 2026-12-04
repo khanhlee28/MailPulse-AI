@@ -6,7 +6,9 @@ from sqlalchemy.orm import Session
 
 from app.core.security import decode_token
 from app.core.config import settings
+from app.core.beta import BETA_POLICY_VERSION, ensure_beta_email_allowed
 from app.db.session import get_db
+from app.models.beta import BetaConsent
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
 
@@ -109,6 +111,7 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    ensure_beta_email_allowed(user.email)
     return user
 
 def get_current_active_user(
@@ -118,5 +121,28 @@ def get_current_active_user(
         raise HTTPException(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Inactive user account"
+        )
+    return current_user
+
+
+def require_beta_consent(
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+) -> User:
+    if not settings.is_private_beta:
+        return current_user
+
+    consent = (
+        db.query(BetaConsent)
+        .filter(
+            BetaConsent.user_id == current_user.id,
+            BetaConsent.policy_version == BETA_POLICY_VERSION,
+        )
+        .first()
+    )
+    if not consent:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Private Beta consent is required before Gmail sync or AI features.",
         )
     return current_user

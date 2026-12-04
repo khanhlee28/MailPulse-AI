@@ -5,7 +5,12 @@ from fastapi import APIRouter, Depends, Request, status
 from fastapi.responses import RedirectResponse
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_active_user, get_client_ip, get_user_agent
+from app.api.deps import (
+    get_current_active_user,
+    get_client_ip,
+    get_user_agent,
+    require_beta_consent,
+)
 from app.core.config import settings
 from app.core.rate_limiter import (
     rate_limit_google_callback,
@@ -60,7 +65,7 @@ def get_google_login_url(
 @router.post(
     "/connect",
     response_model=GoogleAuthUrlResponse,
-    dependencies=[Depends(rate_limit_google_start)],
+    dependencies=[Depends(rate_limit_google_start), Depends(require_beta_consent)],
     summary="Start a browser-bound Gmail connection",
 )
 def connect_google(
@@ -80,7 +85,7 @@ def connect_google(
 @router.post(
     "/connect/complete",
     response_model=ConnectedAccountResponse,
-    dependencies=[Depends(rate_limit_google_completion)],
+    dependencies=[Depends(rate_limit_google_completion), Depends(require_beta_consent)],
     summary="Complete Gmail connection for the initiating browser and user",
 )
 def complete_google_connect(

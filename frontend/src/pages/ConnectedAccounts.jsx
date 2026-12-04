@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { Link, useSearchParams } from 'react-router-dom'
+import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
   Mail,
   Plus,
@@ -17,14 +17,24 @@ import {
 import connectedAccountService from '../services/connectedAccountService'
 import { syncService } from '../services/syncService'
 import { consumeOAuthProof, createOAuthProof, storeOAuthProof } from '../utils/oauth'
+import BetaConsentModal from '../components/BetaConsentModal'
+import { betaService } from '../services/betaService'
 
 export default function ConnectedAccounts() {
+  const navigate = useNavigate()
   const [searchParams, setSearchParams] = useSearchParams()
   const [accounts, setAccounts] = useState([])
   const [isLoading, setIsLoading] = useState(true)
   const [isConnecting, setIsConnecting] = useState(false)
   const [actionLoadingId, setActionLoadingId] = useState(null)
   const [notification, setNotification] = useState(null)
+  const [betaStatus, setBetaStatus] = useState(null)
+  const [betaStatusLoading, setBetaStatusLoading] = useState(true)
+  const [showConsentModal, setShowConsentModal] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
+  const [feedbackText, setFeedbackText] = useState('')
+  const [feedbackSending, setFeedbackSending] = useState(false)
+  const [deletingBetaData, setDeletingBetaData] = useState(false)
   const oauthCallbackHandled = useRef(false)
 
   const fetchAccounts = async () => {
@@ -45,6 +55,16 @@ export default function ConnectedAccounts() {
 
   useEffect(() => {
     fetchAccounts()
+    betaService.getConsentStatus()
+      .then(setBetaStatus)
+      .catch((err) => {
+        console.error('Failed to load Private Beta status:', err)
+        setNotification({
+          type: 'error',
+          message: err.response?.data?.detail || 'Không thể xác minh trạng thái Private Beta.',
+        })
+      })
+      .finally(() => setBetaStatusLoading(false))
   }, [])
 
   useEffect(() => {
@@ -93,7 +113,7 @@ export default function ConnectedAccounts() {
     }
   }, [searchParams, setSearchParams])
 
-  const handleConnectGmail = async () => {
+  const startGoogleConnect = async () => {
     setIsConnecting(true)
     setNotification(null)
     try {
@@ -102,6 +122,7 @@ export default function ConnectedAccounts() {
       if (authorization_url) {
         storeOAuthProof('connect', state, proof)
         window.location.href = authorization_url
+        return true
       } else {
         throw new Error('No authorization URL returned')
       }
@@ -112,6 +133,72 @@ export default function ConnectedAccounts() {
         message: 'Could not initialize Google OAuth. Please check backend configuration.',
       })
       setIsConnecting(false)
+      return false
+    }
+  }
+
+  const handleConnectGmail = async () => {
+    if (betaStatusLoading || !betaStatus) {
+      setNotification({
+        type: 'error',
+        message: 'Chưa xác minh được quyền tham gia Private Beta. Vui lòng tải lại trang.',
+      })
+      return
+    }
+    if (betaStatus.consent_required && !betaStatus.has_consent) {
+      setShowConsentModal(true)
+      return
+    }
+    await startGoogleConnect()
+  }
+
+  const handleConsentContinue = async () => {
+    const started = await startGoogleConnect()
+    if (started) setShowConsentModal(false)
+  }
+
+  const handleSubmitFeedback = async (event) => {
+    event.preventDefault()
+    if (!feedbackText.trim() || feedbackSending) return
+    setFeedbackSending(true)
+    try {
+      await betaService.submitFeedback({
+        message: feedbackText.trim(),
+        page_path: window.location.pathname,
+      })
+      setFeedbackText('')
+      setFeedbackOpen(false)
+      setNotification({ type: 'success', message: 'Cảm ơn bạn đã gửi phản hồi Beta.' })
+    } catch (err) {
+      setNotification({
+        type: 'error',
+        message: err.response?.data?.detail || 'Không gửi được phản hồi. Vui lòng thử lại.',
+      })
+    } finally {
+      setFeedbackSending(false)
+    }
+  }
+
+  const handleDeleteBetaData = async () => {
+    const confirmed = window.confirm(
+      'Thao tác này sẽ thu hồi quyền Google và xóa tài khoản cùng toàn bộ dữ liệu thử nghiệm của bạn. Không thể hoàn tác. Tiếp tục?'
+    )
+    if (!confirmed) return
+
+    setDeletingBetaData(true)
+    try {
+      await betaService.deleteMyData()
+      localStorage.removeItem('mailpulse_access_token')
+      localStorage.removeItem('mailpulse_refresh_token')
+      localStorage.removeItem('mailpulse_user')
+      navigate('/login', { replace: true })
+    } catch (err) {
+      setNotification({
+        type: 'error',
+        message: err.response?.data?.detail || 'Không thể xóa dữ liệu Beta. Vui lòng liên hệ quản trị viên.',
+      })
+    } finally {
+      setDeletingBetaData(false)
     }
   }
 
@@ -264,7 +351,7 @@ export default function ConnectedAccounts() {
         <button
           type="button"
           className="btn btn-primary"
-          disabled={isConnecting}
+          disabled={isConnecting || betaStatusLoading || !betaStatus}
           onClick={handleConnectGmail}
           style={{ height: '40px', padding: '0 18px', gap: '8px' }}
         >
@@ -284,6 +371,47 @@ export default function ConnectedAccounts() {
           )}
         </button>
       </div>
+
+      {betaStatus?.consent_required && (
+        <div className="beta-tools-card">
+          <div className="beta-tools-card__header">
+            <div>
+              <span className="beta-status-badge">PRIVATE BETA</span>
+              <strong> AI: {betaStatus.disclosure.ai_provider}</strong>
+              {betaStatus.disclosure.ai_endpoint && (
+                <span className="beta-provider-endpoint"> — {betaStatus.disclosure.ai_endpoint}</span>
+              )}
+            </div>
+            <button type="button" className="btn btn-secondary" onClick={() => setFeedbackOpen((open) => !open)}>
+              Báo lỗi / Góp ý Beta
+            </button>
+          </div>
+          {feedbackOpen && (
+            <form onSubmit={handleSubmitFeedback} className="beta-feedback-form">
+              <label htmlFor="beta-feedback-message">Mô tả lỗi hoặc góp ý</label>
+              <textarea
+                id="beta-feedback-message"
+                value={feedbackText}
+                onChange={(event) => setFeedbackText(event.target.value)}
+                maxLength={4000}
+                required
+                rows={4}
+              />
+              <button type="submit" className="btn btn-primary" disabled={feedbackSending || !feedbackText.trim()}>
+                {feedbackSending ? 'Đang gửi…' : 'Gửi phản hồi'}
+              </button>
+            </form>
+          )}
+          <button
+            type="button"
+            className="btn btn-danger beta-delete-data-button"
+            onClick={handleDeleteBetaData}
+            disabled={deletingBetaData}
+          >
+            {deletingBetaData ? 'Đang thu hồi và xóa dữ liệu…' : 'Ngắt kết nối Gmail & Xóa toàn bộ dữ liệu thử nghiệm'}
+          </button>
+        </div>
+      )}
 
       {/* Notification banner */}
       {notification && (
@@ -358,7 +486,7 @@ export default function ConnectedAccounts() {
           <button
             type="button"
             className="btn btn-primary"
-            disabled={isConnecting}
+            disabled={isConnecting || betaStatusLoading || !betaStatus}
             onClick={handleConnectGmail}
             style={{ padding: '10px 24px', fontSize: '14px' }}
           >
@@ -515,6 +643,14 @@ export default function ConnectedAccounts() {
             )
           })}
         </div>
+      )}
+      {showConsentModal && betaStatus && (
+        <BetaConsentModal
+          disclosure={betaStatus.disclosure}
+          policyVersion={betaStatus.policy_version}
+          onClose={() => setShowConsentModal(false)}
+          onContinue={handleConsentContinue}
+        />
       )}
     </div>
   )

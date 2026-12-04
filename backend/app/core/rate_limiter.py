@@ -2,7 +2,11 @@ import time
 from threading import Lock
 from collections import defaultdict
 from typing import Callable, Dict, List
-from fastapi import Request, HTTPException, status
+from fastapi import Depends, Request, HTTPException, status
+
+from app.api.deps import get_current_active_user
+from app.core.config import settings
+from app.models.user import User
 
 class InMemoryRateLimiter:
     """Single-process in-memory sliding-window limiter; not shared across instances."""
@@ -31,10 +35,12 @@ class InMemoryRateLimiter:
 
 login_rate_limiter = InMemoryRateLimiter(requests_limit=10, window_seconds=60)
 register_rate_limiter = InMemoryRateLimiter(requests_limit=5, window_seconds=60)
+refresh_rate_limiter = InMemoryRateLimiter(requests_limit=30, window_seconds=60)
 forgot_password_rate_limiter = InMemoryRateLimiter(requests_limit=5, window_seconds=60)
 google_start_rate_limiter = InMemoryRateLimiter(requests_limit=10, window_seconds=60)
 google_completion_rate_limiter = InMemoryRateLimiter(requests_limit=10, window_seconds=60)
 google_callback_rate_limiter = InMemoryRateLimiter(requests_limit=20, window_seconds=60)
+beta_ai_rate_limiter = InMemoryRateLimiter(requests_limit=10, window_seconds=60)
 
 def _rate_limit_dependency(limiter: InMemoryRateLimiter) -> Callable[[Request], None]:
     def dependency(request: Request) -> None:
@@ -47,7 +53,14 @@ def _rate_limit_dependency(limiter: InMemoryRateLimiter) -> Callable[[Request], 
 
 rate_limit_login = _rate_limit_dependency(login_rate_limiter)
 rate_limit_register = _rate_limit_dependency(register_rate_limiter)
+rate_limit_refresh = _rate_limit_dependency(refresh_rate_limiter)
 rate_limit_forgot_password = _rate_limit_dependency(forgot_password_rate_limiter)
 rate_limit_google_start = _rate_limit_dependency(google_start_rate_limiter)
 rate_limit_google_completion = _rate_limit_dependency(google_completion_rate_limiter)
 rate_limit_google_callback = _rate_limit_dependency(google_callback_rate_limiter)
+
+
+def rate_limit_beta_ai(current_user: User = Depends(get_current_active_user)) -> None:
+    if not settings.is_private_beta:
+        return
+    beta_ai_rate_limiter.check(f"beta-ai-user:{current_user.id}")

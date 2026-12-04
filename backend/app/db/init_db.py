@@ -167,6 +167,8 @@ EXPECTED_TABLES = frozenset({
     "extracted_actions",
     "deadlines",
     "personas",
+    "beta_consents",
+    "beta_feedback",
 })
 
 

@@ -1,6 +1,6 @@
 import pytest
 
-from app.core.config import settings
+from app.core.config import Settings, settings
 
 
 def test_production_cors_contains_only_configured_beta_https_origin(monkeypatch):
@@ -23,3 +23,20 @@ def test_production_cors_rejects_localhost_origins(monkeypatch):
 
     with pytest.raises(RuntimeError, match="Production CORS origins must be HTTPS"):
         settings.BACKEND_CORS_ORIGINS
+
+
+def test_private_beta_defaults_to_real_ollama_provider():
+    beta_settings = Settings(ENVIRONMENT="beta", AI_PROVIDER=None)
+
+    assert beta_settings.AI_PROVIDER == "ollama"
+
+
+def test_beta_allowlist_rejects_more_than_five_testers():
+    beta_settings = Settings(
+        ENVIRONMENT="beta",
+        AI_PROVIDER="ollama",
+        BETA_ALLOWED_EMAILS="a@beta.test,b@beta.test,c@beta.test,d@beta.test,e@beta.test,f@beta.test",
+    )
+
+    with pytest.raises(ValueError, match="no more than five"):
+        beta_settings.beta_allowed_emails

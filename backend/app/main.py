@@ -1,12 +1,29 @@
 import logging
+from contextlib import asynccontextmanager
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from starlette.middleware.base import BaseHTTPMiddleware
 from sqlalchemy import text
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
 from app.db.session import get_db
 from app.middleware.logging_middleware import LoggingMiddleware
+
+
+class SecurityHeadersMiddleware(BaseHTTPMiddleware):
+    """Attach baseline defensive HTTP security headers to all API responses."""
+
+    async def dispatch(self, request, call_next):
+        response = await call_next(request)
+        response.headers.setdefault("X-Content-Type-Options", "nosniff")
+        response.headers.setdefault("X-Frame-Options", "DENY")
+        response.headers.setdefault("Referrer-Policy", "strict-origin-when-cross-origin")
+        response.headers.setdefault(
+            "Permissions-Policy",
+            "camera=(), microphone=(), geolocation=()",
+        )
+        return response
 
 
 class OAuthCallbackAccessLogFilter(logging.Filter):
@@ -34,6 +51,11 @@ def create_app() -> FastAPI:
         "beta",
         "private-beta",
     }
+    @asynccontextmanager
+    async def lifespan(_: FastAPI):
+        settings.validate_private_beta_settings()
+        yield
+
     application = FastAPI(
         title=settings.PROJECT_NAME,
         version=settings.VERSION,
@@ -41,8 +63,10 @@ def create_app() -> FastAPI:
         docs_url=None if production else "/docs",
         redoc_url=None if production else "/redoc",
         openapi_url=None if production else "/openapi.json",
+        lifespan=lifespan,
     )
 
+    application.add_middleware(SecurityHeadersMiddleware)
     application.add_middleware(LoggingMiddleware)
     application.add_middleware(
         CORSMiddleware,

@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react'
+import React, { useState, useEffect, useMemo } from 'react'
 import {
   Sparkles,
   Reply,
@@ -21,6 +21,7 @@ import { analysisService } from '../services/analysisService'
 import AnalysisPanel from './AnalysisPanel'
 import EmailComposer from './EmailComposer'
 import Logo from './Logo'
+import { sanitizeEmailHtml } from '../utils/sanitizeEmailHtml'
 
 // Generate pastel gradient for sender avatar
 function getAvatarGradient(nameOrEmail = '') {
@@ -66,6 +67,12 @@ export default function ReadingStudio({
   const [viewMode, setViewMode] = useState('html') // 'html' or 'text'
   const [composerOpen, setComposerOpen] = useState(false)
   const [composerDraft, setComposerDraft] = useState(null)
+  const [remoteImagesEnabled, setRemoteImagesEnabled] = useState(false)
+  const safeEmailBody = useMemo(
+    () => sanitizeEmailHtml(email?.body_html || ''),
+    [email?.body_html]
+  )
+  const hasRemoteImages = safeEmailBody.includes('data-mailpulse-remote-')
 
   // Load message detail whenever messageId changes
   useEffect(() => {
@@ -74,10 +81,12 @@ export default function ReadingStudio({
       setThread(null)
       setAnalysis(null)
       setComposerOpen(false)
+      setRemoteImagesEnabled(false)
       return
     }
 
     let isMounted = true
+    setRemoteImagesEnabled(false)
     async function loadData() {
       setIsLoading(true)
       setError(null)
@@ -156,13 +165,15 @@ export default function ReadingStudio({
     }
   }
 
-  const sanitizeHtmlForIframe = (rawHtml) => {
+  const sanitizeHtmlForIframe = (rawHtml, allowRemoteImages) => {
     if (!rawHtml) return ''
+    const safeBody = sanitizeEmailHtml(rawHtml, { allowRemoteImages })
     return `
       <!DOCTYPE html>
       <html>
         <head>
           <meta charset="utf-8">
+          <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${allowRemoteImages ? 'https: http: ' : ''}data: cid:; style-src 'unsafe-inline'; font-src https: data:;">
           <style>
             :root {
               color-scheme: light dark;
@@ -193,7 +204,7 @@ export default function ReadingStudio({
             }
           </style>
         </head>
-        <body>${rawHtml}</body>
+        <body>${safeBody}</body>
       </html>
     `
   }
@@ -958,31 +969,44 @@ export default function ReadingStudio({
           }}
         >
           {viewMode === 'html' && email.body_html ? (
-            <iframe
-              title="Email Body"
-              srcDoc={sanitizeHtmlForIframe(email.body_html)}
-              sandbox="allow-same-origin"
-              scrolling="no"
-              onLoad={(e) => {
-                try {
-                  const doc = e.target.contentWindow?.document
-                  if (doc && doc.body) {
-                    const scrollH = doc.body.scrollHeight || doc.documentElement.scrollHeight
-                    e.target.style.height = `${Math.max(scrollH + 30, 320)}px`
+            <>
+              {hasRemoteImages && (
+                <div className="email-remote-images-notice">
+                  <span>Hình ảnh bên ngoài đang bị chặn để bảo vệ quyền riêng tư của bạn.</span>
+                  <button
+                    type="button"
+                    className="btn btn-secondary"
+                    onClick={() => setRemoteImagesEnabled((enabled) => !enabled)}
+                  >
+                    {remoteImagesEnabled ? 'Ẩn hình ảnh' : 'Hiển thị hình ảnh'}
+                  </button>
+                </div>
+              )}
+              <iframe
+                title="Email Body"
+                srcDoc={sanitizeHtmlForIframe(email.body_html, remoteImagesEnabled)}
+                sandbox="allow-same-origin"
+                scrolling="no"
+                onLoad={(e) => {
+                  try {
+                    const doc = e.target.contentWindow?.document
+                    if (doc && doc.body) {
+                      const scrollH = doc.body.scrollHeight || doc.documentElement.scrollHeight
+                      e.target.style.height = `${Math.max(scrollH + 30, 320)}px`
+                    }
+                  } catch (err) {
+                    e.target.style.height = '600px'
                   }
-                } catch (err) {
-                  // Fallback
-                  e.target.style.height = '600px'
-                }
-              }}
-              style={{
-                width: '100%',
-                minHeight: '360px',
-                border: 'none',
-                display: 'block',
-                transition: 'height 0.2s ease',
-              }}
-            />
+                }}
+                style={{
+                  width: '100%',
+                  minHeight: '360px',
+                  border: 'none',
+                  display: 'block',
+                  transition: 'height 0.2s ease',
+                }}
+              />
+            </>
           ) : (
             <pre
               style={{

@@ -2,7 +2,7 @@ import time
 import uuid
 from fastapi.testclient import TestClient
 from app.main import app
-from app.core.rate_limiter import login_rate_limiter
+from app.core.rate_limiter import login_rate_limiter, register_rate_limiter
 from app.core.config import settings
 from test_support import configure_registration_invite
 
@@ -10,6 +10,7 @@ client = TestClient(app)
 
 def test_full_auth_suite():
     login_rate_limiter.history.clear()
+    register_rate_limiter.history.clear()
     print("=== STARTING AUTHENTICATION INTEGRATION TEST SUITE ===")
     
     # 0. Health check

@@ -1,6 +1,8 @@
 import os
+import json
 import urllib.parse
 from typing import List, Optional
+from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
 class Settings(BaseSettings):
@@ -13,6 +15,13 @@ class Settings(BaseSettings):
     DEMO_LOGIN_ENABLED: bool = False
     DEMO_USER_EMAIL: str = ""
     REGISTRATION_INVITES_JSON: str = "[]"
+    BETA_ALLOWED_EMAILS: str = ""
+    BETA_OPERATOR_NAME: str = ""
+    BETA_DATABASE_PROVIDER: str = ""
+    BETA_DATABASE_REGION: str = ""
+    BACKEND_REGION: str = ""
+    BETA_SUBPROCESSORS: str = ""
+    BETA_RETENTION_DAYS: int = 30
     PASSWORD_RESET_TEST_MODE: bool = False
     TRUSTED_PROXY_IPS: str = ""
     
@@ -85,7 +94,7 @@ class Settings(BaseSettings):
         return origins
 
     # AI Engine Configuration
-    AI_PROVIDER: str = "mock"  # "ollama" (local AI) or "mock" (offline heuristics)
+    AI_PROVIDER: Optional[str] = None  # defaults to Ollama in private beta, mock in development
     AI_TIMEOUT_SECONDS: int = 20
 
     # Local AI via Ollama (AI_PROVIDER=ollama)
@@ -93,6 +102,88 @@ class Settings(BaseSettings):
     OLLAMA_MODEL: str = "qwen2.5:3b"
     OLLAMA_TIMEOUT_SECONDS: int = 120  # local models are slower than hosted APIs
     OLLAMA_NUM_CTX: int = 4096
+
+    @model_validator(mode="after")
+    def set_default_ai_provider(self):
+        if not self.AI_PROVIDER:
+            self.AI_PROVIDER = "ollama" if self.is_private_beta else "mock"
+        self.AI_PROVIDER = self.AI_PROVIDER.strip().lower()
+        return self
+
+    @property
+    def is_private_beta(self) -> bool:
+        return self.ENVIRONMENT.strip().lower() in {"beta", "private-beta"}
+
+    @property
+    def beta_allowed_emails(self) -> List[str]:
+        emails = [
+            email.strip().lower()
+            for email in self.BETA_ALLOWED_EMAILS.split(",")
+            if email.strip()
+        ]
+        if len(emails) > 5:
+            raise ValueError("BETA_ALLOWED_EMAILS must contain no more than five email addresses.")
+        if len(set(emails)) != len(emails):
+            raise ValueError("BETA_ALLOWED_EMAILS cannot contain duplicate email addresses.")
+        if any("@" not in email or email.startswith("@") or email.endswith("@") for email in emails):
+            raise ValueError("BETA_ALLOWED_EMAILS contains an invalid email address.")
+        return emails
+
+    def validate_private_beta_settings(self) -> None:
+        if not self.is_private_beta:
+            return
+        if not 3 <= len(self.beta_allowed_emails) <= 5:
+            raise RuntimeError("BETA_ALLOWED_EMAILS must contain between three and five testers.")
+        if any(email.endswith("@example.com") for email in self.beta_allowed_emails):
+            raise RuntimeError("Replace the example addresses in BETA_ALLOWED_EMAILS before deployment.")
+        try:
+            invite_entries = json.loads(self.REGISTRATION_INVITES_JSON)
+        except json.JSONDecodeError as exc:
+            raise RuntimeError("REGISTRATION_INVITES_JSON must contain valid JSON.") from exc
+        if not isinstance(invite_entries, list):
+            raise RuntimeError("REGISTRATION_INVITES_JSON must be a JSON list.")
+        invite_emails = {
+            str(entry.get("email", "")).strip().lower()
+            for entry in invite_entries
+            if isinstance(entry, dict)
+        }
+        if not invite_emails.issubset(set(self.beta_allowed_emails)):
+            raise RuntimeError("Every registration invite email must also be in BETA_ALLOWED_EMAILS.")
+        if self.AI_PROVIDER != "ollama":
+            raise RuntimeError(
+                "Private Beta currently supports only AI_PROVIDER=ollama; mock and unknown providers are not allowed."
+            )
+        parsed = urllib.parse.urlsplit(self.OLLAMA_BASE_URL)
+        if (
+            parsed.scheme != "https"
+            or not parsed.netloc
+            or parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        ):
+            raise RuntimeError(
+                "Private Beta OLLAMA_BASE_URL must be an HTTPS URL for a reachable, non-local Ollama server."
+            )
+        if not self.BETA_OPERATOR_NAME.strip():
+            raise RuntimeError("BETA_OPERATOR_NAME must identify the Private Beta operator.")
+        if not self.BACKEND_REGION.strip() or not self.BETA_SUBPROCESSORS.strip():
+            raise RuntimeError(
+                "BACKEND_REGION and BETA_SUBPROCESSORS must be configured for the consent disclosure."
+            )
+        if not self.BETA_DATABASE_PROVIDER.strip() or not self.BETA_DATABASE_REGION.strip():
+            raise RuntimeError(
+                "BETA_DATABASE_PROVIDER and BETA_DATABASE_REGION must identify the isolated beta database."
+            )
+        disclosure_values = (
+            self.BETA_OPERATOR_NAME,
+            self.BACKEND_REGION,
+            self.BETA_DATABASE_PROVIDER,
+            self.BETA_DATABASE_REGION,
+            self.BETA_SUBPROCESSORS,
+            self.OLLAMA_BASE_URL,
+        )
+        if any("replace_with" in value.lower() for value in disclosure_values):
+            raise RuntimeError("Replace all Private Beta disclosure placeholders before deployment.")
+        if not 14 <= self.BETA_RETENTION_DAYS <= 30:
+            raise RuntimeError("BETA_RETENTION_DAYS must be between 14 and 30.")
     
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> str:

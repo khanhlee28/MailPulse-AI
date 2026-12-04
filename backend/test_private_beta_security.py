@@ -373,6 +373,20 @@ def test_production_docs_disabled_and_development_docs_available(monkeypatch, en
     monkeypatch.setattr(settings, "FRONTEND_URL", "https://beta.example.test")
     monkeypatch.setattr(settings, "EXTRA_CORS_ORIGINS", "https://beta.example.test")
     monkeypatch.setattr(settings, "ENVIRONMENT", environment)
+    if environment in {"beta", "private-beta"}:
+        monkeypatch.setattr(
+            settings,
+            "BETA_ALLOWED_EMAILS",
+            "one@beta.test,two@beta.test,three@beta.test",
+        )
+        monkeypatch.setattr(settings, "REGISTRATION_INVITES_JSON", "[]")
+        monkeypatch.setattr(settings, "AI_PROVIDER", "ollama")
+        monkeypatch.setattr(settings, "OLLAMA_BASE_URL", "https://ollama.beta.test")
+        monkeypatch.setattr(settings, "BETA_OPERATOR_NAME", "Test Beta Operator")
+        monkeypatch.setattr(settings, "BETA_SUBPROCESSORS", "Test providers")
+        monkeypatch.setattr(settings, "BACKEND_REGION", "Test region")
+        monkeypatch.setattr(settings, "BETA_DATABASE_PROVIDER", "Test PostgreSQL")
+        monkeypatch.setattr(settings, "BETA_DATABASE_REGION", "Test region")
     production_app = create_app()
     with TestClient(production_app) as client:
         assert client.get("/docs").status_code == 404
@@ -522,3 +536,60 @@ def test_production_password_reset_does_not_create_or_return_token(api, monkeypa
     ).status_code == 404
     with sessions() as db:
         assert db.query(User).filter(User.reset_password_token.isnot(None)).count() == 0
+
+
+def test_security_response_headers_present(api):
+    client, _ = api
+    response = client.get("/health")
+    assert response.status_code == 200
+    assert response.headers["x-content-type-options"] == "nosniff"
+    assert response.headers["x-frame-options"] == "DENY"
+    assert response.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+
+
+def test_draft_and_persona_controllers_use_trusted_proxy_ip(monkeypatch):
+    from app.controllers import draft_controller, persona_controller
+
+    monkeypatch.setattr(settings, "TRUSTED_PROXY_IPS", "")
+    scope = {
+        "type": "http",
+        "client": ("198.51.100.25", 12345),
+        "headers": [(b"x-forwarded-for", b"203.0.113.9")],
+    }
+    request = Request(scope)
+    assert draft_controller.get_client_ip(request) == "198.51.100.25"
+    assert persona_controller.get_client_ip(request) == "198.51.100.25"
+
+
+def test_refresh_endpoint_rate_limited(api, monkeypatch):
+    from app.core.rate_limiter import refresh_rate_limiter
+
+    client, _ = api
+    monkeypatch.setattr(refresh_rate_limiter, "requests_limit", 1)
+    refresh_rate_limiter.history.clear()
+
+    first = client.post("/api/auth/refresh", json={"refresh_token": "invalid"})
+    second = client.post("/api/auth/refresh", json={"refresh_token": "invalid"})
+
+    assert first.status_code == 401
+    assert second.status_code == 429
+    assert "Retry-After" in second.headers
+
+
+def test_manage_beta_invites_builds_unique_email_bound_hashes():
+    from scripts.manage_beta_invites import build_beta_invites
+
+    emails = [" Tester1@Gmail.com ", "tester2@gmail.com", "tester3@gmail.com"]
+    env_records, tester_rows = build_beta_invites(emails, days=7)
+
+    assert len(env_records) == 3
+    assert len(tester_rows) == 3
+    assert [r["email"] for r in env_records] == [
+        "tester1@gmail.com",
+        "tester2@gmail.com",
+        "tester3@gmail.com",
+    ]
+    for record, row in zip(env_records, tester_rows):
+        assert len(row["invite_code"]) >= 32
+        assert record["code_hash"] == hashlib.sha256(row["invite_code"].encode("utf-8")).hexdigest()
+        assert record["email"] == row["email"]

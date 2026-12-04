@@ -4,7 +4,8 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.user import User
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_client_ip, require_beta_consent
+from app.core.rate_limiter import rate_limit_beta_ai
 from app.schemas.draft import (
     DraftCreateRequest,
     DraftUpdateRequest,
@@ -27,12 +28,6 @@ from app.services.smart_reply_service import SmartReplyService
 router = APIRouter(tags=["Drafts & Composer"])
 draft_service = DraftService()
 smart_reply_service = SmartReplyService()
-
-def get_client_ip(request: Request) -> str:
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
 
 def format_draft_response(draft) -> DraftResponse:
     sender_email = draft.connected_account.email_address if draft.connected_account else None
@@ -61,7 +56,11 @@ def format_draft_response(draft) -> DraftResponse:
 
 # ----------------- SMART REPLY & ACTIONS -----------------
 
-@router.post("/emails/ai-compose", response_model=SmartReplyResponse)
+@router.post(
+    "/emails/ai-compose",
+    response_model=SmartReplyResponse,
+    dependencies=[Depends(require_beta_consent), Depends(rate_limit_beta_ai)],
+)
 def generate_ai_compose(
     req: ComposeAiRequest,
     request: Request,
@@ -72,7 +71,11 @@ def generate_ai_compose(
     ip = get_client_ip(request)
     return smart_reply_service.generate_compose_draft(db, current_user.id, req, client_ip=ip)
 
-@router.post("/emails/{message_id}/smart-reply", response_model=SmartReplyResponse)
+@router.post(
+    "/emails/{message_id}/smart-reply",
+    response_model=SmartReplyResponse,
+    dependencies=[Depends(require_beta_consent), Depends(rate_limit_beta_ai)],
+)
 def get_smart_reply(
     message_id: str,
     req: SmartReplyRequest,
@@ -84,7 +87,12 @@ def get_smart_reply(
     ip = get_client_ip(request)
     return smart_reply_service.generate_smart_reply(db, current_user.id, message_id, req, client_ip=ip)
 
-@router.post("/emails/{message_id}/reply", response_model=DraftResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/emails/{message_id}/reply",
+    response_model=DraftResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_beta_consent), Depends(rate_limit_beta_ai)],
+)
 def prepare_reply(
     message_id: str,
     req: ReplyActionRequest,
@@ -97,7 +105,12 @@ def prepare_reply(
     draft = smart_reply_service.prepare_reply(db, current_user.id, message_id, req, client_ip=ip)
     return format_draft_response(draft)
 
-@router.post("/emails/{message_id}/reply-all", response_model=DraftResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/emails/{message_id}/reply-all",
+    response_model=DraftResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_beta_consent), Depends(rate_limit_beta_ai)],
+)
 def prepare_reply_all(
     message_id: str,
     req: ReplyAllActionRequest,
@@ -110,7 +123,12 @@ def prepare_reply_all(
     draft = smart_reply_service.prepare_reply_all(db, current_user.id, message_id, req, client_ip=ip)
     return format_draft_response(draft)
 
-@router.post("/emails/{message_id}/forward", response_model=DraftResponse, status_code=status.HTTP_201_CREATED)
+@router.post(
+    "/emails/{message_id}/forward",
+    response_model=DraftResponse,
+    status_code=status.HTTP_201_CREATED,
+    dependencies=[Depends(require_beta_consent), Depends(rate_limit_beta_ai)],
+)
 def prepare_forward(
     message_id: str,
     req: ForwardActionRequest,
@@ -177,7 +195,11 @@ def update_draft(
     draft = draft_service.update_draft(db, draft_id, current_user.id, req, client_ip=ip)
     return format_draft_response(draft)
 
-@router.delete("/drafts/{draft_id}", status_code=status.HTTP_204_NO_CONTENT)
+@router.delete(
+    "/drafts/{draft_id}",
+    status_code=status.HTTP_204_NO_CONTENT,
+    dependencies=[Depends(require_beta_consent)],
+)
 def delete_draft(
     draft_id: int,
     request: Request,
@@ -188,7 +210,11 @@ def delete_draft(
     ip = get_client_ip(request)
     draft_service.delete_draft(db, draft_id, current_user.id, client_ip=ip)
 
-@router.post("/drafts/{draft_id}/save-to-gmail", response_model=DraftResponse)
+@router.post(
+    "/drafts/{draft_id}/save-to-gmail",
+    response_model=DraftResponse,
+    dependencies=[Depends(require_beta_consent)],
+)
 def save_to_gmail(
     draft_id: int,
     request: Request,
@@ -200,7 +226,11 @@ def save_to_gmail(
     draft = draft_service.save_to_gmail(db, draft_id, current_user.id, client_ip=ip)
     return format_draft_response(draft)
 
-@router.post("/drafts/{draft_id}/send", response_model=SendEmailResponse)
+@router.post(
+    "/drafts/{draft_id}/send",
+    response_model=SendEmailResponse,
+    dependencies=[Depends(require_beta_consent)],
+)
 def send_draft(
     draft_id: int,
     req: SendEmailRequest,

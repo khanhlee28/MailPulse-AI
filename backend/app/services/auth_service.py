@@ -7,6 +7,7 @@ from sqlalchemy.orm import Session
 from sqlalchemy.exc import IntegrityError
 
 from app.core.config import settings
+from app.core.beta import ensure_beta_email_allowed
 from app.core.security import (
     hash_password,
     verify_password,
@@ -73,6 +74,7 @@ class AuthService:
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
     ) -> TokenResponse:
+        ensure_beta_email_allowed(req.email)
         invite = require_valid_invite(req.email, req.invite_code)
         if self.invite_repo.has_been_used(invite.code_hash):
             raise HTTPException(
@@ -145,6 +147,7 @@ class AuthService:
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
+        ensure_beta_email_allowed(user.email)
         if not user.is_active:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -203,6 +206,7 @@ class AuthService:
                 headers={"WWW-Authenticate": "Bearer"},
             )
 
+        ensure_beta_email_allowed(user.email)
         # Rotate refresh token: revoke current token
         self.token_repo.revoke(token_hash)
 

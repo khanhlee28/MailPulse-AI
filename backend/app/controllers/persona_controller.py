@@ -4,7 +4,7 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.user import User
-from app.api.deps import get_current_user
+from app.api.deps import get_current_user, get_client_ip
 from app.schemas.persona import (
     PersonaCreateRequest,
     PersonaUpdateRequest,
@@ -14,12 +14,6 @@ from app.services.persona_service import PersonaService
 
 router = APIRouter(prefix="/personas", tags=["Personas"])
 persona_service = PersonaService()
-
-def get_client_ip(request: Request) -> str:
-    forwarded = request.headers.get("X-Forwarded-For")
-    if forwarded:
-        return forwarded.split(",")[0].strip()
-    return request.client.host if request.client else "unknown"
 
 @router.get("", response_model=List[PersonaResponse])
 def list_personas(

@@ -13,6 +13,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import decrypt_token, encrypt_token, hash_password, hash_token
+from app.core.beta import ensure_beta_email_allowed
 from app.models.connected_account import ConnectedAccount
 from app.models.security import GoogleIdentity, OAuthTransaction, RegistrationInviteUse
 from app.models.user import User
@@ -109,6 +110,24 @@ class OAuthFlowService:
             .filter(OAuthTransaction.state_hash == state_hash)
             .first()
         )
+        if (
+            transaction.flow_type in {"connect", "reconnect"}
+            and transaction.user_id is not None
+        ):
+            owner = self.db.query(User).filter(User.id == transaction.user_id).first()
+            if not owner:
+                transaction.status = "failed"
+                self.db.commit()
+                raise HTTPException(
+                    status_code=status.HTTP_403_FORBIDDEN,
+                    detail="Private Beta account is no longer available.",
+                )
+            try:
+                ensure_beta_email_allowed(owner.email)
+            except HTTPException:
+                transaction.status = "failed"
+                self.db.commit()
+                raise
         if error or not code:
             transaction.status = "failed"
             self.db.commit()
@@ -258,6 +277,7 @@ class OAuthFlowService:
     def _resolve_login_user(self, claims: dict, invite_code: Optional[str] = None) -> User:
         subject = claims["sub"]
         email = claims["email"]
+        ensure_beta_email_allowed(email)
         identity = (
             self.db.query(GoogleIdentity)
             .filter(GoogleIdentity.provider_subject == subject)

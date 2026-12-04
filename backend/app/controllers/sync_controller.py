@@ -1,7 +1,7 @@
 from fastapi import APIRouter, Depends, Request
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_active_user, get_client_ip, get_user_agent
+from app.api.deps import get_current_active_user, get_client_ip, get_user_agent, require_beta_consent
 from app.db.session import get_db
 from app.models.user import User
 from app.schemas.sync import SyncSummaryResponse, SyncStatusResponse
@@ -12,6 +12,7 @@ router = APIRouter(prefix="/connected-accounts", tags=["Gmail Sync Engine"])
 @router.post(
     "/{account_id}/sync/initial",
     response_model=SyncSummaryResponse,
+    dependencies=[Depends(require_beta_consent)],
     summary="Run initial full sync on a connected Gmail account"
 )
 def run_initial_sync(
@@ -35,6 +36,7 @@ def run_initial_sync(
 @router.post(
     "/{account_id}/sync",
     response_model=SyncSummaryResponse,
+    dependencies=[Depends(require_beta_consent)],
     summary="Run incremental sync on a connected Gmail account"
 )
 def run_incremental_sync(
@@ -57,6 +59,7 @@ def run_incremental_sync(
 @router.get(
     "/{account_id}/sync/status",
     response_model=SyncStatusResponse,
+    dependencies=[Depends(require_beta_consent)],
     summary="Get current sync status and metadata for a connected Gmail account"
 )
 def get_sync_status(

@@ -11,7 +11,7 @@ from app.models.connected_account import ConnectedAccount
 from app.models.email import EmailMessage, EmailThread
 from app.models.analysis import EmailAnalysis, ExtractedAction, Deadline
 from app.services.ai_provider import AIProvider, MockAIProvider, StructuredAIOutput, ActionItemExtract, DeadlineExtract
-from app.core.rate_limiter import login_rate_limiter
+from app.core.rate_limiter import login_rate_limiter, register_rate_limiter
 from app.core.config import settings
 from test_support import configure_registration_invite
 
@@ -20,6 +20,7 @@ client = TestClient(app)
 def test_milestone7_ai_suite():
     print("\n=== STARTING MILESTONE 7 AI EMAIL INTELLIGENCE ENGINE TEST SUITE ===")
     login_rate_limiter.history.clear()
+    register_rate_limiter.history.clear()
 
     # 24. /health check
     res = client.get("/health")
@@ -362,6 +363,7 @@ def test_milestone7_ai_suite():
 
     # 23. Milestone 6 Gmail Sync regression pass
     login_rate_limiter.history.clear()
+    register_rate_limiter.history.clear()
     from test_milestone6_sync import test_milestone6_sync_suite
     test_milestone6_sync_suite()
     print(" [PASS] 23. Milestone 6 Gmail Sync regression suite passed 100%")

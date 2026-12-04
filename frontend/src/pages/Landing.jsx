@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
   Bot,
@@ -114,7 +114,7 @@ export default function Landing() {
               {isAuthenticated ? 'Vào hộp thư' : 'Đăng nhập'}
             </button>
             <button type="button" className="landing-btn landing-btn--primary landing-nav-cta" onClick={handleStart}>
-              {isAuthenticated ? 'Mở ứng dụng' : 'Bắt đầu ngay'} <ArrowRight size={15} />
+              {isAuthenticated ? 'Mở ứng dụng' : 'Tham gia beta'} <ArrowRight size={15} />
             </button>
             <button
               type="button"
@@ -142,7 +142,7 @@ export default function Landing() {
               <BetaDataWarning />
               <div className="landing-hero-buttons">
                 <button type="button" className="landing-btn landing-btn--primary" onClick={handleStart}>
-                  Bắt đầu miễn phí <ArrowRight size={16} />
+                  Tham gia beta riêng tư <ArrowRight size={16} />
                 </button>
                 <a className="landing-btn landing-btn--outline" href="#preview">
                   <span className="landing-play">▶</span> Xem giao diện
@@ -226,7 +226,7 @@ export default function Landing() {
           <div className="landing-footer-links">
             <div><h3>Sản phẩm</h3><a href="#features">Tính năng</a><a href="#solutions">Trợ lý AI</a></div>
             <div><h3>Tài khoản</h3><button type="button" onClick={handleLogin}>Đăng nhập</button><button type="button" onClick={handleStart}>Tạo tài khoản</button></div>
-            <div><h3>Bảo mật</h3><span><LockKeyhole size={13} /> Xác thực Google OAuth</span><span><ShieldCheck size={13} /> Bạn duyệt trước khi gửi</span></div>
+            <div><h3>Bảo mật</h3><span><LockKeyhole size={13} /> Xác thực Google OAuth</span><span><ShieldCheck size={13} /> Bạn duyệt trước khi gửi</span><Link to="/privacy">Chính sách bảo mật Beta</Link></div>
           </div>
         </div>
       </footer>

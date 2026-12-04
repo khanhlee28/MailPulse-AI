@@ -12,6 +12,7 @@ from app.core.rate_limiter import (
     rate_limit_forgot_password,
     rate_limit_google_completion,
     rate_limit_login,
+    rate_limit_refresh,
     rate_limit_register,
 )
 from app.core.security import decode_token
@@ -107,6 +108,7 @@ def complete_google_login(
 @router.post(
     "/refresh",
     response_model=TokenResponse,
+    dependencies=[Depends(rate_limit_refresh)],
     summary="Refresh access and refresh token pair"
 )
 def refresh_token(

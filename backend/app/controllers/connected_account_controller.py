@@ -6,6 +6,7 @@ from app.api.deps import (
     get_current_active_user,
     get_client_ip,
     get_user_agent,
+    require_beta_consent,
 )
 from app.db.session import get_db
 from app.models.user import User
@@ -72,6 +73,7 @@ def set_default_account(
 @router.patch(
     "/{account_id}/sync",
     response_model=ConnectedAccountResponse,
+    dependencies=[Depends(require_beta_consent)],
     summary="Toggle sync enabled state for a connected Gmail account"
 )
 def toggle_sync_enabled(
@@ -117,6 +119,7 @@ def disconnect_account(
 @router.post(
     "/{account_id}/reconnect",
     response_model=GoogleAuthUrlResponse,
+    dependencies=[Depends(require_beta_consent)],
     summary="Initiate reconnection for a disconnected or expired account"
 )
 def reconnect_account(

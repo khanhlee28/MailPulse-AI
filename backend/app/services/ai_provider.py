@@ -4,6 +4,7 @@ import logging
 from abc import ABC, abstractmethod
 from typing import Optional, List
 import httpx
+from fastapi import HTTPException, status
 from app.core.config import settings
 from app.schemas.analysis import StructuredAIOutput, ActionItemExtract, DeadlineExtract
 from app.schemas.smart_reply import SmartReplyResponse
@@ -603,7 +604,16 @@ class OllamaAIProvider(AIProvider):
             parsed["is_mock"] = False
             return SmartReplyResponse.model_validate(parsed)
         except Exception as e:
-            logger.warning(f"Ollama generate_reply error: {type(e).__name__}, falling back to Mock provider")
+            if settings.is_private_beta:
+                logger.error("Private Beta Ollama reply request failed: %s", type(e).__name__)
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="The configured Private Beta AI provider is unavailable.",
+                ) from e
+            logger.warning(
+                "Ollama generate_reply error: %s, falling back to Mock provider",
+                type(e).__name__,
+            )
 
         fallback_resp = MockAIProvider().generate_reply(
             subject=subject, sender=sender, body_text=body_text,
@@ -642,7 +652,16 @@ class OllamaAIProvider(AIProvider):
             parsed["is_mock"] = False
             return SmartReplyResponse.model_validate(parsed)
         except Exception as e:
-            logger.warning(f"Ollama generate_compose error: {type(e).__name__}, falling back to Mock provider")
+            if settings.is_private_beta:
+                logger.error("Private Beta Ollama compose request failed: %s", type(e).__name__)
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="The configured Private Beta AI provider is unavailable.",
+                ) from e
+            logger.warning(
+                "Ollama generate_compose error: %s, falling back to Mock provider",
+                type(e).__name__,
+            )
 
         fallback_resp = MockAIProvider().generate_compose(
             intent=intent, subject=subject, recipient=recipient,
@@ -659,12 +678,13 @@ class OllamaAIProvider(AIProvider):
 
 def get_ai_provider() -> AIProvider:
     """Factory function for instantiating the active AI Provider."""
-    provider_name = settings.AI_PROVIDER.lower()
+    provider_name = (settings.AI_PROVIDER or "mock").lower()
     if provider_name == "ollama":
         return OllamaAIProvider(
             base_url=settings.OLLAMA_BASE_URL,
             model_name=settings.OLLAMA_MODEL,
             timeout=settings.OLLAMA_TIMEOUT_SECONDS,
         )
-    # Default fallback to MockAIProvider
-    return MockAIProvider()
+    if provider_name == "mock" and not settings.is_private_beta:
+        return MockAIProvider()
+    raise RuntimeError(f"Unsupported AI_PROVIDER for this environment: {provider_name}")

@@ -20,6 +20,7 @@ const Drafts = lazy(() => import('./pages/Drafts'))
 const Personas = lazy(() => import('./pages/Personas'))
 const Landing = lazy(() => import('./pages/Landing'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
+const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'))
 
 function PageLoading() {
   return (
@@ -44,6 +45,8 @@ export default function App() {
             <Route path="/register" element={<Register />} />
             <Route path="/forgot-password" element={<ForgotPassword />} />
             <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/privacy" element={<PrivacyPolicy />} />
+            <Route path="/security" element={<PrivacyPolicy />} />
 
             {/* Protected SaaS Workspace Routes wrapped in unified AppShell */}
             <Route

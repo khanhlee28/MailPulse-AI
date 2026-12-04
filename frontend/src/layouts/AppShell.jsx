@@ -28,6 +28,7 @@ import { useAuth } from '../hooks/useAuth'
 import Logo from '../components/Logo'
 import ThemeToggle from '../components/ThemeToggle'
 import { analysisService } from '../services/analysisService'
+import { betaService } from '../services/betaService'
 
 export default function AppShell({ children }) {
   const navigate = useNavigate()
@@ -39,6 +40,7 @@ export default function AppShell({ children }) {
   const [userDropdownOpen, setUserDropdownOpen] = useState(false)
   const [aiCategoriesOpen, setAiCategoriesOpen] = useState(true)
   const [summary, setSummary] = useState(null)
+  const [betaStatus, setBetaStatus] = useState(null)
 
   // Close menus on route change
   useEffect(() => {
@@ -52,6 +54,12 @@ export default function AppShell({ children }) {
       .then((data) => setSummary(data))
       .catch(() => {})
   }, [location.pathname])
+
+  useEffect(() => {
+    betaService.getConsentStatus()
+      .then(setBetaStatus)
+      .catch((error) => console.error('Failed to load Private Beta status:', error))
+  }, [])
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
@@ -118,6 +126,13 @@ export default function AppShell({ children }) {
             <X size={18} />
           </button>
         </div>
+
+        {betaStatus?.consent_required && (
+          <div className="beta-environment-banner" role="status">
+            <span className="beta-status-badge">PRIVATE BETA</span>
+            <span>AI: {betaStatus.disclosure.ai_provider}</span>
+          </div>
+        )}
 
         {/* Primary Action Button: "+ Soạn thư" */}
         <div style={{ padding: '0 12px 10px' }}>
