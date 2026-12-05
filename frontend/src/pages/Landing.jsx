@@ -226,7 +226,7 @@ export default function Landing() {
           <div className="landing-footer-links">
             <div><h3>Sản phẩm</h3><a href="#features">Tính năng</a><a href="#solutions">Trợ lý AI</a></div>
             <div><h3>Tài khoản</h3><button type="button" onClick={handleLogin}>Đăng nhập</button><button type="button" onClick={handleStart}>Tạo tài khoản</button></div>
-            <div><h3>Bảo mật</h3><span><LockKeyhole size={13} /> Xác thực Google OAuth</span><span><ShieldCheck size={13} /> Bạn duyệt trước khi gửi</span><Link to="/privacy">Chính sách bảo mật Beta</Link></div>
+            <div><h3>Bảo mật &amp; Pháp lý</h3><span><LockKeyhole size={13} /> Xác thực Google OAuth</span><span><ShieldCheck size={13} /> Bạn duyệt trước khi gửi</span><Link to="/privacy">Quyền riêng tư</Link><Link to="/terms">Điều khoản sử dụng</Link><Link to="/ai-policy">Chính sách AI (Opt-in)</Link><Link to="/subprocessors">Bên xử lý dữ liệu</Link><Link to="/data-retention">Lưu trữ &amp; Xóa dữ liệu</Link><Link to="/security-incident">Xử lý sự cố bảo mật</Link></div>
           </div>
         </div>
       </footer>

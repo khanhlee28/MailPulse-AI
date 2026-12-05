@@ -7,6 +7,7 @@ from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
 
 from app.core.config import settings
+from app.services.beta_service import require_ai_processing_enabled
 from app.models.email import EmailMessage
 from app.models.connected_account import ConnectedAccount
 from app.models.analysis import EmailAnalysis, ExtractedAction, Deadline
@@ -126,6 +127,8 @@ class EmailAnalysisService:
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
     ) -> EmailAnalysisResponse:
+        require_ai_processing_enabled(self.db, user_id)
+
         # 1. Ownership & existence check
         message = self.email_repo.get_by_id_and_user(message_id, user_id)
         if not message:
@@ -297,6 +300,7 @@ class EmailAnalysisService:
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
     ) -> BatchAnalyzeResponse:
+        require_ai_processing_enabled(self.db, user_id)
         if len(message_ids) > 20:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,

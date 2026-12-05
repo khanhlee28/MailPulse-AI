@@ -1,142 +1,103 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
-import {
-  ArrowLeft,
-  Database,
-  EyeOff,
-  KeyRound,
-  LockKeyhole,
-  Mail,
-  ShieldAlert,
-  ShieldCheck,
-  UserCheck,
-} from 'lucide-react'
-import { useAuth } from '../hooks/useAuth'
-
-const sections = [
-  {
-    icon: UserCheck,
-    title: '1. Phạm vi Private Beta (3–5 người thử nghiệm)',
-    items: [
-      'Private Beta chỉ cho phép từ 3 đến 5 địa chỉ email được cấu hình trong BETA_ALLOWED_EMAILS. Nếu bật invite, mã mời phải gắn email nằm trong allowlist và chỉ dùng một lần.',
-      'Email tester cũng phải được thêm vào Test Users trên Google Cloud OAuth khi ứng dụng ở chế độ Testing.',
-      'Môi trường Beta, PostgreSQL, credentials và log phải tách biệt với development và production; vùng lưu trữ thực tế được hiển thị trong thông báo consent trước khi kết nối Gmail.',
-      'Consent phiên bản beta-v1.0 được lưu cùng thời điểm chấp thuận; thay đổi phiên bản chính sách yêu cầu tester chấp thuận lại.',
-    ],
-  },
-  {
-    icon: Database,
-    title: '2. Dữ liệu được thu thập và mục đích sử dụng',
-    items: [
-      'Thông tin tài khoản MailPulse AI: địa chỉ email đăng ký, họ tên hiển thị, mật khẩu được băm một chiều bằng thuật toán bcrypt (không bao giờ lưu mật khẩu dạng rõ).',
-      'Thông tin liên kết Google / Gmail: Google subject ID, địa chỉ Gmail, tên hiển thị, phạm vi quyền đã cấp (scopes) và OAuth access/refresh token được mã hóa đối xứng bằng Fernet trước khi lưu vào cơ sở dữ liệu.',
-      'Dữ liệu email phục vụ tính năng hộp thư hợp nhất: tiêu đề, người gửi/người nhận, trích đoạn (snippet), nội dung văn bản/HTML, nhãn thư và metadata tệp đính kèm (tên file, MIME type, kích thước).',
-      'Dữ liệu AI trích xuất & nháp thư: tóm tắt email, phân loại ưu tiên, danh sách việc cần làm, deadline, persona và các bản nháp thư do bạn tạo.',
-      'Nhật ký bảo mật (Audit Logs): ghi nhận các sự kiện quan trọng như đăng ký, đăng nhập thành công/thất bại, làm mới phiên, kết nối/ngắt kết nối Gmail, tạo/gửi nháp cùng địa chỉ IP và User-Agent để phát hiện truy cập bất thường.',
-    ],
-  },
-  {
-    icon: KeyRound,
-    title: '3. Quyền truy cập Google OAuth & Cam kết kiểm soát gửi thư',
-    items: [
-      'Đăng nhập bằng Google chỉ yêu cầu quyền nhận dạng cơ bản: openid, email, profile.',
-      'Kết nối hộp thư Gmail chỉ yêu cầu hai quyền tối thiểu: gmail.readonly (đọc và đồng bộ thư) và gmail.compose (tạo nháp và gửi thư khi bạn xác nhận). Hệ thống không xin quyền xóa toàn bộ hộp thư (mail.google.com).',
-      'Không tự động gửi email: AI chỉ tạo gợi ý hoặc bản nháp. Mọi hành động gửi thư đi đều yêu cầu bạn kiểm tra và bấm xác nhận thủ công trên giao diện.',
-      'Quá trình xác thực OAuth sử dụng PKCE (S256), browser nonce, OIDC nonce và state chống CSRF hết hạn sau 10 phút; authorization code được mã hóa tạm thời trên máy chủ và chỉ trao đổi khi khớp đúng trình duyệt khởi tạo.',
-    ],
-  },
-  {
-    icon: EyeOff,
-    title: '4. Xử lý AI & Chính sách không chia sẻ bên thứ ba',
-    items: [
-      'Private Beta dùng AI_PROVIDER=ollama; endpoint Ollama đang cấu hình được hiển thị trong consent notice và badge Private Beta.',
-      'Nội dung email được gửi tới máy chủ Ollama do đơn vị vận hành cấu hình. Nếu Ollama không khả dụng, hệ thống báo lỗi thay vì âm thầm chuyển sang Mock.',
-      'Nội dung email được đánh dấu là dữ liệu không tin cậy (untrusted data) trong prompt để phòng chống tấn công Prompt Injection. MailPulse AI không bán, cho thuê hoặc dùng email của bạn để huấn luyện mô hình công khai.',
-      'Email không tự động tải ảnh bên ngoài. Bạn có thể chủ động bấm “Hiển thị hình ảnh”; thao tác này có thể tiết lộ địa chỉ IP/thời điểm xem cho máy chủ ảnh.',
-    ],
-  },
-  {
-    icon: LockKeyhole,
-    title: '5. Bảo vệ phiên, mã hóa & các giới hạn hiện tại của bản Beta',
-    items: [
-      'Mật khẩu băm bằng bcrypt; refresh token được băm SHA-256 khi lưu DB và xoay vòng (rotate) mỗi lần cấp mới; OAuth token của Gmail được mã hóa bằng Fernet (AES-128-CBC + HMAC-SHA256).',
-      'Kết nối giữa trình duyệt, Frontend (Vercel) và Backend API (Render) sử dụng HTTPS; CORS chỉ cho phép origin HTTPS đã cấu hình; Swagger/OpenAPI bị tắt ở môi trường beta/production.',
-      'JWT access/refresh token hiện lưu trong localStorage của trình duyệt; vì vậy tester cần tránh extension không tin cậy và chỉ dùng hộp thư phụ.',
-      'Thời hạn lưu tối đa được cấu hình trong consent notice (14–30 ngày sau khi pilot kết thúc). Bạn có thể yêu cầu xóa ngay bằng nút xóa toàn bộ dữ liệu Beta trong Cài đặt tài khoản.',
-    ],
-  },
-  {
-    icon: ShieldAlert,
-    title: '6. Khuyến cáo dành cho tester & Quyền thu hồi dữ liệu',
-    items: [
-      'Vui lòng sử dụng tài khoản Gmail phụ hoặc hộp thư thử nghiệm. Không kết nối Gmail chứa mật khẩu, thông tin ngân hàng, hợp đồng mật hoặc dữ liệu không thể thay thế.',
-      'Bạn có thể ngắt kết nối từng tài khoản Gmail ngay trong mục Cài đặt tài khoản (hệ thống sẽ thu hồi token với Google và xóa token lưu trữ) hoặc tự thu hồi quyền ứng dụng tại Google Account → Security → Third-party apps.',
-      'Nút “Ngắt kết nối Gmail & Xóa toàn bộ dữ liệu thử nghiệm” sẽ thu hồi Google token, xóa tài khoản và dữ liệu liên quan trên hệ thống. Kết quả thu hồi Google được báo rõ nếu Google không xác nhận.',
-      'Bạn có thể gửi lỗi/góp ý bằng nút Beta trong Cài đặt tài khoản. Chỉ gửi thông tin cần thiết; không dán nội dung email nhạy cảm vào phản hồi.',
-    ],
-  },
-]
+import { Database, EyeOff, KeyRound, LockKeyhole, ShieldAlert, ShieldCheck, UserCheck } from 'lucide-react'
+import LegalLayout, { usePublicDisclosure } from '../components/LegalLayout'
 
 export default function PrivacyPolicy() {
-  const { isAuthenticated } = useAuth()
+  const disclosure = usePublicDisclosure()
+
+  const sections = [
+    {
+      icon: UserCheck,
+      title: '1. Đơn vị vận hành & Phạm vi áp dụng',
+      items: [
+        `Đơn vị vận hành hệ thống: ${disclosure.operator}.`,
+        'Áp dụng cho người dùng truy cập MailPulse AI (bao gồm môi trường Private Beta giới hạn mã mời theo từng địa chỉ email).',
+        'Mọi kết nối Google OAuth chỉ dùng để đồng bộ và đọc/gửi email cơ bản; xử lý AI mặc định TẮT và chỉ kích hoạt khi bạn chủ động bật Opt-in riêng.',
+      ],
+    },
+    {
+      icon: Database,
+      title: '2. Nhóm dữ liệu thu thập tối thiểu',
+      items: [
+        'Thông tin tài khoản: địa chỉ email đăng ký, họ tên hiển thị, mật khẩu băm một chiều bằng bcrypt.',
+        'Thông tin liên kết Gmail: Google subject ID, địa chỉ Gmail, phạm vi quyền (scopes) và OAuth access/refresh token được mã hóa đối xứng bằng Fernet trước khi lưu trữ.',
+        'Dữ liệu email phục vụ hộp thư hợp nhất: tiêu đề, người gửi/người nhận, snippet, nội dung thuần/HTML, nhãn thư và metadata tệp đính kèm (tên file, loại MIME, dung lượng).',
+        'Dữ liệu phân tích AI & nháp thư (chỉ sinh dữ liệu AI khi bạn bật Opt-in): tóm tắt, mức độ ưu tiên, action items, deadlines, persona và bản nháp email.',
+        'Nhật ký bảo mật & đồng ý: audit_logs (IP đã lọc qua TRUSTED_PROXY_IPS, User-Agent, hành động) và ai_processing_consent_events (OPT_IN / OPT_OUT, policy_version, timestamp).',
+      ],
+    },
+    {
+      icon: KeyRound,
+      title: '3. Quyền truy cập Google OAuth & Human-in-the-Loop',
+      items: [
+        'Đăng nhập Google chỉ yêu cầu quyền nhận dạng cơ bản: openid, email, profile.',
+        'Kết nối hộp thư Gmail chỉ xin hai phạm vi tối thiểu: gmail.readonly (đọc/đồng bộ thư) và gmail.compose (tạo nháp và gửi thư khi bạn bấm gửi). Hệ thống không xin quyền xóa toàn hộp thư (mail.google.com).',
+        'Nguyên tắc Human-in-the-Loop: AI không bao giờ tự động gửi email. Mọi thư gửi đi đều phải qua bước bạn tự kiểm tra nội dung và bấm xác nhận.',
+        'Luồng OAuth sử dụng PKCE (S256), browser nonce, OIDC nonce và state hết hạn sau 10 phút; authorization code được mã hóa tạm thời ở backend.',
+      ],
+    },
+    {
+      icon: EyeOff,
+      title: '4. Cam kết không huấn luyện AI & Không chia sẻ thương mại',
+      items: [
+        'MailPulse AI không bán, không cho thuê và không chia sẻ dữ liệu email của bạn cho bên quảng cáo hoặc bên thứ ba ngoài danh sách Subprocessors công khai.',
+        'Nội dung email không được sử dụng để huấn luyện các mô hình AI công khai.',
+        `Chế độ AI hiện tại của hệ thống: ${disclosure.ai_provider}${disclosure.ai_endpoint ? ` (${disclosure.ai_endpoint})` : ' (chạy heuristic nội bộ, không gửi dữ liệu ra ngoài)'}.`,
+      ],
+    },
+    {
+      icon: LockKeyhole,
+      title: '5. Quyền của người dùng',
+      items: [
+        'Quyền bật/tắt AI độc lập (Opt-in / Opt-out) bất kỳ lúc nào trong Cài đặt tài khoản mà không ảnh hưởng đến đồng bộ, đọc và gửi email thủ công.',
+        'Quyền ngắt kết nối Gmail ngay lập tức: hệ thống thu hồi token với Google và xóa token lưu trữ.',
+        'Quyền xóa toàn bộ dữ liệu cá nhân và tài khoản khỏi PostgreSQL thông qua nút xóa dữ liệu trong Cài đặt tài khoản.',
+      ],
+    },
+    {
+      icon: ShieldAlert,
+      title: '6. Khuyến cáo đối với bản thử nghiệm Beta',
+      items: [
+        'Môi trường Beta sử dụng hạ tầng ngắn hạn, không có cam kết sao lưu định kỳ tự động (PITR). Khuyến cáo chỉ kết nối hộp thư Gmail phụ/thử nghiệm.',
+        'Xem thêm chi tiết tại các trang Chính sách AI, Bên xử lý dữ liệu và Lưu trữ & Xóa dữ liệu ở mục lục bên cạnh.',
+      ],
+    },
+  ]
 
   return (
-    <div className="privacy-page">
-      <div className="privacy-container">
-        <header className="privacy-header">
-          <Link to={isAuthenticated ? '/inbox' : '/'} className="privacy-back-link">
-            <ArrowLeft size={16} />
-            {isAuthenticated ? 'Quay lại hộp thư' : 'Về trang chủ'}
-          </Link>
-          <div className="privacy-brand">
-            <span className="privacy-brand-mark">
-              <Mail size={18} />
-            </span>
-            <span>MailPulse AI · Private Beta</span>
-          </div>
-        </header>
-
-        <section className="privacy-hero glass-panel">
-          <div className="privacy-badge">
-            <ShieldCheck size={15} />
-            Chính sách Bảo mật & Quyền riêng tư · Phiên bản Beta (3–5 testers)
-          </div>
-          <h1>Minh bạch dữ liệu & An toàn khi thử nghiệm MailPulse AI</h1>
-          <p>
-            Tài liệu này mô tả rõ dữ liệu nào được MailPulse AI thu thập, cách OAuth 2.0 và mã hóa
-            bảo vệ hộp thư của bạn, cũng như các giới hạn kỹ thuật của môi trường thử nghiệm nội bộ.
-          </p>
-        </section>
-
-        <div className="privacy-grid">
-          {sections.map((section) => {
-            const Icon = section.icon
-            return (
-              <article key={section.title} className="privacy-card glass-panel">
-                <div className="privacy-card-head">
-                  <span className="privacy-card-icon">
-                    <Icon size={18} />
-                  </span>
-                  <h2>{section.title}</h2>
-                </div>
-                <ul>
-                  {section.items.map((item) => (
-                    <li key={item}>{item}</li>
-                  ))}
-                </ul>
-              </article>
-            )
-          })}
-        </div>
-
-        <footer className="privacy-footer">
-          <span>Cập nhật lần cuối: 12/2026 · MailPulse AI Private Beta</span>
-          <div className="privacy-footer-actions">
-            <Link to="/login">Đăng nhập</Link>
-            <Link to="/register">Đăng ký bằng mã mời</Link>
-          </div>
-        </footer>
+    <LegalLayout
+      title="Chính sách Quyền riêng tư"
+      subtitle="Minh bạch dữ liệu thu thập tối thiểu, quyền truy cập Google OAuth, cam kết Human-in-the-Loop và quyền kiểm soát dữ liệu của bạn trên MailPulse AI."
+      badgeLabel="Quyền riêng tư & Dữ liệu"
+      icon={ShieldCheck}
+    >
+      <div className="privacy-grid">
+        {sections.map((section) => {
+          const CardIcon = section.icon
+          return (
+            <article key={section.title} className="privacy-card glass-panel">
+              <div className="privacy-card-head">
+                <span className="privacy-card-icon">
+                  <CardIcon size={18} />
+                </span>
+                <h2>{section.title}</h2>
+              </div>
+              <ul>
+                {section.items.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </article>
+          )
+        })}
       </div>
-    </div>
+      <div className="legal-callout glass-panel">
+        <strong>Liên kết nhanh:</strong>{' '}
+        <Link to="/ai-policy">Chính sách xử lý AI</Link> ·{' '}
+        <Link to="/subprocessors">Danh sách bên xử lý dữ liệu</Link> ·{' '}
+        <Link to="/data-retention">Lưu trữ &amp; Xóa dữ liệu</Link>
+      </div>
+    </LegalLayout>
   )
 }

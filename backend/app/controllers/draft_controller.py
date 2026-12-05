@@ -4,7 +4,12 @@ from sqlalchemy.orm import Session
 
 from app.db.session import get_db
 from app.models.user import User
-from app.api.deps import get_current_user, get_client_ip, require_beta_consent
+from app.api.deps import (
+    get_current_user,
+    get_client_ip,
+    require_ai_processing,
+    require_beta_consent,
+)
 from app.core.rate_limiter import rate_limit_beta_ai
 from app.schemas.draft import (
     DraftCreateRequest,
@@ -59,7 +64,11 @@ def format_draft_response(draft) -> DraftResponse:
 @router.post(
     "/emails/ai-compose",
     response_model=SmartReplyResponse,
-    dependencies=[Depends(require_beta_consent), Depends(rate_limit_beta_ai)],
+    dependencies=[
+        Depends(require_beta_consent),
+        Depends(require_ai_processing),
+        Depends(rate_limit_beta_ai),
+    ],
 )
 def generate_ai_compose(
     req: ComposeAiRequest,
@@ -74,7 +83,11 @@ def generate_ai_compose(
 @router.post(
     "/emails/{message_id}/smart-reply",
     response_model=SmartReplyResponse,
-    dependencies=[Depends(require_beta_consent), Depends(rate_limit_beta_ai)],
+    dependencies=[
+        Depends(require_beta_consent),
+        Depends(require_ai_processing),
+        Depends(rate_limit_beta_ai),
+    ],
 )
 def get_smart_reply(
     message_id: str,
@@ -91,7 +104,11 @@ def get_smart_reply(
     "/emails/{message_id}/reply",
     response_model=DraftResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_beta_consent), Depends(rate_limit_beta_ai)],
+    dependencies=[
+        Depends(require_beta_consent),
+        Depends(require_ai_processing),
+        Depends(rate_limit_beta_ai),
+    ],
 )
 def prepare_reply(
     message_id: str,
@@ -109,7 +126,11 @@ def prepare_reply(
     "/emails/{message_id}/reply-all",
     response_model=DraftResponse,
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(require_beta_consent), Depends(rate_limit_beta_ai)],
+    dependencies=[
+        Depends(require_beta_consent),
+        Depends(require_ai_processing),
+        Depends(rate_limit_beta_ai),
+    ],
 )
 def prepare_reply_all(
     message_id: str,

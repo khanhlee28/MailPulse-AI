@@ -1,5 +1,6 @@
-import React, { createContext, useContext, useState, useEffect } from 'react'
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react'
 import AuthService from '../services/authService'
+import { betaService } from '../services/betaService'
 
 const AuthContext = createContext(null)
 
@@ -13,6 +14,22 @@ export const AuthProvider = ({ children }) => {
     }
   })
   const [isLoading, setIsLoading] = useState(true)
+  const [betaStatus, setBetaStatus] = useState(null)
+
+  const refreshBetaStatus = useCallback(async () => {
+    const token = localStorage.getItem('mailpulse_access_token')
+    if (!token) {
+      setBetaStatus(null)
+      return null
+    }
+    try {
+      const status = await betaService.getConsentStatus()
+      setBetaStatus(status)
+      return status
+    } catch {
+      return null
+    }
+  }, [])
 
   // Verify and fetch profile on app mount if token exists
   useEffect(() => {
@@ -21,7 +38,7 @@ export const AuthProvider = ({ children }) => {
       if (import.meta.env.DEV && urlParams.get('demo') === '1' && !localStorage.getItem('mailpulse_access_token')) {
         try {
           const quickData = await AuthService.quickLogin()
-          handleAuthSuccess(quickData)
+          await handleAuthSuccess(quickData)
           setIsLoading(false)
           return
         } catch (err) {
@@ -35,21 +52,23 @@ export const AuthProvider = ({ children }) => {
           const profile = await AuthService.getCurrentUser()
           setUser(profile)
           localStorage.setItem('mailpulse_user', JSON.stringify(profile))
+          await refreshBetaStatus()
         } catch (err) {
           console.error('Failed to load profile on mount:', err)
           localStorage.removeItem('mailpulse_access_token')
           localStorage.removeItem('mailpulse_refresh_token')
           localStorage.removeItem('mailpulse_user')
           setUser(null)
+          setBetaStatus(null)
         }
       }
       setIsLoading(false)
     }
 
     initAuth()
-  }, [])
+  }, [refreshBetaStatus])
 
-  const handleAuthSuccess = (data) => {
+  const handleAuthSuccess = async (data) => {
     if (data.access_token) {
       localStorage.setItem('mailpulse_access_token', data.access_token)
     }
@@ -60,26 +79,26 @@ export const AuthProvider = ({ children }) => {
       setUser(data.user)
       localStorage.setItem('mailpulse_user', JSON.stringify(data.user))
     }
+    await refreshBetaStatus()
   }
 
   const login = async ({ email, password }) => {
     const data = await AuthService.login({ email, password })
-    handleAuthSuccess(data)
+    await handleAuthSuccess(data)
     return data
   }
 
   const quickLogin = async () => {
     const data = await AuthService.quickLogin()
-    handleAuthSuccess(data)
+    await handleAuthSuccess(data)
     return data
   }
 
   const completeGoogleLogin = async (credentials) => {
     const data = await AuthService.completeGoogleLogin(credentials)
-    handleAuthSuccess(data)
+    await handleAuthSuccess(data)
     return data
   }
-
 
   const register = async ({ email, password, confirm_password, full_name, invite_code }) => {
     const data = await AuthService.register({
@@ -89,7 +108,7 @@ export const AuthProvider = ({ children }) => {
       full_name,
       invite_code,
     })
-    handleAuthSuccess(data)
+    await handleAuthSuccess(data)
     return data
   }
 
@@ -98,6 +117,7 @@ export const AuthProvider = ({ children }) => {
       await AuthService.logout()
     } finally {
       setUser(null)
+      setBetaStatus(null)
     }
   }
 
@@ -106,6 +126,33 @@ export const AuthProvider = ({ children }) => {
     setUser(updated)
     localStorage.setItem('mailpulse_user', JSON.stringify(updated))
     return updated
+  }
+
+  const acceptBetaConsent = async () => {
+    const status = await betaService.acceptConsent()
+    setBetaStatus(status)
+    return status
+  }
+
+  const setAiProcessingConsent = async (enabled, policyVersion) => {
+    const targetVersion = policyVersion || betaStatus?.ai_policy_version || 'v1.0'
+    const result = await betaService.setAiProcessingConsent(enabled, targetVersion)
+    setUser((prev) => {
+      if (!prev) return prev
+      const next = { ...prev, ai_processing_enabled: Boolean(result.enabled) }
+      localStorage.setItem('mailpulse_user', JSON.stringify(next))
+      return next
+    })
+    setBetaStatus((prev) =>
+      prev
+        ? {
+            ...prev,
+            ai_processing_enabled: Boolean(result.enabled),
+            ai_consent_changed_at: result.changed_at,
+          }
+        : prev
+    )
+    return result
   }
 
   const changePassword = async ({ current_password, new_password, confirm_password }) => {
@@ -128,10 +175,19 @@ export const AuthProvider = ({ children }) => {
     })
   }
 
+  const aiProcessingEnabled = Boolean(
+    betaStatus?.ai_processing_enabled ?? user?.ai_processing_enabled ?? false
+  )
+
   const value = {
     user,
     isAuthenticated: !!user,
     isLoading,
+    betaStatus,
+    aiProcessingEnabled,
+    refreshBetaStatus,
+    acceptBetaConsent,
+    setAiProcessingConsent,
     login,
     quickLogin,
     completeGoogleLogin,

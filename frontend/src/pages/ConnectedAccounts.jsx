@@ -18,6 +18,7 @@ import connectedAccountService from '../services/connectedAccountService'
 import { syncService } from '../services/syncService'
 import { consumeOAuthProof, createOAuthProof, storeOAuthProof } from '../utils/oauth'
 import BetaConsentModal from '../components/BetaConsentModal'
+import AIProcessingToggleCard from '../components/AIProcessingToggleCard'
 import { betaService } from '../services/betaService'
 
 export default function ConnectedAccounts() {
@@ -370,6 +371,11 @@ export default function ConnectedAccounts() {
             </>
           )}
         </button>
+      </div>
+
+      {/* Standalone AI Processing Opt-in Toggle (strictly separated from Gmail Connect / Disconnect) */}
+      <div style={{ marginBottom: '20px' }}>
+        <AIProcessingToggleCard />
       </div>
 
       {betaStatus?.consent_required && (

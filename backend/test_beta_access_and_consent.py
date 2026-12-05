@@ -158,10 +158,24 @@ def test_consent_gates_sync_and_ai_until_persisted(beta_api):
 
     status_after = client.get("/api/beta/consent-status", headers=headers)
     assert status_after.json()["has_consent"] is True
+    assert status_after.json()["ai_processing_enabled"] is False
     sync_after = client.post("/api/connected-accounts/999/sync/initial", headers=headers)
-    ai_after = client.post("/api/emails/999/analyze", headers=headers, json={})
+    ai_still_blocked = client.post("/api/emails/999/analyze", headers=headers, json={})
     assert sync_after.status_code == 404
-    assert ai_after.status_code == 404
+    assert ai_still_blocked.status_code == 403
+    assert ai_still_blocked.json()["detail"]["code"] == "AI_OPT_IN_REQUIRED"
+
+    opt_in = client.put(
+        "/api/beta/ai-processing-consent",
+        headers=headers,
+        json={"enabled": True, "policy_version": "v1.0"},
+    )
+    assert opt_in.status_code == 200
+    assert opt_in.json()["enabled"] is True
+    assert opt_in.json()["action"] == "OPT_IN"
+
+    ai_after_opt_in = client.post("/api/emails/999/analyze", headers=headers, json={})
+    assert ai_after_opt_in.status_code == 404
 
 
 def test_quick_login_is_disabled_in_beta(beta_api):

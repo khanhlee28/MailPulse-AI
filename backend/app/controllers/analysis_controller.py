@@ -2,7 +2,13 @@ from typing import Optional, List
 from fastapi import APIRouter, Depends, HTTPException, Request, Query, status
 from sqlalchemy.orm import Session
 
-from app.api.deps import get_current_active_user, get_client_ip, get_user_agent, require_beta_consent
+from app.api.deps import (
+    get_current_active_user,
+    get_client_ip,
+    get_user_agent,
+    require_ai_processing,
+    require_beta_consent,
+)
 from app.core.rate_limiter import rate_limit_beta_ai
 from app.db.session import get_db
 from app.models.user import User
@@ -27,7 +33,11 @@ router = APIRouter(tags=["AI Email Intelligence Engine"])
 @router.post(
     "/emails/{message_id}/analyze",
     response_model=EmailAnalysisResponse,
-    dependencies=[Depends(require_beta_consent), Depends(rate_limit_beta_ai)],
+    dependencies=[
+        Depends(require_beta_consent),
+        Depends(require_ai_processing),
+        Depends(rate_limit_beta_ai),
+    ],
     summary="Analyze a single email using AI Intelligence Engine"
 )
 def analyze_single_email(
@@ -50,7 +60,11 @@ def analyze_single_email(
 @router.post(
     "/emails/analyze-batch",
     response_model=BatchAnalyzeResponse,
-    dependencies=[Depends(require_beta_consent), Depends(rate_limit_beta_ai)],
+    dependencies=[
+        Depends(require_beta_consent),
+        Depends(require_ai_processing),
+        Depends(rate_limit_beta_ai),
+    ],
     summary="Analyze a batch of up to 20 emails"
 )
 def analyze_batch_emails(

@@ -13,7 +13,22 @@ class BetaConsentStatusResponse(BaseModel):
     consent_required: bool
     has_consent: bool
     accepted_at: Optional[datetime] = None
+    ai_processing_enabled: bool = False
+    ai_policy_version: str
+    ai_consent_changed_at: Optional[datetime] = None
     disclosure: Dict[str, Any]
+
+
+class AIProcessingConsentUpdate(BaseModel):
+    enabled: bool
+    policy_version: str = Field(min_length=1, max_length=50)
+
+
+class AIProcessingConsentResponse(BaseModel):
+    enabled: bool
+    action: Optional[str] = None
+    policy_version: str
+    changed_at: Optional[datetime] = None
 
 
 class BetaFeedbackRequest(BaseModel):

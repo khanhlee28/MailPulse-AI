@@ -5,6 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.models.email import EmailMessage, EmailDraft
 from app.models.connected_account import ConnectedAccount
+from app.services.beta_service import require_ai_processing_enabled
 from app.repositories.email_repository import EmailRepository
 from app.repositories.persona_repository import PersonaRepository
 from app.repositories.draft_repository import DraftRepository
@@ -57,6 +58,7 @@ class SmartReplyService:
         req: SmartReplyRequest,
         client_ip: Optional[str] = None
     ) -> SmartReplyResponse:
+        require_ai_processing_enabled(db, user_id)
         message = self._get_email_and_verify(db, message_id, user_id)
 
         # Resolve persona
@@ -105,6 +107,7 @@ class SmartReplyService:
         req: ComposeAiRequest,
         client_ip: Optional[str] = None
     ) -> SmartReplyResponse:
+        require_ai_processing_enabled(db, user_id)
         persona = None
         if req.persona_id:
             persona = self.persona_repo.get_by_id_and_user(db, req.persona_id, user_id)

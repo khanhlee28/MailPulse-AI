@@ -1,0 +1,1 @@
+import{s as t}from"./index-B6Y3VLnm.js";const n={async getDeadlines(e={}){return(await t.get("/deadlines",{params:e})).data},async updateStatus(e,a){return(await t.patch(`/deadlines/${e}/status`,{status:a})).data},async deleteDeadline(e){return(await t.delete(`/deadlines/${e}`)).data}};export{n as d};

@@ -1,0 +1,1 @@
+import{s}from"./index-B6Y3VLnm.js";const r={async getActions(t={}){return(await s.get("/actions",{params:t})).data},async updateStatus(t,a){return(await s.patch(`/actions/${t}/status`,{status:a})).data},async deleteAction(t){return(await s.delete(`/actions/${t}`)).data}};export{r as a};

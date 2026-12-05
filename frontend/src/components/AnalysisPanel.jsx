@@ -15,6 +15,8 @@ import {
 } from 'lucide-react'
 import { analysisService } from '../services/analysisService'
 import { actionService } from '../services/actionService'
+import { useAuth } from '../hooks/useAuth'
+import AIOptInModal from './AIOptInModal'
 
 export default function AnalysisPanel({
   messageId,
@@ -22,11 +24,13 @@ export default function AnalysisPanel({
   onAnalysisUpdated,
   onOpenSmartReply,
 }) {
+  const { aiProcessingEnabled } = useAuth()
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [error, setError] = useState(null)
   const [showFullDetails, setShowFullDetails] = useState(false)
   const [toastMsg, setToastMsg] = useState(null)
   const [selectedTone, setSelectedTone] = useState('formal') // 'formal', 'concise', 'exec'
+  const [optInModalOpen, setOptInModalOpen] = useState(false)
 
   const showToast = (msg) => {
     setToastMsg(msg)
@@ -34,6 +38,10 @@ export default function AnalysisPanel({
   }
 
   const handleRunAnalysis = async (force = false) => {
+    if (!aiProcessingEnabled) {
+      setOptInModalOpen(true)
+      return
+    }
     setIsAnalyzing(true)
     setError(null)
     try {
@@ -43,7 +51,13 @@ export default function AnalysisPanel({
       }
     } catch (err) {
       console.error('Analysis error:', err)
-      setError(err.response?.data?.detail || 'Không thể phân tích email.')
+      const detail = err.response?.data?.detail
+      if (err.response?.status === 403 && detail?.code === 'AI_OPT_IN_REQUIRED') {
+        setOptInModalOpen(true)
+      }
+      setError(
+        (typeof detail === 'object' ? detail.message : detail) || 'Không thể phân tích email.'
+      )
     } finally {
       setIsAnalyzing(false)
     }
@@ -64,35 +78,77 @@ export default function AnalysisPanel({
     }
   }
 
+  // AI processing is explicitly disabled (default OFF until user opts in)
+  if (!aiProcessingEnabled) {
+    return (
+      <>
+        <div className="ai-callout-panel ai-callout-panel--pending">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '12px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'flex-start', gap: '10px' }}>
+              <ShieldCheck size={17} color="var(--accent)" style={{ marginTop: 2, flexShrink: 0 }} />
+              <div>
+                <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)' }}>
+                  Phân tích AI đang TẮT (mặc định)
+                </div>
+                <div style={{ fontSize: '12px', color: 'var(--text-muted)', marginTop: 2 }}>
+                  Nội dung email này chưa được gửi sang bộ xử lý AI. Bạn vẫn có thể đọc, đồng bộ và trả lời thủ công bình thường.
+                </div>
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setOptInModalOpen(true)}
+              className="ai-callout-action-btn"
+            >
+              <Sparkles size={12} />
+              <span>Bật phân tích AI</span>
+            </button>
+          </div>
+        </div>
+        <AIOptInModal
+          isOpen={optInModalOpen}
+          onClose={() => setOptInModalOpen(false)}
+        />
+      </>
+    )
+  }
+
   // Not yet analyzed or loading state
   if (!analysis || analysis.analysis_status === 'pending' || analysis.analysis_status === 'failed') {
     return (
-      <div className="ai-callout-panel ai-callout-panel--pending">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <Sparkles size={15} color="var(--accent)" />
-            <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
-              Trợ lý AI MailPulse (Chưa phân tích)
-            </span>
+      <>
+        <div className="ai-callout-panel ai-callout-panel--pending">
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px', flexWrap: 'wrap' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Sparkles size={15} color="var(--accent)" />
+              <span style={{ fontSize: '13px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                Trợ lý AI MailPulse (Chưa phân tích)
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => handleRunAnalysis(true)}
+              disabled={isAnalyzing}
+              className="ai-callout-action-btn"
+            >
+              <RotateCw size={12} style={{ animation: isAnalyzing ? 'spin 1s linear infinite' : 'none' }} />
+              <span>{isAnalyzing ? 'Đang phân tích...' : 'Phân tích ngay'}</span>
+            </button>
           </div>
 
-          <button
-            type="button"
-            onClick={() => handleRunAnalysis(true)}
-            disabled={isAnalyzing}
-            className="ai-callout-action-btn"
-          >
-            <RotateCw size={12} style={{ animation: isAnalyzing ? 'spin 1s linear infinite' : 'none' }} />
-            <span>{isAnalyzing ? 'Đang phân tích...' : 'Phân tích ngay'}</span>
-          </button>
+          {error && (
+            <div style={{ fontSize: '11.5px', color: 'var(--danger-text)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+              <AlertCircle size={12} /> {error}
+            </div>
+          )}
         </div>
-
-        {error && (
-          <div style={{ fontSize: '11.5px', color: 'var(--danger-text)', marginTop: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-            <AlertCircle size={12} /> {error}
-          </div>
-        )}
-      </div>
+        <AIOptInModal
+          isOpen={optInModalOpen}
+          onClose={() => setOptInModalOpen(false)}
+        />
+      </>
     )
   }
 

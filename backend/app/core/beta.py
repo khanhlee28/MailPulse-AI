@@ -4,6 +4,7 @@ from app.core.config import settings
 
 
 BETA_POLICY_VERSION = "beta-v1.0"
+AI_POLICY_VERSION = "v1.0"
 BETA_ACCESS_DENIED = "Tài khoản chưa được cấp quyền tham gia Private Beta"
 
 
@@ -32,6 +33,8 @@ def consent_disclosure() -> dict:
         "human_in_the_loop": "AI suggestions are drafts only. The tester reviews and confirms any email send.",
         "ai_provider": provider,
         "ai_endpoint": settings.OLLAMA_BASE_URL if provider == "ollama" else None,
+        "ai_policy_version": AI_POLICY_VERSION,
+        "ai_requires_opt_in": True,
         "subprocessors": [
             item.strip()
             for item in settings.BETA_SUBPROCESSORS.split(",")
@@ -41,4 +44,10 @@ def consent_disclosure() -> dict:
         "database_provider": settings.BETA_DATABASE_PROVIDER or "Configured by deployment",
         "database_region": settings.BETA_DATABASE_REGION or "Configured by deployment",
         "retention_days": settings.BETA_RETENTION_DAYS,
+        "automatic_retention_enforced": False,
+        "retention_statement": (
+            "There is no automatic retention job. Users can delete their data from account settings; "
+            "the beta operator must perform any end-of-pilot cleanup."
+        ),
+        "support_contact": "Private Beta feedback form in Connected Accounts settings",
     }

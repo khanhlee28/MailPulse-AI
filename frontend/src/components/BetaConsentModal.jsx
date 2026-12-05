@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { AlertCircle, CheckCircle, X } from 'lucide-react'
 import { betaService } from '../services/betaService'
 
@@ -125,6 +126,17 @@ export default function BetaConsentModal({ disclosure, policyVersion, onClose, o
             Dữ liệu được lưu tối đa {disclosure.retention_days} ngày sau khi kết thúc đợt beta.
             Bạn có thể yêu cầu xóa ngay bằng nút xóa dữ liệu Private Beta trong Cài đặt tài khoản.
           </p>
+          <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 8 }}>
+            <strong>Lưu ý về AI:</strong> Đồng ý kết nối Gmail chỉ phục vụ đồng bộ, đọc và gửi thư thủ công; xử lý AI mặc định TẮT và chỉ bật khi bạn Opt-in riêng.
+          </p>
+          <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, fontSize: 12.5, marginTop: 8 }}>
+            <Link to="/privacy" target="_blank" rel="noreferrer">Quyền riêng tư</Link>
+            <Link to="/terms" target="_blank" rel="noreferrer">Điều khoản</Link>
+            <Link to="/ai-policy" target="_blank" rel="noreferrer">Chính sách AI</Link>
+            <Link to="/subprocessors" target="_blank" rel="noreferrer">Bên xử lý</Link>
+            <Link to="/data-retention" target="_blank" rel="noreferrer">Lưu trữ &amp; Xóa</Link>
+            <Link to="/security-incident" target="_blank" rel="noreferrer">Xử lý sự cố</Link>
+          </div>
         </div>
 
         <label

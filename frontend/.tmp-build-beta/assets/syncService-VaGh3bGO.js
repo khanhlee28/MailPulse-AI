@@ -1,0 +1,1 @@
+import{s}from"./index-B6Y3VLnm.js";const e={async initialSync(n){return(await s.post(`/connected-accounts/${n}/sync/initial`)).data},async incrementalSync(n){return(await s.post(`/connected-accounts/${n}/sync`)).data},async getSyncStatus(n){return(await s.get(`/connected-accounts/${n}/sync/status`)).data}};export{e as s};

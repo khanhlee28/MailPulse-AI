@@ -21,6 +21,11 @@ const Personas = lazy(() => import('./pages/Personas'))
 const Landing = lazy(() => import('./pages/Landing'))
 const Dashboard = lazy(() => import('./pages/Dashboard'))
 const PrivacyPolicy = lazy(() => import('./pages/PrivacyPolicy'))
+const TermsOfService = lazy(() => import('./pages/TermsOfService'))
+const AiPolicy = lazy(() => import('./pages/AiPolicy'))
+const Subprocessors = lazy(() => import('./pages/Subprocessors'))
+const DataRetention = lazy(() => import('./pages/DataRetention'))
+const SecurityIncident = lazy(() => import('./pages/SecurityIncident'))
 
 function PageLoading() {
   return (
@@ -47,6 +52,11 @@ export default function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/security" element={<PrivacyPolicy />} />
+            <Route path="/terms" element={<TermsOfService />} />
+            <Route path="/ai-policy" element={<AiPolicy />} />
+            <Route path="/subprocessors" element={<Subprocessors />} />
+            <Route path="/data-retention" element={<DataRetention />} />
+            <Route path="/security-incident" element={<SecurityIncident />} />
 
             {/* Protected SaaS Workspace Routes wrapped in unified AppShell */}
             <Route

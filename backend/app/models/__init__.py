@@ -19,7 +19,7 @@ from app.models.security import (
 )
 from app.models.analysis import EmailAnalysis, ExtractedAction, Deadline
 from app.models.persona import Persona
-from app.models.beta import BetaConsent, BetaFeedback
+from app.models.beta import AIProcessingConsentEvent, BetaConsent, BetaFeedback
 
 __all__ = [
     "Base",
@@ -43,4 +43,5 @@ __all__ = [
     "Persona",
     "BetaConsent",
     "BetaFeedback",
+    "AIProcessingConsentEvent",
 ]

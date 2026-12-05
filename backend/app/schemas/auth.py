@@ -21,6 +21,7 @@ class UserProfileResponse(BaseModel):
     avatar_url: Optional[str] = None
     is_active: bool = True
     is_verified: bool = True
+    ai_processing_enabled: bool = False
     created_at: Optional[datetime] = None
     updated_at: Optional[datetime] = None
 

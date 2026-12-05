@@ -54,6 +54,14 @@ _EMAIL_DRAFTS_NEW_COLS: Sequence[tuple[str, str, str]] = [
     ("sent_at",         "TIMESTAMPTZ",                   "DATETIME2 NULL"),
 ]
 
+_USERS_NEW_COLS: Sequence[tuple[str, str, str]] = [
+    ("ai_processing_enabled", "BOOLEAN DEFAULT FALSE NOT NULL", "BIT DEFAULT 0 NOT NULL"),
+]
+
+_AI_CONSENT_EVENT_NEW_COLS: Sequence[tuple[str, str, str]] = [
+    ("action", "VARCHAR(20) DEFAULT 'OPT_IN' NOT NULL", "VARCHAR(20) DEFAULT 'OPT_IN' NOT NULL"),
+]
+
 
 def _ensure_columns(table: str, new_cols: Sequence[tuple[str, str, str]]) -> None:
     """Add any missing columns to *table*.  Idempotent – safe to run every boot."""
@@ -169,6 +177,7 @@ EXPECTED_TABLES = frozenset({
     "personas",
     "beta_consents",
     "beta_feedback",
+    "ai_processing_consent_events",
 })
 
 
@@ -185,7 +194,9 @@ def init_database() -> None:
     log.info("create_all complete.")
 
     # 2. Add any new columns to existing tables
+    _ensure_columns("users", _USERS_NEW_COLS)
     _ensure_columns("email_drafts", _EMAIL_DRAFTS_NEW_COLS)
+    _ensure_columns("ai_processing_consent_events", _AI_CONSENT_EVENT_NEW_COLS)
 
     # 3. SQL Server: ensure FK + indexes on pre-existing tables
     _ensure_mssql_fk_and_indexes()

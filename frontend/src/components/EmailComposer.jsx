@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import draftService from '../services/draftService';
 import personaService from '../services/personaService';
 import SendConfirmModal from './SendConfirmModal';
+import AIOptInModal from './AIOptInModal';
+import { useAuth } from '../hooks/useAuth';
 
 const EmailComposer = ({
   initialDraft = null,
@@ -12,6 +14,8 @@ const EmailComposer = ({
   onDiscard = null,
   isInline = false
 }) => {
+  const { aiProcessingEnabled } = useAuth();
+  const [optInModalOpen, setOptInModalOpen] = useState(false);
   const [formData, setFormData] = useState({
     id: initialDraft?.id || null,
     connected_account_id: initialDraft?.connected_account_id || (accounts[0]?.id || ''),
@@ -87,6 +91,10 @@ const EmailComposer = ({
   };
 
   const handleGenerateAiReply = async () => {
+    if (!aiProcessingEnabled) {
+      setOptInModalOpen(true);
+      return;
+    }
     setIsAiLoading(true);
     setStatusMessage({ type: '', text: '' });
     try {
@@ -120,7 +128,14 @@ const EmailComposer = ({
         text: messageId ? 'AI đã tạo nội dung phản hồi thành công!' : 'AI đã hoàn thiện bản nháp thư mới theo yêu cầu!' 
       });
     } catch (err) {
-      setStatusMessage({ type: 'error', text: err.response?.data?.detail || 'Không thể tạo gợi ý từ AI.' });
+      const detail = err.response?.data?.detail;
+      if (err.response?.status === 403 && detail?.code === 'AI_OPT_IN_REQUIRED') {
+        setOptInModalOpen(true);
+      }
+      setStatusMessage({
+        type: 'error',
+        text: (typeof detail === 'object' ? detail.message : detail) || 'Không thể tạo gợi ý từ AI.'
+      });
     } finally {
       setIsAiLoading(false);
     }
@@ -633,7 +648,13 @@ const EmailComposer = ({
                   transition: 'all var(--transition-fast)',
                 }}
               >
-                {isAiLoading ? 'Đang viết...' : messageId ? '✨ Viết AI Reply' : '✨ Viết AI Draft'}
+                {!aiProcessingEnabled
+                  ? '🔒 Bật AI để gợi ý thư'
+                  : isAiLoading
+                  ? 'Đang viết...'
+                  : messageId
+                  ? '✨ Viết AI Reply'
+                  : '✨ Viết AI Draft'}
               </button>
             </div>
           </div>
@@ -808,6 +829,10 @@ const EmailComposer = ({
         toEmail={formData.to_recipients}
         subject={formData.subject}
         isSending={isSending}
+      />
+      <AIOptInModal
+        isOpen={optInModalOpen}
+        onClose={() => setOptInModalOpen(false)}
       />
     </div>
   );

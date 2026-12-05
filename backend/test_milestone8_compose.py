@@ -31,11 +31,15 @@ class TestMilestone8Compose(unittest.TestCase):
                 hashed_password=hash_password("Secret123!"),
                 full_name="User A Milestone 8",
                 is_active=True,
-                is_verified=True
+                is_verified=True,
+                ai_processing_enabled=True,
             )
             cls.db.add(cls.user_a)
             cls.db.commit()
             cls.db.refresh(cls.user_a)
+        else:
+            cls.user_a.ai_processing_enabled = True
+            cls.db.commit()
 
         cls.user_b = cls.db.query(User).filter(User.email == "user_b_m8@mailpulse.vn").first()
         if not cls.user_b:
@@ -44,11 +48,15 @@ class TestMilestone8Compose(unittest.TestCase):
                 hashed_password=hash_password("Secret123!"),
                 full_name="User B Milestone 8",
                 is_active=True,
-                is_verified=True
+                is_verified=True,
+                ai_processing_enabled=True,
             )
             cls.db.add(cls.user_b)
             cls.db.commit()
             cls.db.refresh(cls.user_b)
+        else:
+            cls.user_b.ai_processing_enabled = True
+            cls.db.commit()
 
         # 2. Setup Connected Accounts
         cls.account_a = cls.db.query(ConnectedAccount).filter(

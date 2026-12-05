@@ -9,6 +9,7 @@ from app.core.config import settings
 from app.core.beta import BETA_POLICY_VERSION, ensure_beta_email_allowed
 from app.db.session import get_db
 from app.models.beta import BetaConsent
+from app.services.beta_service import require_ai_processing_enabled
 from app.models.user import User
 from app.repositories.user_repository import UserRepository
 
@@ -145,4 +146,12 @@ def require_beta_consent(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Private Beta consent is required before Gmail sync or AI features.",
         )
+    return current_user
+
+
+def require_ai_processing(
+    current_user: User = Depends(get_current_active_user),
+    db: Session = Depends(get_db),
+) -> User:
+    require_ai_processing_enabled(db, current_user.id)
     return current_user

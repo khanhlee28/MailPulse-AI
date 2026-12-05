@@ -60,6 +60,21 @@ def test_milestone7_ai_suite():
     user_a = db.query(User).filter(User.email == email_a).first()
     user_b = db.query(User).filter(User.email == email_b).first()
 
+    # Opt in User A & B to AI processing for milestone 7 AI intelligence checks
+    assert user_a.ai_processing_enabled is False
+    opt_a = client.put(
+        "/api/beta/ai-processing-consent",
+        headers=headers_a,
+        json={"enabled": True, "policy_version": "v1.0"},
+    )
+    assert opt_a.status_code == 200
+    opt_b = client.put(
+        "/api/beta/ai-processing-consent",
+        headers=headers_b,
+        json={"enabled": True, "policy_version": "v1.0"},
+    )
+    assert opt_b.status_code == 200
+
     # Create connected account for User A and User B
     acc_a = ConnectedAccount(
         user_id=user_a.id,

@@ -248,6 +248,14 @@ export default function Register() {
             Đăng nhập
           </Link>
         </div>
+        <div className="auth-policy-links">
+          <Link to="/privacy">Quyền riêng tư</Link>
+          <Link to="/terms">Điều khoản</Link>
+          <Link to="/ai-policy">Chính sách AI</Link>
+          <Link to="/subprocessors">Bên xử lý</Link>
+          <Link to="/data-retention">Lưu trữ &amp; Xóa</Link>
+          <Link to="/security-incident">Sự cố</Link>
+        </div>
       </div>
     </div>
   )

@@ -1,0 +1,1 @@
+import{q as t,a as s,r}from"./index-B6Y3VLnm.js";function l(){const{messageId:e}=t(),a=s();return r.useEffect(()=>{e?a(`/inbox?selected=${e}`,{replace:!0}):a("/inbox",{replace:!0})},[e,a]),null}export{l as default};

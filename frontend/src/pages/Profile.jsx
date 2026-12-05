@@ -14,6 +14,7 @@ import {
   Check,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import AIProcessingToggleCard from '../components/AIProcessingToggleCard'
 
 export default function Profile() {
   const { user, updateProfile, changePassword, logout } = useAuth()
@@ -163,6 +164,11 @@ export default function Profile() {
             )}
           </button>
         </div>
+      </div>
+
+      {/* Prominent, standalone AI Opt-in control card */}
+      <div style={{ marginBottom: '24px' }}>
+        <AIProcessingToggleCard />
       </div>
 
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '24px' }}>

@@ -8,6 +8,7 @@ from sqlalchemy.orm import Session
 
 from app.models.connected_account import ConnectedAccount
 from app.models.email import EmailMessage
+from app.models.user import User
 from app.models.analysis import EmailAnalysis
 from app.repositories.connected_account_repository import ConnectedAccountRepository
 from app.repositories.sync_state_repository import SyncStateRepository
@@ -131,6 +132,8 @@ class GmailSyncService:
     def _auto_analyze_recent_messages(self, account: ConnectedAccount, user_id: int, limit: int = 15) -> None:
         """Automatically run AI intelligence on latest unanalyzed emails for this account."""
         try:
+            if not self.db.query(User.ai_processing_enabled).filter(User.id == user_id).scalar():
+                return
             from app.services.email_analysis_service import EmailAnalysisService
             ai_service = EmailAnalysisService(self.db)
             unanalyzed_msgs = (
