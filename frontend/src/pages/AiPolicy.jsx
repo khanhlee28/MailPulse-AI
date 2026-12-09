@@ -24,6 +24,7 @@ export default function AiPolicy() {
         'Tóm tắt và phân loại email: tóm tắt ngắn nội dung, phân loại nhóm ưu tiên (DEADLINE, TASK, MEETING, APPROVAL, NEED_REPLY, NOTIFICATION...).',
         'Trích xuất công việc & hạn chót: nhận diện action items và cụm thời gian deadline để đưa vào danh sách theo dõi.',
         'Gợi ý phản hồi & soạn thư (Smart Reply / AI Compose): tạo bản nháp dựa trên nội dung thư, ngữ cảnh luồng thư ngắn và Persona bạn chọn.',
+        'Trau chuốt bản nháp từ giọng nói (Voice-to-Mail): chuyển lời nói thành văn bản chạy trên trình duyệt để điền bản nháp; tùy chọn dùng AI trau chuốt câu chữ chỉ kích hoạt khi bạn đã bật AI Opt-in và bạn luôn tự duyệt trước khi gửi.',
       ],
     },
     {

@@ -254,6 +254,7 @@ export default function Register() {
           <Link to="/ai-policy">Chính sách AI</Link>
           <Link to="/subprocessors">Bên xử lý</Link>
           <Link to="/data-retention">Lưu trữ &amp; Xóa</Link>
+          <Link to="/cookie-policy">Cookie &amp; Lưu trữ</Link>
           <Link to="/security-incident">Sự cố</Link>
         </div>
       </div>

@@ -12,12 +12,14 @@ import {
   Image,
   Clock,
   Check,
+  Trash2,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import AIProcessingToggleCard from '../components/AIProcessingToggleCard'
+import { betaService } from '../services/betaService'
 
 export default function Profile() {
-  const { user, updateProfile, changePassword, logout } = useAuth()
+  const { user, updateProfile, changePassword, logout, clearLocalSession } = useAuth()
   const navigate = useNavigate()
 
   // Profile edit form state
@@ -41,6 +43,8 @@ export default function Profile() {
 
   // Logout state
   const [isLoggingOut, setIsLoggingOut] = useState(false)
+  const [isDeletingData, setIsDeletingData] = useState(false)
+  const [deleteError, setDeleteError] = useState('')
 
   const handleProfileSubmit = async (e) => {
     e.preventDefault()
@@ -109,6 +113,29 @@ export default function Profile() {
       navigate('/login')
     } finally {
       setIsLoggingOut(false)
+    }
+  }
+
+  const handleDeleteAccountAndData = async () => {
+    const confirmed = window.confirm(
+      'Thao tác này sẽ thu hồi quyền Google OAuth và xóa vĩnh viễn tài khoản cùng toàn bộ email đã đồng bộ, bản nháp, kết quả AI, consent và nhật ký của bạn. Không thể hoàn tác. Tiếp tục?'
+    )
+    if (!confirmed) return
+
+    setIsDeletingData(true)
+    setDeleteError('')
+    try {
+      await betaService.deleteMyData()
+      clearLocalSession()
+      navigate('/login', { replace: true })
+    } catch (err) {
+      const detail = err.response?.data?.detail
+      setDeleteError(
+        (typeof detail === 'object' ? detail.message : detail) ||
+          'Không thể xóa tài khoản và dữ liệu. Vui lòng thử lại hoặc vào Cài đặt tài khoản.'
+      )
+    } finally {
+      setIsDeletingData(false)
     }
   }
 
@@ -424,6 +451,33 @@ export default function Profile() {
                 )}
               </button>
             </form>
+          </div>
+
+          <div className="glass-panel" style={{ padding: '24px', marginTop: '24px' }}>
+            <h2 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--danger-text)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>
+              <Trash2 size={18} /> Xóa tài khoản &amp; Dữ liệu cá nhân
+            </h2>
+            <p style={{ color: 'var(--text-muted)', fontSize: '13px', lineHeight: 1.55, marginBottom: '12px' }}>
+              Thu hồi toàn bộ quyền truy cập Google OAuth đã liên kết và xóa khỏi cơ sở dữ liệu: tài khoản, hộp thư kết nối, email đã đồng bộ, bản nháp, kết quả phân tích AI, persona, consent và audit log (bảng lịch sử AI Opt-in được ẩn danh hóa). Xem chi tiết tại{' '}
+              <Link to="/data-retention" style={{ color: 'var(--accent-primary)' }}>
+                Lưu trữ &amp; Xóa dữ liệu
+              </Link>.
+            </p>
+            {deleteError && (
+              <div className="alert alert-error" style={{ marginBottom: '12px' }}>
+                <AlertCircle size={16} /> <span>{deleteError}</span>
+              </div>
+            )}
+            <button
+              type="button"
+              className="btn btn-danger"
+              disabled={isDeletingData}
+              onClick={handleDeleteAccountAndData}
+              style={{ width: '100%', height: '40px' }}
+            >
+              <Trash2 size={16} />
+              {isDeletingData ? 'Đang thu hồi và xóa dữ liệu…' : 'Ngắt kết nối Gmail & Xóa toàn bộ dữ liệu'}
+            </button>
           </div>
         </div>
       </div>

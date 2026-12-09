@@ -23,6 +23,8 @@ export default function PrivacyPolicy() {
         'Thông tin tài khoản: địa chỉ email đăng ký, họ tên hiển thị, mật khẩu băm một chiều bằng bcrypt.',
         'Thông tin liên kết Gmail: Google subject ID, địa chỉ Gmail, phạm vi quyền (scopes) và OAuth access/refresh token được mã hóa đối xứng bằng Fernet trước khi lưu trữ.',
         'Dữ liệu email phục vụ hộp thư hợp nhất: tiêu đề, người gửi/người nhận, snippet, nội dung thuần/HTML, nhãn thư và metadata tệp đính kèm (tên file, loại MIME, dung lượng).',
+        'Ranh giới dữ liệu bên thứ ba trong email: người gửi, người nhận (To/Cc/Bcc) và cá nhân được nhắc tên trong nội dung thư chỉ được lưu/hiển thị để phục vụ chính hộp thư của bạn; hệ thống không lập hồ sơ riêng cho bên thứ ba đó, không bán hay chia sẻ dữ liệu ngoài danh sách Subprocessors.',
+        'Dữ liệu giọng nói (Voice-to-Mail): khi bạn chủ động bấm nút micro để đọc nội dung thư, âm thanh được nhận diện qua Web Speech API của trình duyệt thành văn bản bản nháp để bạn tự kiểm tra; backend không lưu trữ file âm thanh ghi âm.',
         'Dữ liệu phân tích AI & nháp thư (chỉ sinh dữ liệu AI khi bạn bật Opt-in): tóm tắt, mức độ ưu tiên, action items, deadlines, persona và bản nháp email.',
         'Nhật ký bảo mật & đồng ý: audit_logs (IP đã lọc qua TRUSTED_PROXY_IPS, User-Agent, hành động) và ai_processing_consent_events (OPT_IN / OPT_OUT, policy_version, timestamp).',
       ],
@@ -96,7 +98,8 @@ export default function PrivacyPolicy() {
         <strong>Liên kết nhanh:</strong>{' '}
         <Link to="/ai-policy">Chính sách xử lý AI</Link> ·{' '}
         <Link to="/subprocessors">Danh sách bên xử lý dữ liệu</Link> ·{' '}
-        <Link to="/data-retention">Lưu trữ &amp; Xóa dữ liệu</Link>
+        <Link to="/data-retention">Lưu trữ &amp; Xóa dữ liệu</Link> ·{' '}
+        <Link to="/cookie-policy">Cookie &amp; Lưu trữ cục bộ</Link>
       </div>
     </LegalLayout>
   )

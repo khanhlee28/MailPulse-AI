@@ -32,6 +32,7 @@ def consent_disclosure() -> dict:
         ],
         "human_in_the_loop": "AI suggestions are drafts only. The tester reviews and confirms any email send.",
         "ai_provider": provider,
+        "ai_model": settings.OLLAMA_MODEL if provider == "ollama" else None,
         "ai_endpoint": settings.OLLAMA_BASE_URL if provider == "ollama" else None,
         "ai_policy_version": AI_POLICY_VERSION,
         "ai_requires_opt_in": True,

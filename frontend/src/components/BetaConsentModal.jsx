@@ -135,6 +135,7 @@ export default function BetaConsentModal({ disclosure, policyVersion, onClose, o
             <Link to="/ai-policy" target="_blank" rel="noreferrer">Chính sách AI</Link>
             <Link to="/subprocessors" target="_blank" rel="noreferrer">Bên xử lý</Link>
             <Link to="/data-retention" target="_blank" rel="noreferrer">Lưu trữ &amp; Xóa</Link>
+            <Link to="/cookie-policy" target="_blank" rel="noreferrer">Cookie &amp; Lưu trữ</Link>
             <Link to="/security-incident" target="_blank" rel="noreferrer">Xử lý sự cố</Link>
           </div>
         </div>

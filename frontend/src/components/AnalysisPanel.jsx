@@ -1,4 +1,5 @@
 import React, { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   Sparkles,
   CheckSquare,
@@ -24,6 +25,7 @@ export default function AnalysisPanel({
   onAnalysisUpdated,
   onOpenSmartReply,
 }) {
+  const navigate = useNavigate()
   const { aiProcessingEnabled } = useAuth()
   const [isAnalyzing, setIsAnalyzing] = useState(false)
   const [error, setError] = useState(null)
@@ -176,20 +178,22 @@ export default function AnalysisPanel({
         <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
           <button
             type="button"
-            onClick={() => showToast('Đã lưu vào danh sách Việc cần làm')}
+            onClick={() => navigate('/actions')}
             className="ai-callout-btn"
+            title="Mở danh sách việc cần làm đã trích xuất"
           >
-            <Plus size={12} />
-            <span>+ Lưu việc cần làm</span>
+            <CheckSquare size={12} />
+            <span>Việc cần làm ({actionsList.length})</span>
           </button>
 
           <button
             type="button"
-            onClick={() => showToast('Đã đồng bộ hạn chót vào lịch làm việc')}
+            onClick={() => navigate('/deadlines')}
             className="ai-callout-btn"
+            title="Mở danh sách hạn chót đã trích xuất"
           >
             <Clock size={12} />
-            <span>Đặt Deadline</span>
+            <span>Deadline ({deadlinesList.length})</span>
           </button>
 
           {/* Re-run button */}
@@ -255,7 +259,7 @@ export default function AnalysisPanel({
                 type="button"
                 onClick={() => {
                   setSelectedTone('formal')
-                  onOpenSmartReply('formal')
+                  onOpenSmartReply('', 'formal')
                 }}
                 className={`persona-tone-chip ${selectedTone === 'formal' ? 'persona-tone-chip--active' : ''}`}
               >
@@ -265,7 +269,7 @@ export default function AnalysisPanel({
                 type="button"
                 onClick={() => {
                   setSelectedTone('concise')
-                  onOpenSmartReply('concise')
+                  onOpenSmartReply('', 'concise')
                 }}
                 className={`persona-tone-chip ${selectedTone === 'concise' ? 'persona-tone-chip--active' : ''}`}
               >
@@ -275,7 +279,7 @@ export default function AnalysisPanel({
                 type="button"
                 onClick={() => {
                   setSelectedTone('exec')
-                  onOpenSmartReply('exec')
+                  onOpenSmartReply('', 'exec')
                 }}
                 className={`persona-tone-chip ${selectedTone === 'exec' ? 'persona-tone-chip--active' : ''}`}
               >
@@ -285,7 +289,7 @@ export default function AnalysisPanel({
 
             <button
               type="button"
-              onClick={() => onOpenSmartReply(selectedTone)}
+              onClick={() => onOpenSmartReply('', selectedTone)}
               className="ai-callout-action-btn"
             >
               <Sparkles size={12} />

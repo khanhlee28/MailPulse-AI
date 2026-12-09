@@ -33,14 +33,15 @@ import { betaService } from '../services/betaService'
 export default function AppShell({ children }) {
   const navigate = useNavigate()
   const location = useLocation()
-  const { user, logout } = useAuth()
+  const { user, logout, betaStatus: authBetaStatus, aiProcessingEnabled } = useAuth()
 
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
   const [searchQuery, setSearchQuery] = useState('')
   const [userDropdownOpen, setUserDropdownOpen] = useState(false)
   const [aiCategoriesOpen, setAiCategoriesOpen] = useState(true)
   const [summary, setSummary] = useState(null)
-  const [betaStatus, setBetaStatus] = useState(null)
+  const [fetchedBetaStatus, setFetchedBetaStatus] = useState(null)
+  const betaStatus = authBetaStatus || fetchedBetaStatus
 
   // Close menus on route change
   useEffect(() => {
@@ -56,10 +57,11 @@ export default function AppShell({ children }) {
   }, [location.pathname])
 
   useEffect(() => {
+    if (authBetaStatus) return
     betaService.getConsentStatus()
-      .then(setBetaStatus)
+      .then(setFetchedBetaStatus)
       .catch((error) => console.error('Failed to load Private Beta status:', error))
-  }, [])
+  }, [authBetaStatus])
 
   const handleSearchSubmit = (e) => {
     e.preventDefault()
@@ -269,24 +271,48 @@ export default function AppShell({ children }) {
 
           <div style={{ height: '1px', backgroundColor: 'var(--border-subtle)', margin: '4px 0 8px' }} />
 
-          {/* Local AI Engine Status pill */}
-          <div className="sidebar-ollama-pill" title="Mô hình AI cục bộ bảo mật on-premise">
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
-              <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
-                <span className="sidebar-status-dot" />
-                <span style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
-                  Ollama Local AI
-                </span>
+          {/* Runtime AI Engine Status pill */}
+          {(() => {
+            const aiProvider = betaStatus?.disclosure?.ai_provider || 'mock'
+            const aiModel = betaStatus?.disclosure?.ai_model
+            const aiEndpoint = betaStatus?.disclosure?.ai_endpoint
+            const isOllama = aiProvider === 'ollama'
+            const isLocalOllama = isOllama && (!aiEndpoint || /localhost|127\.0\.0\.1/i.test(aiEndpoint))
+            const engineLabel = isOllama ? (isLocalOllama ? 'Ollama Local AI' : 'Ollama Server AI') : 'Mock Heuristic'
+            const engineBadge = isOllama ? (aiModel || 'ollama') : 'offline'
+            return (
+              <div
+                className="sidebar-ollama-pill"
+                title={aiEndpoint ? `AI Endpoint: ${aiEndpoint}` : 'Chạy heuristic nội bộ trên backend'}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
+                    <span
+                      className="sidebar-status-dot"
+                      style={{
+                        backgroundColor: aiProcessingEnabled ? '#10b981' : '#f59e0b',
+                        boxShadow: aiProcessingEnabled ? '0 0 6px #10b981' : '0 0 6px #f59e0b',
+                      }}
+                    />
+                    <span style={{ fontSize: '11.5px', fontWeight: 600, color: 'var(--text-primary)' }}>
+                      {engineLabel}
+                    </span>
+                  </div>
+                  <span className="sidebar-model-badge">
+                    {engineBadge}
+                  </span>
+                </div>
+                <div style={{ fontSize: '10px', color: 'var(--text-dim)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
+                  <ShieldCheck size={11} color={aiProcessingEnabled ? 'var(--success)' : 'var(--warning)'} />
+                  <span>
+                    {aiProcessingEnabled
+                      ? (isOllama ? (isLocalOllama ? 'AI BẬT • Local' : 'AI BẬT • Remote HTTPS') : 'AI BẬT • Mock')
+                      : 'AI đang TẮT (Opt-in)'}
+                  </span>
+                </div>
               </div>
-              <span className="sidebar-model-badge">
-                qwen2.5:3b
-              </span>
-            </div>
-            <div style={{ fontSize: '10px', color: 'var(--text-dim)', marginTop: '2px', display: 'flex', alignItems: 'center', gap: '4px' }}>
-              <ShieldCheck size={11} color="var(--success)" />
-              <span>Bảo mật On-premise • Local</span>
-            </div>
-          </div>
+            )
+          })()}
         </div>
       </aside>
 

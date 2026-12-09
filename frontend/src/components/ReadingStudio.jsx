@@ -213,7 +213,7 @@ export default function ReadingStudio({
     if (!email) return
     const subj = email.subject?.startsWith('Re:') ? email.subject : `Re: ${email.subject || ''}`
     setComposerDraft({
-      connected_account_id: email.account_id,
+      connected_account_id: email.connected_account_id ?? email.account_id,
       to_recipients: email.sender_email,
       cc_recipients: '',
       bcc_recipients: '',
@@ -229,9 +229,9 @@ export default function ReadingStudio({
   const handleOpenReplyAll = () => {
     if (!email) return
     const subj = email.subject?.startsWith('Re:') ? email.subject : `Re: ${email.subject || ''}`
-    const otherRecipients = [email.to_addresses, email.cc_addresses].filter(Boolean).join(', ')
+    const otherRecipients = [email.recipient ?? email.to_addresses, email.cc ?? email.cc_addresses].filter(Boolean).join(', ')
     setComposerDraft({
-      connected_account_id: email.account_id,
+      connected_account_id: email.connected_account_id ?? email.account_id,
       to_recipients: email.sender_email,
       cc_recipients: otherRecipients,
       bcc_recipients: '',
@@ -247,9 +247,12 @@ export default function ReadingStudio({
   const handleOpenForward = () => {
     if (!email) return
     const subj = email.subject?.startsWith('Fwd:') ? email.subject : `Fwd: ${email.subject || ''}`
-    const fwdHeader = `\n\n---------- Thư chuyển tiếp ---------\nTừ: ${email.sender_name || email.sender_email}\nNgày: ${formatDate(email.received_at)}\nTiêu đề: ${email.subject}\nĐến: ${email.to_addresses || ''}\n\n${email.body_text || email.snippet || ''}`
+    const sentAtText = formatDate(email.internal_date || email.received_at)
+    const recipientsText = email.recipient ?? email.to_addresses ?? ''
+    const bodyContent = email.body_plain || email.body_text || email.snippet || ''
+    const fwdHeader = `\n\n---------- Thư chuyển tiếp ---------\nTừ: ${email.sender_name || email.sender_email}\nNgày: ${sentAtText}\nTiêu đề: ${email.subject}\nĐến: ${recipientsText}\n\n${bodyContent}`
     setComposerDraft({
-      connected_account_id: email.account_id,
+      connected_account_id: email.connected_account_id ?? email.account_id,
       to_recipients: '',
       cc_recipients: '',
       bcc_recipients: '',
@@ -262,11 +265,11 @@ export default function ReadingStudio({
     setComposerOpen(true)
   }
 
-  const handleOpenAiReply = (suggestedIntent = '') => {
+  const handleOpenAiReply = (suggestedIntent = '', preferredTone = '') => {
     if (!email) return
     const subj = email.subject?.startsWith('Re:') ? email.subject : `Re: ${email.subject || ''}`
     setComposerDraft({
-      connected_account_id: email.account_id,
+      connected_account_id: email.connected_account_id ?? email.account_id,
       to_recipients: email.sender_email,
       cc_recipients: '',
       bcc_recipients: '',
@@ -276,6 +279,7 @@ export default function ReadingStudio({
       thread_id: email.thread_id,
       source: 'reply',
       user_intent: suggestedIntent || '',
+      preferred_tone: preferredTone || '',
     })
     setComposerOpen(true)
   }
@@ -805,21 +809,21 @@ export default function ReadingStudio({
                 </span>
               </div>
               <span style={{ fontSize: '11.5px', color: 'var(--text-dim)', flexShrink: 0 }}>
-                {formatDate(email.received_at)}
+                {formatDate(email.internal_date || email.received_at)}
               </span>
             </div>
 
-            {email.to_addresses && (
+            {(email.recipient || email.to_addresses) && (
               <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                 <span style={{ color: 'var(--text-dim)' }}>Đến: </span>
-                <span>{email.to_addresses}</span>
+                <span>{email.recipient || email.to_addresses}</span>
               </div>
             )}
 
-            {email.cc_addresses && (
+            {(email.cc || email.cc_addresses) && (
               <div style={{ fontSize: '12px', color: 'var(--text-muted)' }}>
                 <span style={{ color: 'var(--text-dim)' }}>Cc: </span>
-                <span>{email.cc_addresses}</span>
+                <span>{email.cc || email.cc_addresses}</span>
               </div>
             )}
 
@@ -911,7 +915,7 @@ export default function ReadingStudio({
                       {att.filename}
                     </span>
                     <span style={{ color: 'var(--text-dim)', fontSize: '11px' }}>
-                      ({formatFileSize(att.file_size)})
+                      ({formatFileSize(att.size_bytes ?? att.file_size)})
                     </span>
                     <button
                       type="button"
@@ -953,7 +957,7 @@ export default function ReadingStudio({
             messageId={messageId}
             analysis={analysis}
             onAnalysisUpdated={(data) => setAnalysis(data)}
-            onOpenSmartReply={(intent) => handleOpenAiReply(intent)}
+            onOpenSmartReply={(intent, tone) => handleOpenAiReply(intent, tone)}
           />
         </div>
 
@@ -1020,7 +1024,7 @@ export default function ReadingStudio({
                 padding: '20px 24px',
               }}
             >
-              {email.body_text || email.snippet || '(Không có nội dung văn bản)'}
+              {email.body_plain || email.body_text || email.snippet || '(Không có nội dung văn bản)'}
             </pre>
           )}
         </div>
@@ -1189,7 +1193,7 @@ export default function ReadingStudio({
                       </span>
                     ) : (
                       <span style={{ fontSize: '11px', color: 'var(--text-dim)' }}>
-                        {formatDate(m.received_at)}
+                        {formatDate(m.internal_date || m.received_at)}
                       </span>
                     )}
                   </div>

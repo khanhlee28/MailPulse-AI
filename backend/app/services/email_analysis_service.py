@@ -287,6 +287,8 @@ class EmailAnalysisService:
                 user_agent=user_agent,
                 details=json.dumps({"error": err_msg[:200]}),
             )
+            if isinstance(exc, HTTPException):
+                raise exc
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
                 detail=f"Email analysis failed: {err_msg}"

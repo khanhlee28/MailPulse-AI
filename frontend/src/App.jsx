@@ -26,6 +26,7 @@ const AiPolicy = lazy(() => import('./pages/AiPolicy'))
 const Subprocessors = lazy(() => import('./pages/Subprocessors'))
 const DataRetention = lazy(() => import('./pages/DataRetention'))
 const SecurityIncident = lazy(() => import('./pages/SecurityIncident'))
+const CookiePolicy = lazy(() => import('./pages/CookiePolicy'))
 
 function PageLoading() {
   return (
@@ -57,6 +58,7 @@ export default function App() {
             <Route path="/subprocessors" element={<Subprocessors />} />
             <Route path="/data-retention" element={<DataRetention />} />
             <Route path="/security-incident" element={<SecurityIncident />} />
+            <Route path="/cookie-policy" element={<CookiePolicy />} />
 
             {/* Protected SaaS Workspace Routes wrapped in unified AppShell */}
             <Route

@@ -4,6 +4,7 @@ import {
   ArrowLeft,
   Bot,
   Clock,
+  Cookie,
   FileText,
   Mail,
   Server,
@@ -22,6 +23,7 @@ export const POLICY_NAV_ITEMS = [
   { to: '/ai-policy', label: 'Minh bạch AI (Opt-in)', icon: Bot },
   { to: '/subprocessors', label: 'Bên xử lý dữ liệu', icon: Server },
   { to: '/data-retention', label: 'Lưu trữ & Xóa dữ liệu', icon: Clock },
+  { to: '/cookie-policy', label: 'Cookie & Lưu trữ cục bộ', icon: Cookie },
   { to: '/security-incident', label: 'Ứng phó sự cố', icon: ShieldAlert },
 ]
 

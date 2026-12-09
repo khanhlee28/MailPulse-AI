@@ -257,3 +257,25 @@ def test_opt_in_then_opt_out_records_immutable_events_and_toggles_enforcement(ai
         GmailClientService, "list_messages", return_value={"messages": []}
     ):
         assert client.post(f"/api/connected-accounts/{account_id}/sync/initial", headers=headers).status_code == 200
+
+
+def test_private_beta_ollama_analyze_failure_returns_503_without_mock_fallback(ai_opt_in_api):
+    client, sessions = ai_opt_in_api
+    with sessions() as db:
+        user_id, _, message_id = _seed_user_with_gmail(db)
+
+    headers = {"Authorization": f"Bearer {create_access_token(user_id)}"}
+    assert client.post("/api/beta/consent", headers=headers, json={"accepted": True}).status_code == 200
+    assert (
+        client.put(
+            "/api/beta/ai-processing-consent",
+            headers=headers,
+            json={"enabled": True, "policy_version": "v1.0"},
+        ).status_code
+        == 200
+    )
+
+    with patch("app.services.ai_provider.OllamaAIProvider._chat_json", side_effect=RuntimeError("Ollama offline")):
+        resp = client.post(f"/api/emails/{message_id}/analyze", headers=headers)
+        assert resp.status_code == 503
+        assert resp.json()["detail"] == "The configured Private Beta AI provider is unavailable."

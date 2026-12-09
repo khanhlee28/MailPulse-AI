@@ -137,11 +137,11 @@ export default function EmailListItem({
 
       {/* Column 5: Attachment icon & Date */}
       <div className="email-row-date-col">
-        {email.has_attachment && (
+        {(email.has_attachments ?? email.has_attachment) && (
           <Paperclip size={13} color="var(--text-muted)" style={{ flexShrink: 0 }} />
         )}
         <span className={`email-row-date-text ${isUnread ? 'font-semibold-primary' : 'font-normal-muted'}`}>
-          {formatDate(email.received_at)}
+          {formatDate(email.internal_date || email.received_at)}
         </span>
       </div>
 

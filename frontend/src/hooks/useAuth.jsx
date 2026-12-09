@@ -121,6 +121,14 @@ export const AuthProvider = ({ children }) => {
     }
   }
 
+  const clearLocalSession = useCallback(() => {
+    localStorage.removeItem('mailpulse_access_token')
+    localStorage.removeItem('mailpulse_refresh_token')
+    localStorage.removeItem('mailpulse_user')
+    setUser(null)
+    setBetaStatus(null)
+  }, [])
+
   const updateProfile = async ({ full_name, avatar_url }) => {
     const updated = await AuthService.updateProfile({ full_name, avatar_url })
     setUser(updated)
@@ -193,6 +201,7 @@ export const AuthProvider = ({ children }) => {
     completeGoogleLogin,
     register,
     logout,
+    clearLocalSession,
     updateProfile,
     changePassword,
     forgotPassword,

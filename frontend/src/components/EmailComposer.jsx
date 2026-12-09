@@ -1,9 +1,24 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Mic, MicOff, Sparkles } from 'lucide-react';
 import draftService from '../services/draftService';
 import personaService from '../services/personaService';
 import SendConfirmModal from './SendConfirmModal';
 import AIOptInModal from './AIOptInModal';
 import { useAuth } from '../hooks/useAuth';
+import { useVoiceDictation } from '../hooks/useVoiceDictation';
+
+const TONE_TO_PERSONA_TONES = {
+  formal: ['formal', 'academic'],
+  concise: ['concise'],
+  exec: ['assertive', 'professional'],
+};
+
+const pickPersonaIdForTone = (personaList, preferredTone) => {
+  if (!preferredTone || !Array.isArray(personaList) || personaList.length === 0) return '';
+  const candidates = TONE_TO_PERSONA_TONES[preferredTone] || [preferredTone];
+  const matched = personaList.find((p) => candidates.includes(String(p.tone || '').toLowerCase()));
+  return matched ? matched.id : '';
+};
 
 const EmailComposer = ({
   initialDraft = null,
@@ -34,7 +49,7 @@ const EmailComposer = ({
 
   const [showCc, setShowCc] = useState(Boolean(initialDraft?.cc_recipients));
   const [showBcc, setShowBcc] = useState(Boolean(initialDraft?.bcc_recipients));
-  const [userIntent, setUserIntent] = useState('');
+  const [userIntent, setUserIntent] = useState(initialDraft?.user_intent || '');
   const [personas, setPersonas] = useState([]);
   const [aiWarnings, setAiWarnings] = useState([]);
   const [isAiLoading, setIsAiLoading] = useState(false);
@@ -43,6 +58,29 @@ const EmailComposer = ({
   const [isSending, setIsSending] = useState(false);
   const [showConfirmModal, setShowConfirmModal] = useState(false);
   const [statusMessage, setStatusMessage] = useState({ type: '', text: '' });
+
+  const handleVoiceTranscript = useCallback((spokenText) => {
+    setFormData((prev) => {
+      const current = prev.body_plain || '';
+      const needsSpace = current.length > 0 && !/[\s\n]$/.test(current);
+      return {
+        ...prev,
+        body_plain: `${current}${needsSpace ? ' ' : ''}${spokenText}`,
+      };
+    });
+  }, []);
+
+  const {
+    isSupported: isVoiceSupported,
+    isListening,
+    interimTranscript,
+    error: voiceError,
+    language: voiceLanguage,
+    setLanguage: setVoiceLanguage,
+    toggleListening,
+    stopListening,
+    clearError: clearVoiceError,
+  } = useVoiceDictation({ onTranscript: handleVoiceTranscript });
 
   useEffect(() => {
     fetchPersonas();
@@ -65,19 +103,31 @@ const EmailComposer = ({
         gmail_draft_id: initialDraft.gmail_draft_id || null,
         source: initialDraft.source || 'compose'
       });
+      setUserIntent(initialDraft.user_intent || '');
       if (initialDraft.cc_recipients) setShowCc(true);
       if (initialDraft.bcc_recipients) setShowBcc(true);
     }
   }, [initialDraft, accounts]);
 
+  useEffect(() => {
+    if (!initialDraft?.preferred_tone || personas.length === 0) return;
+    const toneMatchId = pickPersonaIdForTone(personas, initialDraft.preferred_tone);
+    if (toneMatchId) {
+      setFormData((prev) => (prev.persona_id ? prev : { ...prev, persona_id: toneMatchId }));
+    }
+  }, [initialDraft?.preferred_tone, personas]);
+
   const fetchPersonas = async () => {
     try {
       const data = await personaService.listPersonas();
-      setPersonas(data || []);
+      const list = data || [];
+      setPersonas(list);
       if (!formData.persona_id) {
-        const defaultP = data.find(p => p.is_default);
-        if (defaultP) {
-          setFormData(prev => ({ ...prev, persona_id: defaultP.id }));
+        const toneMatchId = pickPersonaIdForTone(list, initialDraft?.preferred_tone);
+        const defaultP = list.find(p => p.is_default);
+        const selectedId = toneMatchId || defaultP?.id;
+        if (selectedId) {
+          setFormData(prev => ({ ...prev, persona_id: selectedId }));
         }
       }
     } catch (err) {
@@ -90,23 +140,24 @@ const EmailComposer = ({
     setFormData(prev => ({ ...prev, [name]: value }));
   };
 
-  const handleGenerateAiReply = async () => {
+  const handleGenerateAiReply = async (customIntentOverride = null) => {
     if (!aiProcessingEnabled) {
       setOptInModalOpen(true);
       return;
     }
+    const activeIntent = typeof customIntentOverride === 'string' ? customIntentOverride : userIntent;
     setIsAiLoading(true);
     setStatusMessage({ type: '', text: '' });
     try {
       let res;
       if (messageId) {
         res = await draftService.getSmartReply(messageId, {
-          intent: userIntent || undefined,
+          intent: activeIntent || undefined,
           persona_id: formData.persona_id ? Number(formData.persona_id) : undefined,
           language: 'vi'
         });
       } else {
-        const intentToUse = userIntent || formData.subject || 'Viết thư trao đổi công việc chuyên nghiệp';
+        const intentToUse = activeIntent || formData.subject || 'Viết thư trao đổi công việc chuyên nghiệp';
         res = await draftService.generateAiCompose({
           intent: intentToUse,
           subject: formData.subject || undefined,
@@ -139,6 +190,22 @@ const EmailComposer = ({
     } finally {
       setIsAiLoading(false);
     }
+  };
+
+  const handlePolishDictatedDraft = async () => {
+    if (!aiProcessingEnabled) {
+      setOptInModalOpen(true);
+      return;
+    }
+    const rawDraft = (formData.body_plain || '').trim();
+    if (!rawDraft) {
+      setStatusMessage({ type: 'error', text: 'Hãy đọc hoặc nhập nội dung nháp trước khi nhờ AI trau chuốt.' });
+      return;
+    }
+    if (isListening) stopListening();
+    await handleGenerateAiReply(
+      `Trau chuốt câu chữ tự nhiên, đúng chính tả và giữ nguyên ý chính cho bản nháp sau:\n${rawDraft}`
+    );
   };
 
   const handleApplyPersonaTemplate = () => {
@@ -278,6 +345,7 @@ const EmailComposer = ({
   };
 
   const handleOpenSendConfirm = () => {
+    if (isListening) stopListening();
     if (!formData.to_recipients?.trim()) {
       setStatusMessage({ type: 'error', text: 'Vui lòng nhập địa chỉ người nhận (To).' });
       return;
@@ -373,7 +441,10 @@ const EmailComposer = ({
         {onDiscard && (
           <button
             type="button"
-            onClick={onDiscard}
+            onClick={() => {
+              stopListening();
+              onDiscard();
+            }}
             style={{
               background: 'none',
               border: 'none',
@@ -630,7 +701,7 @@ const EmailComposer = ({
 
               <button
                 type="button"
-                onClick={handleGenerateAiReply}
+                onClick={() => handleGenerateAiReply()}
                 disabled={isAiLoading}
                 style={{
                   padding: '6px 16px',
@@ -725,8 +796,123 @@ const EmailComposer = ({
           </div>
         </div>
 
-        {/* Body TextArea */}
-        <div>
+        {/* Voice-to-Mail Dictation Strip + Body TextArea */}
+        <div style={{ display: 'flex', flexDirection: 'column', gap: '8px' }}>
+          <div style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            flexWrap: 'wrap',
+            gap: '8px',
+            padding: '8px 12px',
+            borderRadius: '8px',
+            backgroundColor: 'var(--bg-surface-subtle)',
+            border: '1px solid var(--border-subtle)',
+          }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap' }}>
+              <button
+                type="button"
+                onClick={() => {
+                  clearVoiceError();
+                  toggleListening();
+                }}
+                disabled={!isVoiceSupported || formData.status === 'sent'}
+                style={{
+                  padding: '6px 12px',
+                  borderRadius: '999px',
+                  border: isListening ? '1px solid var(--danger)' : '1px solid var(--border-default)',
+                  backgroundColor: isListening ? 'var(--danger-bg)' : 'var(--bg-surface)',
+                  color: isListening ? 'var(--danger)' : 'var(--text-primary)',
+                  fontSize: '12px',
+                  fontWeight: 600,
+                  cursor: (!isVoiceSupported || formData.status === 'sent') ? 'not-allowed' : 'pointer',
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: '6px',
+                }}
+                title={isVoiceSupported ? 'Chuyển giọng nói thành bản nháp văn bản (không tự gửi)' : 'Trình duyệt không hỗ trợ Web Speech API'}
+              >
+                {isListening ? <MicOff size={14} /> : <Mic size={14} />}
+                <span>{isListening ? 'Dừng ghi âm' : 'Đọc thành nháp (Voice-to-Mail)'}</span>
+              </button>
+
+              <select
+                aria-label="Ngôn ngữ nhận diện giọng nói"
+                value={voiceLanguage}
+                disabled={isListening || !isVoiceSupported}
+                onChange={(e) => setVoiceLanguage(e.target.value)}
+                style={{
+                  padding: '5px 8px',
+                  borderRadius: '6px',
+                  border: '1px solid var(--border-default)',
+                  backgroundColor: 'var(--bg-surface)',
+                  color: 'var(--text-secondary)',
+                  fontSize: '11.5px',
+                }}
+              >
+                <option value="vi-VN">Tiếng Việt (vi-VN)</option>
+                <option value="en-US">English (en-US)</option>
+              </select>
+
+              <span style={{ fontSize: '11.5px', color: 'var(--text-muted)' }}>
+                {!isVoiceSupported
+                  ? 'Trình duyệt chưa hỗ trợ thu âm giọng nói (khuyến nghị Chrome/Edge).'
+                  : isListening
+                  ? 'Đang nghe… Văn bản chỉ lưu thành bản nháp để bạn tự kiểm tra.'
+                  : 'Chỉ ghi âm khi bạn bấm nút; không tự động gửi thư.'}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              onClick={handlePolishDictatedDraft}
+              disabled={isAiLoading || formData.status === 'sent'}
+              style={{
+                padding: '5px 11px',
+                borderRadius: '999px',
+                border: '1px solid var(--accent-border)',
+                backgroundColor: 'var(--accent-subtle)',
+                color: 'var(--accent-primary)',
+                fontSize: '11.5px',
+                fontWeight: 600,
+                cursor: (isAiLoading || formData.status === 'sent') ? 'not-allowed' : 'pointer',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: '5px',
+              }}
+              title="Chỉ chạy khi AI Opt-in đã bật; trả về bản nháp để bạn duyệt"
+            >
+              <Sparkles size={12} />
+              <span>{aiProcessingEnabled ? 'Trau chuốt nháp bằng AI' : 'Bật AI để trau chuốt nháp'}</span>
+            </button>
+          </div>
+
+          {interimTranscript && (
+            <div style={{
+              fontSize: '12px',
+              color: 'var(--text-secondary)',
+              backgroundColor: 'var(--accent-subtle)',
+              border: '1px dashed var(--accent-border)',
+              borderRadius: '6px',
+              padding: '6px 10px',
+            }}>
+              <strong>Đang nhận diện:</strong> {interimTranscript}
+            </div>
+          )}
+
+          {voiceError && (
+            <div role="alert" style={{
+              fontSize: '12px',
+              color: 'var(--danger-text)',
+              backgroundColor: 'var(--danger-bg)',
+              border: '1px solid var(--danger-border)',
+              borderRadius: '6px',
+              padding: '6px 10px',
+            }}>
+              {voiceError}
+            </div>
+          )}
+
           <textarea
             name="body_plain"
             value={formData.body_plain}

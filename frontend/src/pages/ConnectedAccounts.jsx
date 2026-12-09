@@ -20,9 +20,11 @@ import { consumeOAuthProof, createOAuthProof, storeOAuthProof } from '../utils/o
 import BetaConsentModal from '../components/BetaConsentModal'
 import AIProcessingToggleCard from '../components/AIProcessingToggleCard'
 import { betaService } from '../services/betaService'
+import { useAuth } from '../hooks/useAuth'
 
 export default function ConnectedAccounts() {
   const navigate = useNavigate()
+  const { clearLocalSession } = useAuth()
   const [searchParams, setSearchParams] = useSearchParams()
   const [accounts, setAccounts] = useState([])
   const [isLoading, setIsLoading] = useState(true)
@@ -189,9 +191,7 @@ export default function ConnectedAccounts() {
     setDeletingBetaData(true)
     try {
       await betaService.deleteMyData()
-      localStorage.removeItem('mailpulse_access_token')
-      localStorage.removeItem('mailpulse_refresh_token')
-      localStorage.removeItem('mailpulse_user')
+      clearLocalSession()
       navigate('/login', { replace: true })
     } catch (err) {
       setNotification({

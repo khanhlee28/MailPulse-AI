@@ -569,8 +569,17 @@ class OllamaAIProvider(AIProvider):
 
     def analyze_email(self, subject: str, sender: str, body_text: str) -> StructuredAIOutput:
         user_content = f"Subject: {subject}\nSender: {sender}\n\nEmail Content:\n{body_text[:4000]}"
-        parsed = self._chat_json(SYSTEM_INSTRUCTION, f"Analyze this email:\n{user_content}", 0.1)
-        return StructuredAIOutput.model_validate(parsed)
+        try:
+            parsed = self._chat_json(SYSTEM_INSTRUCTION, f"Analyze this email:\n{user_content}", 0.1)
+            return StructuredAIOutput.model_validate(parsed)
+        except Exception as e:
+            if settings.is_private_beta:
+                logger.error("Private Beta Ollama analyze request failed: %s", type(e).__name__)
+                raise HTTPException(
+                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                    detail="The configured Private Beta AI provider is unavailable.",
+                ) from e
+            raise
 
     def _fallback_warning(self) -> str:
         return ("[Cảnh báo kết nối AI]: Không thể kết nối tới AI local (Ollama); "

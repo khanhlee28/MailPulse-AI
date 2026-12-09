@@ -545,6 +545,7 @@ def test_security_response_headers_present(api):
     assert response.headers["x-content-type-options"] == "nosniff"
     assert response.headers["x-frame-options"] == "DENY"
     assert response.headers["referrer-policy"] == "strict-origin-when-cross-origin"
+    assert response.headers["permissions-policy"] == "camera=(), microphone=(self), geolocation=()"
 
 
 def test_draft_and_persona_controllers_use_trusted_proxy_ip(monkeypatch):
