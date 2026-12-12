@@ -10,12 +10,13 @@ import {
   Server,
   ShieldAlert,
   ShieldCheck,
+  UserX,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { betaService } from '../services/betaService'
 
-export const POLICY_VERSION = 'v1.0'
-export const POLICY_EFFECTIVE_DATE = '05/12/2026'
+export const POLICY_VERSION = 'v1.1'
+export const POLICY_EFFECTIVE_DATE = '12/12/2026'
 
 export const POLICY_NAV_ITEMS = [
   { to: '/privacy', label: 'Quyền riêng tư', icon: ShieldCheck },
@@ -23,21 +24,27 @@ export const POLICY_NAV_ITEMS = [
   { to: '/ai-policy', label: 'Minh bạch AI (Opt-in)', icon: Bot },
   { to: '/subprocessors', label: 'Bên xử lý dữ liệu', icon: Server },
   { to: '/data-retention', label: 'Lưu trữ & Xóa dữ liệu', icon: Clock },
+  { to: '/account-deletion', label: 'Xóa tài khoản & DSR', icon: UserX },
   { to: '/cookie-policy', label: 'Cookie & Lưu trữ cục bộ', icon: Cookie },
-  { to: '/security-incident', label: 'Ứng phó sự cố', icon: ShieldAlert },
+  { to: '/security-incident', label: 'Bảo mật & Sự cố', icon: ShieldAlert },
 ]
 
 export const DEFAULT_DISCLOSURE = {
   operator: 'MailPulse AI',
+  operator_name: 'MailPulse AI',
+  contact_email: null,
+  environment: 'development',
   ai_provider: 'mock',
+  ai_model: null,
   ai_endpoint: null,
-  ai_policy_version: POLICY_VERSION,
+  ai_policy_version: 'v1.0',
   ai_requires_opt_in: true,
-  backend_host_region: 'Singapore (Render)',
-  database_provider: 'PostgreSQL (Render / Neon)',
-  database_region: 'Singapore',
+  backend_host_region: 'Configured by deployment',
+  database_provider: 'Configured by deployment',
+  database_region: 'Configured by deployment',
   retention_days: 30,
   automatic_retention_enforced: false,
+  support_contact: 'Biểu mẫu Phản hồi Beta tại /settings/accounts (hoặc mục Hồ sơ cá nhân)',
   subprocessors: [
     'Google LLC (Google OAuth 2.0 & Gmail API)',
     'Render (Backend API Hosting)',
@@ -75,6 +82,18 @@ export default function LegalLayout({
   children,
 }) {
   const { isAuthenticated } = useAuth()
+  const disclosure = usePublicDisclosure()
+  const operatorName = disclosure.operator_name || disclosure.operator || 'MailPulse AI'
+  const contactChannel =
+    disclosure.contact_email ||
+    disclosure.support_contact ||
+    'Biểu mẫu Phản hồi Beta tại /settings/accounts'
+  const envLabel =
+    disclosure.environment === 'beta' || disclosure.environment === 'private-beta'
+      ? 'Private Beta (3–5 tài khoản mời)'
+      : disclosure.environment === 'production'
+      ? 'Production'
+      : 'Development / Local'
 
   return (
     <div className="privacy-page">
@@ -141,6 +160,36 @@ export default function LegalLayout({
               </div>
               <h1>{title}</h1>
               <p>{subtitle}</p>
+            </section>
+
+            <section className="legal-callout glass-panel" aria-label="Thông tin chủ thể vận hành và trạng thái runtime">
+              <div>
+                <strong>Chủ thể vận hành:</strong> {operatorName} ·{' '}
+                <strong>Phiên bản tài liệu:</strong> <code>{POLICY_VERSION}</code> (hiệu lực{' '}
+                {POLICY_EFFECTIVE_DATE}) · <strong>AI Opt-in runtime:</strong>{' '}
+                <code>{disclosure.ai_policy_version || 'v1.0'}</code>
+              </div>
+              <div style={{ marginTop: 6 }}>
+                <strong>Kênh tiếp nhận quyền dữ liệu &amp; khiếu nại (DSR):</strong>{' '}
+                {disclosure.contact_email ? (
+                  <a href={`mailto:${disclosure.contact_email}`}>{disclosure.contact_email}</a>
+                ) : (
+                  <span>{contactChannel}</span>
+                )}{' '}
+                · <Link to="/account-deletion">Quy trình tự xóa &amp; DSR</Link>
+              </div>
+              <div style={{ marginTop: 6 }}>
+                <strong>Trạng thái vận hành thực tế:</strong> Môi trường <code>{envLabel}</code> · AI Provider:{' '}
+                <code>{disclosure.ai_provider || 'mock'}</code>
+                {disclosure.ai_model ? (
+                  <>
+                    {' '}
+                    (<code>{disclosure.ai_model}</code>)
+                  </>
+                ) : null}{' '}
+                · Dọn dẹp tự động theo lịch:{' '}
+                <code>{disclosure.automatic_retention_enforced ? 'Đang bật' : 'Chưa bật (xóa thủ công / tự xóa)'}</code>
+              </div>
             </section>
 
             <div className="legal-content">{children}</div>

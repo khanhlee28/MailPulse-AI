@@ -4,25 +4,58 @@ MailPulse AI is a Vietnamese email assistant with a React/Vite frontend and a Fa
 
 ## Local development
 
-1. Start the backend from `backend/` with `uvicorn app.main:app --reload --port 8000`.
-2. Set `frontend/.env` to `VITE_API_BASE_URL=http://localhost:8000/api`.
-3. Start the frontend from `frontend/` with `npm install` and `npm run dev`.
+### Backend (PowerShell)
+
+From the repository root:
+
+```powershell
+Set-Location backend
+py -3.11 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r requirements-dev.txt
+if (-not (Test-Path .env)) { Copy-Item .env.example .env }
+```
+
+The example configuration uses a local SQLite database. Replace the placeholder
+`JWT_SECRET_KEY` and `TOKEN_ENCRYPTION_KEY` values in `.env` with locally
+generated values before using authentication or OAuth. Initialize the database
+and start the API:
+
+```powershell
+.\.venv\Scripts\python.exe -m app.db.init_db
+.\.venv\Scripts\python.exe -m uvicorn app.main:app --reload --port 8000
+```
+
+Run backend tests from `backend/` with:
+
+```powershell
+.\.venv\Scripts\python.exe -m pytest -q
+```
+
+### Frontend
+
+Set `frontend/.env` to `VITE_API_BASE_URL=http://localhost:8000/api`, then run:
+
+```powershell
+Set-Location ..\frontend
+npm install
+npm run dev
+```
 
 The API documentation is available at `/docs`; `/health` checks the API and database connection.
 
 ## Local AI (Ollama)
 
-By default the AI features can run fully on your own machine, so email content is not sent to a third party.
+When configured with a local Ollama server, AI processing runs on your machine/network.
 
 1. Install [Ollama](https://ollama.com) and pull a model, e.g. `ollama pull qwen2.5:3b`.
 2. In `backend/.env` set `AI_PROVIDER=ollama` (see `backend/.env.example` for `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT_SECONDS`).
 3. Restart the backend. If Ollama is unreachable, drafts fall back to the offline Mock provider and are marked `mock_fallback`.
 
-`AI_PROVIDER=mock` uses offline heuristics only. No external AI API is used. The Render blueprint defaults to `mock` because it cannot reach an Ollama instance on your machine; a hosted deployment needs its own Ollama server.
+`AI_PROVIDER=mock` uses offline heuristics only. In private-beta mode, Ollama failures return an error rather than silently falling back to Mock. A hosted deployment needs a reachable HTTPS Ollama endpoint; protect it with network controls or configure `OLLAMA_API_KEY` as a bearer token. Hosted Ollama receives the email content submitted for AI processing.
 
 ## Deployment
 
-- **Backend:** Create a Render Blueprint from the repository root so it reads `render.yaml`. Configure the unsynced variables listed there, including the Google OAuth credentials, the Fernet token key, and the frontend URL. `start.sh` initializes/migrates the database by default; only disable it with `RUN_DATABASE_INIT=false` after the target database has been deliberately initialized.
+- **Backend:** Create a Render Blueprint from the repository root so it reads `render.yaml`. The blueprint configures a fresh PostgreSQL database, `ENVIRONMENT=private-beta`, and `AI_PROVIDER=ollama`. In Render, configure the unsynced variables listed there, including the Ollama HTTPS URL, Google OAuth credentials, Fernet token key, frontend URL, 3–5 allowed tester emails, registration invite hashes, operator/contact details, and subprocessors. Do not put secret values in Git or chat. `start.sh` initializes/migrates the new database by default; only disable it with `RUN_DATABASE_INIT=false` after the target database has been deliberately initialized.
 - **Frontend:** Create a Vercel project with `frontend` as its Root Directory. Add `VITE_API_BASE_URL` with the deployed backend URL ending in `/api`, then deploy.
 - Update Google OAuth's authorized redirect URI to the backend's `/api/google/callback` URL. Add the frontend's final origin to `FRONTEND_URL` and `EXTRA_CORS_ORIGINS` on Render.
 - Before deploying this security update to an existing database, run `python migrate_security_package_a.py` from `backend/` and review the duplicate account IDs. Resolve any conflicts manually, then run `python migrate_security_package_a.py --apply`; startup intentionally fails if the ownership/default-account indexes are missing. This migration does not move or delete account data.

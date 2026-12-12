@@ -10,7 +10,7 @@ services:
     healthCheckPath: /health
     envVars:
       - key: ENVIRONMENT
-        value: production
+        value: private-beta
       - key: DATABASE_URL
         fromDatabase:
           name: mailpulse-db
@@ -30,7 +30,31 @@ services:
       - key: EXTRA_CORS_ORIGINS
         sync: false
       - key: AI_PROVIDER
-        value: mock
+        value: ollama
+      - key: OLLAMA_BASE_URL
+        sync: false
+      - key: OLLAMA_API_KEY
+        sync: false
+      - key: OLLAMA_MODEL
+        sync: false
+      - key: BETA_ALLOWED_EMAILS
+        sync: false
+      - key: REGISTRATION_INVITES_JSON
+        sync: false
+      - key: BETA_OPERATOR_NAME
+        sync: false
+      - key: BETA_CONTACT_EMAIL
+        sync: false
+      - key: BACKEND_REGION
+        value: Singapore
+      - key: BETA_DATABASE_PROVIDER
+        value: Render PostgreSQL
+      - key: BETA_DATABASE_REGION
+        value: Singapore
+      - key: BETA_SUBPROCESSORS
+        sync: false
+      - key: BETA_RETENTION_DAYS
+        value: "30"
 
 databases:
   - name: mailpulse-db

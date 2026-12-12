@@ -15,6 +15,15 @@ from app.services.google_oauth_service import has_compose_scope
 
 logger = logging.getLogger("mailpulse.compose")
 
+
+class GmailSendOutcomeUnknown(HTTPException):
+    def __init__(self, message: str, status_code: int = status.HTTP_502_BAD_GATEWAY):
+        super().__init__(
+            status_code=status_code,
+            detail={"code": "GMAIL_SEND_OUTCOME_UNKNOWN", "message": message},
+        )
+
+
 class GmailComposeService:
     def __init__(self, db: Session):
         self.db = db
@@ -74,6 +83,41 @@ class GmailComposeService:
 
         raw_bytes = msg.as_bytes()
         return base64.urlsafe_b64encode(raw_bytes).decode("utf-8")
+
+    def _extract_sent_message_id(self, data: Dict[str, Any]) -> str:
+        message = data.get("message")
+        sent_message_id = data.get("id") or (
+            message.get("id") if isinstance(message, dict) else None
+        )
+        if not sent_message_id:
+            raise GmailSendOutcomeUnknown(
+                "Gmail did not return a sent message ID. Check the Sent folder before retrying."
+            )
+        return sent_message_id
+
+    def _response_sent_message_id(self, response: httpx.Response) -> str:
+        try:
+            data = response.json()
+        except ValueError as exc:
+            raise GmailSendOutcomeUnknown(
+                "Gmail's send response could not be verified. Check the Sent folder before retrying."
+            ) from exc
+        if not isinstance(data, dict):
+            raise GmailSendOutcomeUnknown(
+                "Gmail's send response could not be verified. Check the Sent folder before retrying."
+            )
+        return self._extract_sent_message_id(data)
+
+    def _raise_send_http_error(self, response: httpx.Response, operation: str) -> None:
+        if response.status_code in {408, 500, 502, 503, 504}:
+            raise GmailSendOutcomeUnknown(
+                f"Gmail's {operation} response was inconclusive. Check the Sent folder before retrying."
+            )
+        logger.error("Gmail %s failed (%s): %s", operation, response.status_code, response.text)
+        raise HTTPException(
+            status_code=response.status_code,
+            detail=f"Gmail API failed to {operation}: {response.text}",
+        )
 
     def create_gmail_draft(self, account: ConnectedAccount, draft: EmailDraft) -> str:
         """Create draft on Gmail via Gmail REST API."""
@@ -167,41 +211,37 @@ class GmailComposeService:
                 "message": msg_obj
             }
             with httpx.Client(timeout=30.0) as client:
-                resp = client.post(draft_send_url, headers=headers, json=payload)
+                try:
+                    resp = client.post(draft_send_url, headers=headers, json=payload)
+                except httpx.RequestError as exc:
+                    raise GmailSendOutcomeUnknown(
+                        "Gmail's send result could not be confirmed. Check the Sent folder before retrying."
+                    ) from exc
                 if resp.status_code in (200, 201):
-                    data = resp.json()
-                    # drafts.send automatically converts the draft into a sent message and clears it from Gmail drafts
-                    return data.get("id") or data.get("message", {}).get("id")
-                elif resp.status_code != 404:
-                    logger.error(f"Gmail drafts.send failed ({resp.status_code}): {resp.text}")
-                    raise HTTPException(
-                        status_code=resp.status_code,
-                        detail=f"Gmail API failed to send draft: {resp.text}"
+                    return self._response_sent_message_id(resp)
+                if resp.status_code == 404:
+                    raise GmailSendOutcomeUnknown(
+                        (
+                            "Gmail no longer has this draft. No second send was attempted to avoid duplicates. "
+                            "Check Gmail Sent before creating or sending another draft."
+                        ),
+                        status_code=status.HTTP_409_CONFLICT,
                     )
-                # If 404, remote draft might have been deleted directly on Gmail; fallback to messages.send below
+                self._raise_send_http_error(resp, "send draft")
 
-        # 2. Standard send via messages.send
+        # Send a local-only draft via messages.send.
         msg_payload: Dict[str, Any] = {"raw": raw_b64}
         if draft.thread_id:
             msg_payload["threadId"] = draft.thread_id
 
         url = f"{GMAIL_API_BASE}/messages/send"
         with httpx.Client(timeout=30.0) as client:
-            resp = client.post(url, headers=headers, json=msg_payload)
+            try:
+                resp = client.post(url, headers=headers, json=msg_payload)
+            except httpx.RequestError as exc:
+                raise GmailSendOutcomeUnknown(
+                    "Gmail's send result could not be confirmed. Check the Sent folder before retrying."
+                ) from exc
             if resp.status_code not in (200, 201):
-                logger.error(f"Gmail send email failed ({resp.status_code}): {resp.text}")
-                raise HTTPException(
-                    status_code=resp.status_code,
-                    detail=f"Gmail API failed to send email: {resp.text}"
-                )
-            data = resp.json()
-            sent_message_id = data.get("id")
-
-            # Clean up remote Gmail draft if it was still dangling
-            if draft.gmail_draft_id:
-                try:
-                    self.delete_gmail_draft(account, draft.gmail_draft_id)
-                except Exception:
-                    pass
-
-            return sent_message_id
+                self._raise_send_http_error(resp, "send email")
+            return self._response_sent_message_id(resp)

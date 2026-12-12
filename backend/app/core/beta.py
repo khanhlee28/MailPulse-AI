@@ -24,8 +24,13 @@ def ensure_beta_email_allowed(email: str) -> None:
 
 def consent_disclosure() -> dict:
     provider = settings.AI_PROVIDER or "mock"
+    operator_name = settings.BETA_OPERATOR_NAME or "MailPulse AI"
+    contact_email = settings.BETA_CONTACT_EMAIL.strip() or None
     return {
-        "operator": settings.BETA_OPERATOR_NAME or "MailPulse AI",
+        "operator": operator_name,
+        "operator_name": operator_name,
+        "contact_email": contact_email,
+        "environment": settings.ENVIRONMENT,
         "gmail_data_scope": [
             "Email headers, sender/recipient details, subject, snippets, message body, labels and attachment metadata required for inbox display and analysis.",
             "Gmail access is limited to the granted gmail.readonly and gmail.compose scopes; sending requires explicit user confirmation.",
@@ -50,5 +55,8 @@ def consent_disclosure() -> dict:
             "There is no automatic retention job. Users can delete their data from account settings; "
             "the beta operator must perform any end-of-pilot cleanup."
         ),
-        "support_contact": "Private Beta feedback form in Connected Accounts settings",
+        "support_contact": (
+            contact_email
+            or "Biểu mẫu Phản hồi Beta tại /settings/accounts (hoặc mục Hồ sơ cá nhân)"
+        ),
     }

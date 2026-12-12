@@ -17,6 +17,7 @@ class Settings(BaseSettings):
     REGISTRATION_INVITES_JSON: str = "[]"
     BETA_ALLOWED_EMAILS: str = ""
     BETA_OPERATOR_NAME: str = ""
+    BETA_CONTACT_EMAIL: str = ""
     BETA_DATABASE_PROVIDER: str = ""
     BETA_DATABASE_REGION: str = ""
     BACKEND_REGION: str = ""
@@ -99,6 +100,7 @@ class Settings(BaseSettings):
 
     # Local AI via Ollama (AI_PROVIDER=ollama)
     OLLAMA_BASE_URL: str = "http://localhost:11434"
+    OLLAMA_API_KEY: Optional[str] = None
     OLLAMA_MODEL: str = "qwen2.5:3b"
     OLLAMA_TIMEOUT_SECONDS: int = 120  # local models are slower than hosted APIs
     OLLAMA_NUM_CTX: int = 4096

@@ -10,7 +10,7 @@ from app.repositories.draft_repository import DraftRepository
 from app.repositories.connected_account_repository import ConnectedAccountRepository
 from app.repositories.audit_log_repository import AuditLogRepository
 from app.schemas.draft import DraftCreateRequest, DraftUpdateRequest, DraftResponse, SendEmailResponse
-from app.services.gmail_compose_service import GmailComposeService
+from app.services.gmail_compose_service import GmailComposeService, GmailSendOutcomeUnknown
 
 logger = logging.getLogger("mailpulse.draft")
 
@@ -205,6 +205,14 @@ class DraftService:
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="This email draft has already been sent."
             )
+        if draft.status == "delivery_unknown":
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail={
+                    "code": "GMAIL_SEND_OUTCOME_UNKNOWN",
+                    "message": "A previous send result is unknown. Check Gmail Sent before creating or sending another draft.",
+                },
+            )
 
         # Recipient and Subject validation
         if not draft.to_recipients or not draft.to_recipients.strip():
@@ -225,7 +233,7 @@ class DraftService:
         # Atomically transition from non-sent/non-sending state to 'sending'
         rows_affected = db.query(EmailDraft).filter(
             EmailDraft.id == draft.id,
-            EmailDraft.status.notin_(["sent", "sending"])
+            EmailDraft.status.notin_(["sent", "sending", "delivery_unknown"])
         ).update({"status": "sending"}, synchronize_session=False)
         db.commit()
 
@@ -273,31 +281,29 @@ class DraftService:
                 status="sent"
             )
         except Exception as e:
-            draft.status = "failed"
+            outcome_unknown = isinstance(e, GmailSendOutcomeUnknown)
+            draft.status = "delivery_unknown" if outcome_unknown else "failed"
             self.draft_repo.update(db, draft)
+            error_detail = e.detail if isinstance(e, HTTPException) else str(e)
+            if isinstance(error_detail, dict):
+                error_detail = error_detail.get("message", str(error_detail))
             self.audit_repo.create_log(
                 db,
                 user_id=user_id,
-                action="EMAIL_SEND_FAILED",
+                action="EMAIL_SEND_OUTCOME_UNKNOWN" if outcome_unknown else "EMAIL_SEND_FAILED",
                 resource_type="email_draft",
                 resource_id=str(draft.id),
                 ip_address=client_ip,
-                details=f"Email send failed: {type(e).__name__} - {str(e)[:200]}"
+                details=(
+                    f"Email send {'outcome unknown' if outcome_unknown else 'failed'}: "
+                    f"{type(e).__name__} - {str(error_detail)[:200]}"
+                )
             )
+            if outcome_unknown:
+                raise
             if isinstance(e, HTTPException):
                 raise e
-            is_timeout = (
-                "timeout" in str(e).lower()
-                or "timed out" in str(e).lower()
-                or isinstance(e, httpx.TimeoutException)
-            )
-            err_msg = (
-                "Quá thời gian chờ phản hồi từ Gmail API khi gửi thư. Bản nháp đã được đánh dấu 'failed' "
-                "để ngăn gửi trùng tự động. Vui lòng kiểm tra Hộp thư Đã gửi trước khi thử lại."
-                if is_timeout else
-                f"Lỗi khi gửi email qua Gmail: {str(e)}"
-            )
             raise HTTPException(
                 status_code=status.HTTP_500_INTERNAL_SERVER_ERROR,
-                detail=err_msg
+                detail=f"Lỗi khi gửi email qua Gmail: {str(e)}"
             )

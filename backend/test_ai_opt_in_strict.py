@@ -117,6 +117,8 @@ def test_default_off_allows_sync_and_manual_mail_but_blocks_all_ai_without_ollam
 
     # Sync succeeds and MUST NOT invoke Ollama/AI
     with patch.object(GmailClientService, "list_labels", return_value=[]), patch.object(
+        GmailClientService, "get_profile", return_value={"historyId": "100"}
+    ), patch.object(
         GmailClientService, "list_messages", return_value={"messages": []}
     ), patch("app.services.ai_provider.httpx.Client") as mock_httpx:
         sync_resp = client.post(f"/api/connected-accounts/{account_id}/sync/initial", headers=headers)
@@ -254,8 +256,8 @@ def test_opt_in_then_opt_out_records_immutable_events_and_toggles_enforcement(ai
 
     assert client.get("/api/emails", headers=headers).status_code == 200
     with patch.object(GmailClientService, "list_labels", return_value=[]), patch.object(
-        GmailClientService, "list_messages", return_value={"messages": []}
-    ):
+        GmailClientService, "get_profile", return_value={"historyId": "100"}
+    ), patch.object(GmailClientService, "list_messages", return_value={"messages": []}):
         assert client.post(f"/api/connected-accounts/{account_id}/sync/initial", headers=headers).status_code == 200
 
 

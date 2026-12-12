@@ -195,6 +195,7 @@ def test_milestone6_sync_suite():
 
     # 4. Initial sync success
     with patch.object(GmailClientService, "list_labels", return_value=mock_labels), \
+         patch.object(GmailClientService, "get_profile", return_value={"historyId": "100020"}), \
          patch.object(GmailClientService, "list_messages", return_value={"messages": [{"id": msg_1["id"]}, {"id": msg_2["id"]}]}), \
          patch.object(GmailClientService, "get_message", side_effect=lambda acc, mid, **kwargs: msg_1 if mid == msg_1["id"] else msg_2):
         res = client.post(f"/api/connected-accounts/{acc_a1_id}/sync/initial", headers=headers_a)
@@ -266,6 +267,7 @@ def test_milestone6_sync_suite():
         has_attachment=False,
     )
     with patch.object(GmailClientService, "list_labels", return_value=mock_labels), \
+         patch.object(GmailClientService, "get_profile", return_value={"historyId": "200010"}), \
          patch.object(GmailClientService, "list_messages", return_value={"messages": [{"id": msg_a2["id"]}]}), \
          patch.object(GmailClientService, "get_message", return_value=msg_a2):
         res = client.post(f"/api/connected-accounts/{acc_a2_id}/sync/initial", headers=headers_a)
@@ -304,6 +306,7 @@ def test_milestone6_sync_suite():
 
     # 11. Duplicate messages không tạo bản ghi mới (Idempotent check)
     with patch.object(GmailClientService, "list_labels", return_value=mock_labels), \
+         patch.object(GmailClientService, "get_profile", return_value={"historyId": "100050"}), \
          patch.object(GmailClientService, "list_messages", return_value={"messages": [{"id": msg_1["id"]}]}), \
          patch.object(GmailClientService, "get_message", return_value=msg_1):
         res = client.post(f"/api/connected-accounts/{acc_a1_id}/sync/initial", headers=headers_a)
@@ -422,6 +425,7 @@ def test_milestone6_sync_suite():
     db.close()
 
     with patch.object(GmailClientService, "list_labels", return_value=[{"id": "INBOX", "name": "INBOX", "type": "system"}]), \
+         patch.object(GmailClientService, "get_profile", return_value={"historyId": "100100"}), \
          patch.object(GmailClientService, "list_messages", side_effect=Exception("Simulated Google Quota Exceeded")):
         res = client.post(f"/api/connected-accounts/{acc_a1_id}/sync/initial", headers=headers_a)
         assert res.status_code == 500

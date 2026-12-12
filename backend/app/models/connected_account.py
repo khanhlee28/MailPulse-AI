@@ -1,4 +1,4 @@
-from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text, ForeignKey, UniqueConstraint, Index, func
+from sqlalchemy import Column, Integer, String, Boolean, DateTime, Text, ForeignKey, UniqueConstraint, Index, func, text
 from sqlalchemy.orm import relationship
 from app.db.base import Base
 
@@ -38,7 +38,7 @@ class ConnectedAccount(Base):
             "user_id",
             unique=True,
             postgresql_where=is_default.is_(True),
-            mssql_where=is_default.is_(True),
+            mssql_where=text("is_default = 1"),
             sqlite_where=is_default.is_(True),
         ),
     )

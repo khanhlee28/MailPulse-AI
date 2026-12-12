@@ -290,12 +290,7 @@ export default function ConnectedAccounts() {
   const handleSyncAccount = async (accountId) => {
     setActionLoadingId(accountId)
     try {
-      let res
-      try {
-        res = await syncService.incrementalSync(accountId)
-      } catch {
-        res = await syncService.initialSync(accountId)
-      }
+      const res = await syncService.incrementalSync(accountId)
       setNotification({
         type: 'success',
         message: `Synced ${res.synced_messages || 0} messages successfully!`,

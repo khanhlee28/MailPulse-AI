@@ -89,6 +89,25 @@ export default function Drafts() {
             GMAIL DRAFT
           </span>
         )
+      case 'delivery_unknown':
+        return (
+          <span
+            style={{
+              backgroundColor: 'var(--warning-subtle)',
+              color: 'var(--warning)',
+              padding: '3px 8px',
+              borderRadius: 'var(--radius-pill)',
+              fontSize: '11px',
+              fontWeight: 600,
+              display: 'inline-flex',
+              alignItems: 'center',
+              gap: '4px',
+            }}
+          >
+            <AlertCircle size={11} />
+            KIỂM TRA GMAIL ĐÃ GỬI
+          </span>
+        )
       default:
         return (
           <span
@@ -177,6 +196,7 @@ export default function Drafts() {
           { id: 'all', label: 'Tất cả' },
           { id: 'local_draft', label: 'Bản nháp cục bộ' },
           { id: 'gmail_draft', label: 'Đã lưu Gmail' },
+          { id: 'delivery_unknown', label: 'Cần kiểm tra' },
           { id: 'sent', label: 'Đã gửi' },
         ].map((tab) => {
           const active = activeTab === tab.id

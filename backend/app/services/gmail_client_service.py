@@ -1,5 +1,6 @@
 from datetime import datetime, timedelta, timezone
 from typing import Dict, Any, List, Optional
+import time
 import httpx
 from fastapi import HTTPException, status
 from sqlalchemy.orm import Session
@@ -96,30 +97,54 @@ class GmailClientService:
         return new_access_token
 
     def _api_get(self, account: ConnectedAccount, endpoint: str, params: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-        access_token = self.get_valid_access_token(account)
-        headers = {"Authorization": f"Bearer {access_token}"}
         url = f"{GMAIL_API_BASE}/{endpoint.lstrip('/')}"
-        
+        retry_count = 0
+        auth_refresh_attempted = False
+
         with httpx.Client(timeout=25.0) as client:
-            resp = client.get(url, headers=headers, params=params)
-            if resp.status_code == 401:
-                # Retry once after forcing refresh
-                account.token_expires_at = datetime.now(timezone.utc) - timedelta(hours=1)
-                self.db.commit()
+            while True:
                 access_token = self.get_valid_access_token(account)
                 headers = {"Authorization": f"Bearer {access_token}"}
-                resp = client.get(url, headers=headers, params=params)
+                try:
+                    resp = client.get(url, headers=headers, params=params)
+                except httpx.RequestError as exc:
+                    if retry_count >= 2:
+                        raise HTTPException(
+                            status_code=status.HTTP_502_BAD_GATEWAY,
+                            detail="Gmail API request failed after retries.",
+                        ) from exc
+                    time.sleep(2 ** retry_count)
+                    retry_count += 1
+                    continue
 
-            if resp.status_code == 404 and "history" in endpoint:
-                # History expired / not found
-                raise ValueError("HISTORY_EXPIRED")
+                if resp.status_code == 401 and not auth_refresh_attempted:
+                    account.token_expires_at = datetime.now(timezone.utc) - timedelta(hours=1)
+                    self.db.commit()
+                    auth_refresh_attempted = True
+                    continue
 
-            if resp.status_code != 200:
-                raise HTTPException(
-                    status_code=resp.status_code,
-                    detail=f"Gmail API error ({resp.status_code}): {resp.text}"
-                )
-            return resp.json()
+                if resp.status_code == 404 and "history" in endpoint:
+                    raise ValueError("HISTORY_EXPIRED")
+
+                if resp.status_code in {408, 429, 500, 502, 503, 504} and retry_count < 2:
+                    retry_after = resp.headers.get("Retry-After")
+                    try:
+                        delay = min(max(float(retry_after), 0), 5) if retry_after else 2 ** retry_count
+                    except ValueError:
+                        delay = 2 ** retry_count
+                    time.sleep(delay)
+                    retry_count += 1
+                    continue
+
+                if resp.status_code != 200:
+                    raise HTTPException(
+                        status_code=resp.status_code,
+                        detail=f"Gmail API error ({resp.status_code}): {resp.text}"
+                    )
+                return resp.json()
+
+    def get_profile(self, account: ConnectedAccount) -> Dict[str, Any]:
+        return self._api_get(account, "profile")
 
     def list_labels(self, account: ConnectedAccount) -> List[Dict[str, Any]]:
         data = self._api_get(account, "labels")
@@ -130,13 +155,16 @@ class GmailClientService:
         account: ConnectedAccount,
         max_results: int = 50,
         page_token: Optional[str] = None,
-        query: Optional[str] = None
+        query: Optional[str] = None,
+        include_spam_trash: bool = False,
     ) -> Dict[str, Any]:
         params = {"maxResults": max_results}
         if page_token:
             params["pageToken"] = page_token
         if query:
             params["q"] = query
+        if include_spam_trash:
+            params["includeSpamTrash"] = "true"
         return self._api_get(account, "messages", params=params)
 
     def get_message(self, account: ConnectedAccount, message_id: str, format: str = "full") -> Dict[str, Any]:

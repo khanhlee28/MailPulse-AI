@@ -41,7 +41,7 @@ class OAuthTransaction(Base):
     flow_type = Column(String(20), nullable=False, index=True)
     user_id = Column(Integer, ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
     connected_account_id = Column(
-        Integer, ForeignKey("connected_accounts.id", ondelete="CASCADE"), nullable=True, index=True
+        Integer, ForeignKey("connected_accounts.id", ondelete="NO ACTION"), nullable=True, index=True
     )
     browser_nonce_hash = Column(String(64), nullable=False)
     oidc_nonce_hash = Column(String(64), nullable=False)

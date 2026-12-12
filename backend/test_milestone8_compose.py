@@ -1,6 +1,7 @@
 import sys
 import unittest
 from datetime import datetime, timezone, timedelta
+from fastapi import HTTPException
 from fastapi.testclient import TestClient
 from sqlalchemy.orm import Session
 from unittest.mock import patch, MagicMock
@@ -14,7 +15,7 @@ from app.models.email import EmailThread, EmailMessage, EmailDraft
 from app.models.persona import Persona
 from app.models.security import AuditLog
 from app.core.security import hash_password, create_access_token, encrypt_token
-from app.services.gmail_compose_service import GmailComposeService
+from app.services.gmail_compose_service import GmailComposeService, GmailSendOutcomeUnknown
 
 client = TestClient(app)
 
@@ -622,8 +623,8 @@ class TestMilestone8Compose(unittest.TestCase):
         self.assertEqual(send_resp.status_code, 400)
         self.assertIn("tiến trình", send_resp.json()["detail"].lower())
 
-    def test_22_send_timeout_marks_failed(self):
-        """22. Gmail API network timeout marks draft as failed and reports descriptive error."""
+    def test_22_send_timeout_marks_unknown_and_blocks_retry(self):
+        """A send timeout must block retry until the user checks Gmail Sent."""
         create_resp = client.post(
             "/api/v1/drafts",
             headers=self.headers_a,
@@ -636,19 +637,39 @@ class TestMilestone8Compose(unittest.TestCase):
         )
         d_id = create_resp.json()["id"]
 
-        with patch.object(GmailComposeService, "send_email_via_gmail", side_effect=httpx.TimeoutException("Connection timed out")):
+        with patch.object(
+            GmailComposeService,
+            "send_email_via_gmail",
+            side_effect=GmailSendOutcomeUnknown(
+                "Gmail's send result could not be confirmed. Check the Sent folder before retrying."
+            ),
+        ) as send_mock:
             send_resp = client.post(
                 f"/api/v1/drafts/{d_id}/send",
                 headers=self.headers_a,
                 json={"confirm_send": True}
             )
-            self.assertEqual(send_resp.status_code, 500)
-            self.assertIn("thời gian chờ", send_resp.json()["detail"].lower())
+            self.assertEqual(send_resp.status_code, 502)
+            self.assertEqual(
+                send_resp.json()["detail"]["code"],
+                "GMAIL_SEND_OUTCOME_UNKNOWN",
+            )
 
-            # Verify draft is in 'failed' status to avoid silent double send
             self.db.expire_all()
             draft = self.db.query(EmailDraft).filter(EmailDraft.id == d_id).first()
-            self.assertEqual(draft.status, "failed")
+            self.assertEqual(draft.status, "delivery_unknown")
+
+            retry_resp = client.post(
+                f"/api/v1/drafts/{d_id}/send",
+                headers=self.headers_a,
+                json={"confirm_send": True},
+            )
+            self.assertEqual(retry_resp.status_code, 409)
+            self.assertEqual(
+                retry_resp.json()["detail"]["code"],
+                "GMAIL_SEND_OUTCOME_UNKNOWN",
+            )
+            send_mock.assert_called_once()
 
     def test_23_gmail_draft_send_priority(self):
         """23. Sending an existing Gmail Draft calls drafts.send rather than messages.send."""
@@ -678,6 +699,94 @@ class TestMilestone8Compose(unittest.TestCase):
                 # Verify the call URL targets /drafts/send
                 called_url = mock_post.call_args[0][0]
                 self.assertIn("/drafts/send", called_url)
+
+    def test_24_missing_gmail_draft_fails_closed_without_second_send(self):
+        """A missing remote draft must not trigger messages.send and risk duplicate delivery."""
+        compose_svc = GmailComposeService(self.db)
+        draft = EmailDraft(
+            connected_account_id=self.account_a.id,
+            to_recipients="client@example.com",
+            subject="Do not duplicate",
+            body_plain="Check Gmail Sent before retrying.",
+            gmail_draft_id="missing-gmail-draft",
+            status="gmail_draft",
+            source="compose",
+        )
+        self.db.add(draft)
+        self.db.commit()
+        self.db.refresh(draft)
+
+        missing_draft_response = MagicMock()
+        missing_draft_response.status_code = 404
+        missing_draft_response.text = "Not Found"
+
+        with patch.object(
+            compose_svc.client_service,
+            "get_valid_access_token",
+            return_value="mock_access_token_123",
+        ), patch("httpx.Client.post", return_value=missing_draft_response) as mock_post:
+            with self.assertRaises(HTTPException) as raised:
+                compose_svc.send_email_via_gmail(self.account_a, draft)
+
+        self.assertEqual(raised.exception.status_code, 409)
+        self.assertIn("No second send was attempted", raised.exception.detail["message"])
+        self.assertEqual(mock_post.call_count, 1)
+        self.assertIn("/drafts/send", mock_post.call_args[0][0])
+
+    def test_25_send_response_without_message_id_is_not_reported_as_success(self):
+        compose_svc = GmailComposeService(self.db)
+        draft = EmailDraft(
+            connected_account_id=self.account_a.id,
+            to_recipients="client@example.com",
+            subject="Missing ID",
+            body_plain="A successful response must include its message ID.",
+            status="local_draft",
+            source="compose",
+        )
+        self.db.add(draft)
+        self.db.commit()
+        self.db.refresh(draft)
+
+        response_without_id = MagicMock()
+        response_without_id.status_code = 200
+        response_without_id.json.return_value = {"threadId": "thread-only"}
+
+        with patch.object(
+            compose_svc.client_service,
+            "get_valid_access_token",
+            return_value="mock_access_token_123",
+        ), patch("httpx.Client.post", return_value=response_without_id) as mock_post:
+            with self.assertRaises(HTTPException) as raised:
+                compose_svc.send_email_via_gmail(self.account_a, draft)
+
+        self.assertEqual(raised.exception.status_code, 502)
+        self.assertIn("Check the Sent folder", raised.exception.detail["message"])
+        self.assertEqual(mock_post.call_count, 1)
+        self.assertIn("/messages/send", mock_post.call_args[0][0])
+
+    def test_26_send_request_timeout_is_not_retried(self):
+        compose_svc = GmailComposeService(self.db)
+        draft = EmailDraft(
+            connected_account_id=self.account_a.id,
+            to_recipients="client@example.com",
+            subject="Timeout",
+            body_plain="Do not automatically retry.",
+            status="local_draft",
+            source="compose",
+        )
+        self.db.add(draft)
+        self.db.commit()
+        self.db.refresh(draft)
+
+        with patch.object(
+            compose_svc.client_service,
+            "get_valid_access_token",
+            return_value="mock_access_token_123",
+        ), patch("httpx.Client.post", side_effect=httpx.TimeoutException("Connection timed out")) as mock_post:
+            with self.assertRaises(GmailSendOutcomeUnknown):
+                compose_svc.send_email_via_gmail(self.account_a, draft)
+
+        mock_post.assert_called_once()
 
 
 if __name__ == "__main__":

@@ -44,6 +44,38 @@ class EmailRepository:
             EmailMessage.gmail_message_id == gmail_message_id
         ).first()
 
+    def reconcile_account_messages(self, account_id: int, retained_gmail_ids: set[str]) -> set[int]:
+        """Delete cached messages absent from a completed Gmail mailbox scan."""
+        messages = self.db.query(EmailMessage).filter(
+            EmailMessage.connected_account_id == account_id
+        ).all()
+        stale_messages = [
+            message for message in messages
+            if message.gmail_message_id not in retained_gmail_ids
+        ]
+        affected_thread_ids = {
+            message.thread_id for message in stale_messages if message.thread_id is not None
+        }
+        for message in stale_messages:
+            self.db.delete(message)
+        if stale_messages:
+            self.db.commit()
+        return affected_thread_ids
+
+    def delete_by_gmail_id(self, account_id: int, gmail_message_id: str) -> Optional[int]:
+        message = self.get_by_account_and_gmail_id(account_id, gmail_message_id)
+        if not message:
+            return None
+        thread_id = message.thread_id
+        self.db.delete(message)
+        self.db.commit()
+        return thread_id
+
+    def count_by_account(self, account_id: int) -> int:
+        return self.db.query(EmailMessage.id).filter(
+            EmailMessage.connected_account_id == account_id
+        ).count()
+
     def upsert_message(
         self,
         account_id: int,

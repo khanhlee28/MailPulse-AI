@@ -393,7 +393,15 @@ const EmailComposer = ({
       if (onSent) onSent(res);
     } catch (err) {
       setShowConfirmModal(false);
-      setStatusMessage({ type: 'error', text: err.response?.data?.detail || 'Không thể gửi email qua Gmail API.' });
+      const detail = err.response?.data?.detail;
+      const outcomeUnknown = detail?.code === 'GMAIL_SEND_OUTCOME_UNKNOWN';
+      if (outcomeUnknown) {
+        setFormData(prev => ({ ...prev, status: 'delivery_unknown' }));
+      }
+      setStatusMessage({
+        type: 'error',
+        text: (typeof detail === 'string' ? detail : detail?.message) || 'Không thể gửi email qua Gmail API.'
+      });
     } finally {
       setIsSending(false);
     }
@@ -401,6 +409,7 @@ const EmailComposer = ({
 
   const selectedAccount = accounts.find(a => String(a.id) === String(formData.connected_account_id));
   const senderDisplay = selectedAccount ? `${selectedAccount.email_address} (${selectedAccount.account_name || 'Gmail'})` : '';
+  const deliveryUnknown = formData.status === 'delivery_unknown';
 
   const getStatusBadge = () => {
     switch (formData.status) {
@@ -408,6 +417,8 @@ const EmailComposer = ({
         return <span style={{ backgroundColor: '#dcfce7', color: '#166534', padding: '3px 10px', borderRadius: '12px', fontSize: '11px', fontWeight: 600 }}>SENT</span>;
       case 'gmail_draft':
         return <span style={{ backgroundColor: '#fef3c7', color: '#92400e', padding: '3px 10px', borderRadius: '12px', fontSize: '11px', fontWeight: 600 }}>GMAIL DRAFT</span>;
+      case 'delivery_unknown':
+        return <span style={{ backgroundColor: '#ffedd5', color: '#9a3412', padding: '3px 10px', borderRadius: '12px', fontSize: '11px', fontWeight: 600 }}>CHECK GMAIL SENT</span>;
       default:
         return <span style={{ backgroundColor: '#f1f5f9', color: '#475569', padding: '3px 10px', borderRadius: '12px', fontSize: '11px', fontWeight: 600 }}>LOCAL DRAFT</span>;
     }
@@ -964,7 +975,7 @@ const EmailComposer = ({
             <button
               type="button"
               onClick={handleSaveToGmail}
-              disabled={isSavingGmail || formData.status === 'sent'}
+              disabled={isSavingGmail || formData.status === 'sent' || deliveryUnknown}
               style={{
                 padding: '9px 16px',
                 borderRadius: '8px',
@@ -973,7 +984,7 @@ const EmailComposer = ({
                 color: '#c2410c',
                 fontSize: '13px',
                 fontWeight: 600,
-                cursor: (isSavingGmail || formData.status === 'sent') ? 'not-allowed' : 'pointer'
+                cursor: (isSavingGmail || formData.status === 'sent' || deliveryUnknown) ? 'not-allowed' : 'pointer'
               }}
             >
               {isSavingGmail ? 'Đang đồng bộ...' : '📥 Lưu lên Gmail'}
@@ -984,23 +995,23 @@ const EmailComposer = ({
             <button
               type="button"
               onClick={handleOpenSendConfirm}
-              disabled={isSending || formData.status === 'sent'}
+              disabled={isSending || formData.status === 'sent' || deliveryUnknown}
               style={{
                 padding: '9px 22px',
                 borderRadius: '8px',
                 border: 'none',
-                backgroundColor: formData.status === 'sent' ? '#94a3b8' : '#2563eb',
+                backgroundColor: formData.status === 'sent' || deliveryUnknown ? '#94a3b8' : '#2563eb',
                 color: '#ffffff',
                 fontSize: '13px',
                 fontWeight: 600,
-                cursor: (isSending || formData.status === 'sent') ? 'not-allowed' : 'pointer',
+                cursor: (isSending || formData.status === 'sent' || deliveryUnknown) ? 'not-allowed' : 'pointer',
                 display: 'flex',
                 alignItems: 'center',
                 gap: '8px',
-                boxShadow: formData.status === 'sent' ? 'none' : '0 4px 6px -1px rgba(37, 99, 235, 0.2)'
+                boxShadow: formData.status === 'sent' || deliveryUnknown ? 'none' : '0 4px 6px -1px rgba(37, 99, 235, 0.2)'
               }}
             >
-              🚀 {formData.status === 'sent' ? 'Đã gửi' : 'Gửi Email'}
+              🚀 {formData.status === 'sent' ? 'Đã gửi' : deliveryUnknown ? 'Kiểm tra Gmail Đã gửi' : 'Gửi Email'}
             </button>
           </div>
         </div>
