@@ -24,8 +24,8 @@ website domain. The final address must come from an actual deployment;
 The website address does not provide DNS control of a sending domain for
 Resend. The code now also supports Brevo with a verified individual sender;
 the Blueprint selects Brevo and records the owner-provided contact email
-`lekhanh051127@gmail.com`. Provider account activation, sender verification,
-API key configuration and real delivery tests remain pending. The sender was
+`lekhanh051127@gmail.com`. Provider sending activation, API key configuration
+and real delivery tests remain pending. The sender was
 verified in Brevo on December 13, 2026, but phone verification is blocking key
 creation. Do not remove
 verification or use fake codes in the cloud demo.
@@ -186,10 +186,12 @@ foreign keys, and indexes. The first migration:
   is used.
 
 Do not point this initial migration at an existing database or use `stamp`
-  without separately verifying its full schema and backup. Existing databases
+without separately verifying its full schema and backup. Existing databases
 created by the former `create_all` bootstrap are intentionally rejected until
-an explicit, reviewed baseline procedure is completed. No PostgreSQL/Neon
-connection or migration has been tested by this repository-only preparation.
+an explicit, reviewed baseline procedure is completed. On December 13, 2026,
+the initial and follow-up migrations were applied to the new isolated Neon
+project recorded in DEPLOYMENT_STATUS.md; schema comparison and reconnect
+persistence passed. Independent backup/restore testing remains pending.
 
 Follow [NEON_POSTGRES_BACKUP.md](./NEON_POSTGRES_BACKUP.md) for a local backup
 and isolated restore procedure. Backups must remain outside Git. The Free
@@ -215,10 +217,10 @@ history window is not a substitute for tested independent backups.
 1. Non-commercial use was confirmed and the Vercel Model Training setting was
    saved Off. Preserve these choices and review any new agreements actually
    presented by a provider.
-2. Owner verification of current account-level billing and quotas before
-   creating any resource. No cloud resource is created here.
-3. Disposable PostgreSQL migration, connection, persistence, backup, and
-   restore tests; no live Neon validation has been performed.
+2. Preserve the verified Free/Hobby choices and recheck billing and quotas
+   before creating additional resources. The isolated Neon project is Free.
+3. Independent PostgreSQL backup and restore tests. Live Neon migration,
+   connection TLS, schema comparison and reconnect persistence already passed.
 4. An automated retention job is not implemented. `BETA_RETENTION_DAYS` is
    not proof that data is automatically deleted; disclosures must remain
    accurate until the job exists and is verified.

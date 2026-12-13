@@ -50,8 +50,8 @@ API key hoặc mật khẩu vào chat/Git.
 Brevo công bố gói Free 300 thư/ngày. Khi gửi từ Gmail hoặc domain chưa xác thực,
 Brevo có thể thay địa chỉ gửi bằng domain của họ; đây là giải pháp tạm thời,
 không bảo đảm thư tới inbox. Cần thử mã xác minh và recovery với hộp thư thật
-trước khi cho người khác đăng ký. Chưa tạo tài khoản, kích hoạt gửi hoặc thử
-gửi qua Brevo trong lần sửa cấu hình này.
+trước khi cho người khác đăng ký. Tài khoản và sender đã được thiết lập;
+xác minh điện thoại, khóa API và gửi thư thật còn chờ theo DEPLOYMENT_STATUS.md.
 
 Nguồn: [tạo sender](https://help.brevo.com/hc/en-us/articles/208836149-Create-a-new-sender-From-name-and-From-email),
 [giới hạn Free](https://help.brevo.com/hc/en-us/articles/208580669-FAQs-What-are-the-limits-of-the-Free-plan),
