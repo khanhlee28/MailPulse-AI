@@ -114,7 +114,7 @@ export default function Landing() {
               {isAuthenticated ? 'Vào hộp thư' : 'Đăng nhập'}
             </button>
             <button type="button" className="landing-btn landing-btn--primary landing-nav-cta" onClick={handleStart}>
-              {isAuthenticated ? 'Mở ứng dụng' : 'Tham gia beta'} <ArrowRight size={15} />
+              {isAuthenticated ? 'Mở ứng dụng' : 'Đăng ký'} <ArrowRight size={15} />
             </button>
             <button
               type="button"
@@ -142,7 +142,7 @@ export default function Landing() {
               <BetaDataWarning />
               <div className="landing-hero-buttons">
                 <button type="button" className="landing-btn landing-btn--primary" onClick={handleStart}>
-                  Tham gia beta riêng tư <ArrowRight size={16} />
+                  Tạo tài khoản <ArrowRight size={16} />
                 </button>
                 <a className="landing-btn landing-btn--outline" href="#preview">
                   <span className="landing-play">▶</span> Xem giao diện

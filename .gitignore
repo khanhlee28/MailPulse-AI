@@ -27,3 +27,4 @@ token*.json
 *.sqlite
 benchmark_results/
 backend/benchmark_results/
+/backups/neon/

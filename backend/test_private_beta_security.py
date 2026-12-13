@@ -373,6 +373,8 @@ def test_production_docs_disabled_and_development_docs_available(monkeypatch, en
     monkeypatch.setattr(settings, "FRONTEND_URL", "https://beta.example.test")
     monkeypatch.setattr(settings, "EXTRA_CORS_ORIGINS", "https://beta.example.test")
     monkeypatch.setattr(settings, "ENVIRONMENT", environment)
+    if environment == "production":
+        monkeypatch.setattr(settings, "AI_PROVIDER", "disabled")
     if environment in {"beta", "private-beta"}:
         monkeypatch.setattr(
             settings,
@@ -382,6 +384,7 @@ def test_production_docs_disabled_and_development_docs_available(monkeypatch, en
         monkeypatch.setattr(settings, "REGISTRATION_INVITES_JSON", "[]")
         monkeypatch.setattr(settings, "AI_PROVIDER", "ollama")
         monkeypatch.setattr(settings, "OLLAMA_BASE_URL", "https://ollama.beta.test")
+        monkeypatch.setattr(settings, "OLLAMA_API_KEY", "test-only-key")
         monkeypatch.setattr(settings, "BETA_OPERATOR_NAME", "Test Beta Operator")
         monkeypatch.setattr(settings, "BETA_SUBPROCESSORS", "Test providers")
         monkeypatch.setattr(settings, "BACKEND_REGION", "Test region")
@@ -418,6 +421,15 @@ def test_health_response_exposes_only_status(api):
     client, _ = api
 
     response = client.get("/health")
+
+    assert response.status_code == 200
+    assert response.json() == {"status": "healthy"}
+
+
+def test_readiness_endpoint_checks_database(api):
+    client, _ = api
+
+    response = client.get("/ready")
 
     assert response.status_code == 200
     assert response.json() == {"status": "healthy"}
@@ -525,7 +537,7 @@ def test_production_password_reset_does_not_create_or_return_token(api, monkeypa
     assert response.status_code == 200
     assert "reset_token" not in response.json()
     assert response.json()["message"] == (
-        "If the email is registered, password reset instructions have been sent."
+        "Password recovery is currently unavailable. Please contact support."
     )
     assert client.post(
         "/api/auth/reset-password",

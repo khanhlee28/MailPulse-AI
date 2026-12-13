@@ -26,7 +26,7 @@ from app.services.gmail_client_service import GmailClientService
 @pytest.fixture
 def sync_context(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "ENVIRONMENT", "development")
-    monkeypatch.setattr(settings, "JWT_SECRET_KEY", "sync-test-signing-key")
+    monkeypatch.setattr(settings, "JWT_SECRET_KEY", "sync-test-signing-key-at-least-32-bytes")
     monkeypatch.setattr(settings, "TOKEN_ENCRYPTION_KEY", Fernet.generate_key().decode())
     monkeypatch.setattr(settings, "AI_PROVIDER", "mock")
 

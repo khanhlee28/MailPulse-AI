@@ -1,6 +1,5 @@
 #!/usr/bin/env bash
-# start.sh — Render startup script
-# Chạy DB init rồi khởi động uvicorn
+# start.sh — Render startup script.
 
 set -e
 
@@ -8,22 +7,25 @@ echo "=== MailPulse AI — Startup ==="
 echo "Environment: ${ENVIRONMENT:-development}"
 echo "Python: $(python --version)"
 
-# Init / migrate database tables only when explicitly enabled for the deployment.
-case "${RUN_DATABASE_INIT:-true}" in
+# Fail before touching the database if Cloud configuration is incomplete.
+python -c "
+from app.core.config import settings
+settings.BACKEND_CORS_ORIGINS
+settings.validate_private_beta_settings()
+"
+
+# Apply versioned database migrations only when explicitly enabled.
+case "${RUN_DATABASE_MIGRATIONS:-false}" in
   true|1|yes)
     echo ""
-    echo ">>> Running database initialization..."
-    python -c "
-from app.db.init_db import init_database
-init_database()
-print('Database ready!')
-"
+    echo ">>> Applying versioned database migrations..."
+    alembic upgrade head
     ;;
   false|0|no)
-    echo ">>> Skipping database initialization (RUN_DATABASE_INIT is disabled)."
+    echo ">>> Skipping database migrations (RUN_DATABASE_MIGRATIONS is disabled)."
     ;;
   *)
-    echo "Invalid RUN_DATABASE_INIT value; use true or false."
+    echo "Invalid RUN_DATABASE_MIGRATIONS value; use true or false."
     exit 1
     ;;
 esac

@@ -52,8 +52,8 @@ class AuthService:
         self.invite_repo = RegistrationInviteRepository(db)
 
     def _generate_token_response(self, user: User) -> TokenResponse:
-        access_token = create_access_token(user.id)
-        refresh_token = create_refresh_token(user.id)
+        access_token = create_access_token(user.id, token_version=user.token_version)
+        refresh_token = create_refresh_token(user.id, token_version=user.token_version)
         
         # Save hashed refresh token to database
         refresh_token_hash = hash_token(refresh_token)
@@ -73,7 +73,14 @@ class AuthService:
         req: RegisterRequest,
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
-    ) -> TokenResponse:
+    ):
+        if settings.public_registration_enabled:
+            from app.services.email_verification_service import EmailVerificationService
+            try:
+                return EmailVerificationService(self.db).register(req)
+            except IntegrityError:
+                self.db.rollback()
+                raise HTTPException(409, "A registration is already in progress. Please try again shortly.") from None
         ensure_beta_email_allowed(req.email)
         invite = require_valid_invite(req.email, req.invite_code)
         if self.invite_repo.has_been_used(invite.code_hash):
@@ -148,6 +155,8 @@ class AuthService:
             )
 
         ensure_beta_email_allowed(user.email)
+        if not user.is_verified:
+            raise HTTPException(status_code=403, detail="Please verify your email before signing in.")
         if not user.is_active:
             raise HTTPException(
                 status_code=status.HTTP_403_FORBIDDEN,
@@ -199,7 +208,7 @@ class AuthService:
             )
 
         user = self.user_repo.get_by_id(token_record.user_id)
-        if not user or not user.is_active:
+        if not user or not user.is_active or not user.is_verified:
             raise HTTPException(
                 status_code=status.HTTP_401_UNAUTHORIZED,
                 detail="User account is inactive or not found",
@@ -208,7 +217,18 @@ class AuthService:
 
         ensure_beta_email_allowed(user.email)
         # Rotate refresh token: revoke current token
-        self.token_repo.revoke(token_hash)
+        if (
+            str(user.id) != payload.get("sub")
+            or type(payload.get("ver", 0)) is not int
+            or payload.get("ver", 0) != user.token_version
+            or not self.token_repo.consume(token_hash)
+        ):
+            self.db.rollback()
+            raise HTTPException(
+                status_code=status.HTTP_401_UNAUTHORIZED,
+                detail="Refresh token is no longer valid. Please sign in again.",
+                headers={"WWW-Authenticate": "Bearer"},
+            )
 
         # Audit log REFRESH_TOKEN
         self.audit_repo.create(
@@ -257,22 +277,32 @@ class AuthService:
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
     ) -> dict:
-        if not (
-            settings.ENVIRONMENT.strip().lower() == "development"
-            and settings.PASSWORD_RESET_TEST_MODE
-        ):
+        test_mode = settings.ENVIRONMENT.strip().lower() == "development" and settings.PASSWORD_RESET_TEST_MODE
+        if not test_mode and not settings.mail_configured:
             return {
-                "message": "If the email is registered, password reset instructions have been sent."
+                "message": "Password recovery is currently unavailable. Please contact support."
             }
 
-        user = self.user_repo.get_by_email(req.email)
+        user = self.db.query(User).filter(User.email == req.email).with_for_update().first()
         reset_token = None
 
-        if user and user.is_active:
+        now = datetime.now(timezone.utc)
+        from app.services.email_verification_service import utc
+        recently_sent = user and user.password_reset_sent_at and now - utc(user.password_reset_sent_at) < timedelta(seconds=60)
+        if user and user.is_active and user.is_verified and not recently_sent:
             reset_token = secrets.token_urlsafe(32)
             user.reset_password_token = hash_token(reset_token)
             user.reset_password_token_expires_at = datetime.now(timezone.utc) + timedelta(minutes=30)
-            self.user_repo.save(user)
+            user.password_reset_sent_at = now
+            if not test_mode:
+                from app.services.transactional_mail_service import TransactionalMailService
+                link = f"{settings.FRONTEND_URL.rstrip('/')}/reset-password#token={reset_token}"
+                TransactionalMailService().send(
+                    recipient=user.email, subject="MailPulse AI — Đặt lại mật khẩu",
+                    text=f"Để đặt lại mật khẩu, mở liên kết sau trong vòng 30 phút:\n{link}\n"
+                         "Liên kết chỉ dùng một lần. Nếu bạn không yêu cầu, hãy bỏ qua email này.",
+                    idempotency_key=f"reset-{user.id}-{hash_token(reset_token)}",
+                )
 
             self.audit_repo.create(
                 action="PASSWORD_RESET_REQUEST",
@@ -299,15 +329,15 @@ class AuthService:
         ip_address: Optional[str] = None,
         user_agent: Optional[str] = None,
     ) -> MessageResponse:
-        if not (
+        if not settings.mail_configured and not (
             settings.ENVIRONMENT.strip().lower() == "development"
             and settings.PASSWORD_RESET_TEST_MODE
         ):
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Not found")
 
-        user = self.user_repo.get_by_reset_token(req.token)
+        user = self.db.query(User).filter(User.reset_password_token == hash_token(req.token)).with_for_update().first()
 
-        if not user or not user.reset_password_token_expires_at:
+        if not user or not user.is_active or not user.is_verified or not user.reset_password_token_expires_at:
             raise HTTPException(
                 status_code=status.HTTP_400_BAD_REQUEST,
                 detail="Invalid or expired password reset token"
@@ -319,13 +349,15 @@ class AuthService:
                 detail="Password reset token has expired"
             )
 
-        user.hashed_password = hash_password(req.new_password)
-        user.reset_password_token = None
-        user.reset_password_token_expires_at = None
-        self.user_repo.save(user)
-
-        # Invalidate all active refresh tokens for security
-        self.token_repo.revoke_all_for_user(user.id)
+        consumed = self.db.query(User).filter(
+            User.id == user.id,
+            User.reset_password_token == hash_token(req.token),
+            User.reset_password_token_expires_at > datetime.now(timezone.utc),
+        ).update({User.reset_password_token: None}, synchronize_session=False)
+        if consumed != 1:
+            self.db.rollback()
+            raise HTTPException(400, "Invalid or expired password reset token")
+        self._replace_password_and_revoke_sessions(user, req.new_password)
 
         # Audit log PASSWORD_RESET
         self.audit_repo.create(
@@ -353,8 +385,7 @@ class AuthService:
                 detail="Current password is incorrect"
             )
 
-        user.hashed_password = hash_password(req.new_password)
-        self.user_repo.save(user)
+        self._replace_password_and_revoke_sessions(user, req.new_password)
 
         # Audit log PASSWORD_CHANGED
         self.audit_repo.create(
@@ -367,4 +398,17 @@ class AuthService:
             details=json.dumps({"status": "success"}),
         )
 
-        return MessageResponse(message="Password changed successfully.")
+        return MessageResponse(message="Password changed. All sessions were signed out; please sign in again.")
+
+    def _replace_password_and_revoke_sessions(self, user: User, new_password: str) -> None:
+        # Commit credentials, version and revocations together with the audit event.
+        self.db.query(User).filter(User.id == user.id).update(
+            {
+                User.hashed_password: hash_password(new_password),
+                User.token_version: User.token_version + 1,
+                User.reset_password_token: None,
+                User.reset_password_token_expires_at: None,
+            },
+            synchronize_session="fetch",
+        )
+        self.token_repo.revoke_all_for_user(user.id, commit=False)

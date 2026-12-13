@@ -24,6 +24,7 @@ from app.schemas.connected_account import OAuthFlowCompleteRequest
 from app.services.auth_service import AuthService
 from app.services.connected_account_service import ConnectedAccountService
 from app.services.registration_invite_service import require_valid_invite
+from app.core.config import settings
 from app.services.google_oauth_service import (
     GOOGLE_CONNECT_SCOPES,
     GoogleOAuthService,
@@ -144,7 +145,7 @@ class OAuthFlowService:
         try:
             token_data = self.google.exchange_code(authorization_code, request.code_verifier)
             claims = self._verify_claims(transaction, token_data)
-            user = self._resolve_login_user(claims, request.invite_code)
+            user = self._resolve_login_user(claims, request.invite_code, accept_terms=request.accept_terms)
         except (ValueError, httpx.HTTPError, GoogleAuthError) as exc:
             self._mark_failed(transaction)
             raise HTTPException(
@@ -274,7 +275,7 @@ class OAuthFlowService:
         claims["email"] = claims["email"].strip().lower()
         return claims
 
-    def _resolve_login_user(self, claims: dict, invite_code: Optional[str] = None) -> User:
+    def _resolve_login_user(self, claims: dict, invite_code: Optional[str] = None, *, accept_terms: bool = False) -> User:
         subject = claims["sub"]
         email = claims["email"]
         ensure_beta_email_allowed(email)
@@ -335,13 +336,20 @@ class OAuthFlowService:
                 detail="Google account ownership requires administrator review.",
             )
 
-        user_id = account.user_id if account else email_owner_id
+        if not account and email_owner_id is not None:
+            raise HTTPException(409, "Google account ownership requires review; email-only linking is disabled.")
+        user_id = account.user_id if account else None
         user = self.db.query(User).filter(User.id == user_id).first() if user_id else None
         if not user:
-            user = email_user
+            if email_user:
+                # A matching email alone does not prove control of the existing
+                # MailPulse account, even when Google's email is verified.
+                raise HTTPException(409, "This email already has a MailPulse account. Sign in using its existing method; automatic linking is disabled.")
         invite = None
         needs_new_user = user is None
-        if needs_new_user:
+        if needs_new_user and settings.public_registration_enabled and not accept_terms:
+            raise HTTPException(400, "Please accept the terms and privacy policy before creating an account.")
+        if needs_new_user and not settings.public_registration_enabled:
             try:
                 invite = require_valid_invite(email, invite_code)
                 invite_repo = RegistrationInviteRepository(self.db)
@@ -363,7 +371,8 @@ class OAuthFlowService:
                     hashed_password=hash_password(secrets.token_urlsafe(48)),
                     full_name=claims.get("name") or email.split("@", 1)[0],
                 )
-                self.db.add(RegistrationInviteUse(code_hash=invite.code_hash))
+                if invite:
+                    self.db.add(RegistrationInviteUse(code_hash=invite.code_hash))
 
             identity = GoogleIdentity(user_id=user.id, provider_subject=subject, email=email)
             self.db.add(identity)

@@ -10,6 +10,7 @@ from app.api.deps import (
     get_client_ip,
     get_user_agent,
     require_beta_consent,
+    require_gmail_integration,
 )
 from app.core.config import settings
 from app.core.rate_limiter import (
@@ -65,7 +66,11 @@ def get_google_login_url(
 @router.post(
     "/connect",
     response_model=GoogleAuthUrlResponse,
-    dependencies=[Depends(rate_limit_google_start), Depends(require_beta_consent)],
+    dependencies=[
+        Depends(rate_limit_google_start),
+        Depends(require_beta_consent),
+        Depends(require_gmail_integration),
+    ],
     summary="Start a browser-bound Gmail connection",
 )
 def connect_google(
@@ -85,7 +90,11 @@ def connect_google(
 @router.post(
     "/connect/complete",
     response_model=ConnectedAccountResponse,
-    dependencies=[Depends(rate_limit_google_completion), Depends(require_beta_consent)],
+    dependencies=[
+        Depends(rate_limit_google_completion),
+        Depends(require_beta_consent),
+        Depends(require_gmail_integration),
+    ],
     summary="Complete Gmail connection for the initiating browser and user",
 )
 def complete_google_connect(

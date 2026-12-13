@@ -273,17 +273,26 @@ export default function AppShell({ children }) {
 
           {/* Runtime AI Engine Status pill */}
           {(() => {
-            const aiProvider = betaStatus?.disclosure?.ai_provider || 'mock'
-            const aiModel = betaStatus?.disclosure?.ai_model
-            const aiEndpoint = betaStatus?.disclosure?.ai_endpoint
+            const disclosure = betaStatus?.disclosure || {}
+            const aiProvider = disclosure.ai_provider || 'unavailable'
+            const aiModel = disclosure.ai_model
             const isOllama = aiProvider === 'ollama'
-            const isLocalOllama = isOllama && (!aiEndpoint || /localhost|127\.0\.0\.1/i.test(aiEndpoint))
-            const engineLabel = isOllama ? (isLocalOllama ? 'Ollama Local AI' : 'Ollama Server AI') : 'Mock Heuristic'
-            const engineBadge = isOllama ? (aiModel || 'ollama') : 'offline'
+            const isMock = aiProvider === 'mock'
+            const isDisabled = aiProvider === 'disabled' || aiProvider === 'unavailable'
+            const engineLabel = isOllama
+              ? 'Ollama hosted (configured)'
+              : isMock
+              ? 'Mock (development only)'
+              : 'AI unavailable'
+            const engineBadge = isOllama ? (aiModel || 'ollama') : isMock ? 'dev' : 'disabled'
             return (
               <div
                 className="sidebar-ollama-pill"
-                title={aiEndpoint ? `AI Endpoint: ${aiEndpoint}` : 'Chạy heuristic nội bộ trên backend'}
+                title={
+                  disclosure.ai_status === 'configured_not_health_checked'
+                    ? 'AI được cấu hình nhưng chưa kiểm chứng runtime.'
+                    : 'AI không khả dụng trong môi trường này.'
+                }
               >
                 <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', width: '100%' }}>
                   <div style={{ display: 'flex', alignItems: 'center', gap: '6px' }}>
@@ -306,7 +315,9 @@ export default function AppShell({ children }) {
                   <ShieldCheck size={11} color={aiProcessingEnabled ? 'var(--success)' : 'var(--warning)'} />
                   <span>
                     {aiProcessingEnabled
-                      ? (isOllama ? (isLocalOllama ? 'AI BẬT • Local' : 'AI BẬT • Remote HTTPS') : 'AI BẬT • Mock')
+                      ? (isOllama ? 'AI BẬT • Hosted' : 'AI BẬT • Development')
+                      : isDisabled
+                      ? 'AI chưa khả dụng'
                       : 'AI đang TẮT (Opt-in)'}
                   </span>
                 </div>

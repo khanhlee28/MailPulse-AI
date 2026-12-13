@@ -210,7 +210,7 @@ def test_full_auth_suite():
 
     # Reset with invalid token
     res = client.post("/api/auth/reset-password", json={
-        "token": "invalid-token-123",
+        "token": "invalid-token-" + "x" * 32,
         "new_password": "ResetPassword789!"
     })
     assert res.status_code == 400

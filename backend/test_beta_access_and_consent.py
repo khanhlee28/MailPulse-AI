@@ -42,6 +42,7 @@ def beta_api(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "REGISTRATION_INVITES_JSON", "[]")
     monkeypatch.setattr(settings, "AI_PROVIDER", "ollama")
     monkeypatch.setattr(settings, "OLLAMA_BASE_URL", "https://ollama.internal:11434")
+    monkeypatch.setattr(settings, "OLLAMA_API_KEY", "test-only-key")
     monkeypatch.setattr(settings, "BETA_OPERATOR_NAME", "MailPulse Beta Team")
     monkeypatch.setattr(settings, "BETA_DATABASE_PROVIDER", "Test PostgreSQL")
     monkeypatch.setattr(settings, "BETA_DATABASE_REGION", "Test region")
@@ -132,7 +133,7 @@ def test_consent_gates_sync_and_ai_until_persisted(beta_api):
     status_response = client.get("/api/beta/consent-status", headers=headers)
     assert status_response.status_code == 200
     assert status_response.json()["has_consent"] is False
-    assert status_response.json()["policy_version"] == "beta-v1.0"
+    assert status_response.json()["policy_version"] == "beta-v1.1"
 
     sync_blocked = client.post("/api/connected-accounts/999/sync/initial", headers=headers)
     ai_blocked = client.post(
@@ -153,7 +154,7 @@ def test_consent_gates_sync_and_ai_until_persisted(beta_api):
     assert accepted.json()["disclosure"]["ai_provider"] == "ollama"
     with sessions() as db:
         consent = db.query(BetaConsent).filter_by(user_id=user_id).one()
-        assert consent.policy_version == "beta-v1.0"
+        assert consent.policy_version == "beta-v1.1"
         assert consent.accepted_at is not None
 
     status_after = client.get("/api/beta/consent-status", headers=headers)
@@ -168,7 +169,7 @@ def test_consent_gates_sync_and_ai_until_persisted(beta_api):
     opt_in = client.put(
         "/api/beta/ai-processing-consent",
         headers=headers,
-        json={"enabled": True, "policy_version": "v1.0"},
+        json={"enabled": True, "policy_version": "v1.1"},
     )
     assert opt_in.status_code == 200
     assert opt_in.json()["enabled"] is True
@@ -327,7 +328,7 @@ def test_user_data_cleanup_deletes_all_owned_beta_records(beta_api):
                     token=hashlib.sha256(b"refresh").hexdigest(),
                     expires_at=datetime.now(timezone.utc) + timedelta(days=1),
                 ),
-                BetaConsent(user_id=user.id, policy_version="beta-v1.0"),
+                BetaConsent(user_id=user.id, policy_version="beta-v1.1"),
                 BetaFeedback(user_id=user.id, message="Delete this feedback"),
                 AuditLog(user_id=user.id, action="TEST_CLEANUP"),
             ]

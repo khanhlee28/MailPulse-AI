@@ -3,16 +3,16 @@ import { Link } from 'react-router-dom'
 
 export default function BetaDataWarning() {
   return (
-    <aside className="beta-data-warning" aria-label="Cảnh báo dữ liệu beta">
+    <aside className="beta-data-warning" aria-label="Thông tin dịch vụ">
       <AlertTriangle size={20} aria-hidden="true" />
       <div>
-        <strong>Beta miễn phí: dữ liệu có thể bị đặt lại hoặc mất.</strong>
+        <strong>MailPulse AI — bản demo đồ án cuối kỳ.</strong>
         <p>
-          Đây là môi trường thử nghiệm ngắn hạn (3–5 người dùng có mã mời), không có backup/PITR được đảm bảo.
-          Không kết nối Gmail chứa thông tin nhạy cảm, thư quan trọng hoặc dữ liệu không thể thay thế.
-          Chỉ tiếp tục nếu bạn đồng ý với rủi ro này.{' '}
+          Phục vụ học tập và trình bày đồ án, phi thương mại. Ưu tiên dùng dữ liệu minh họa;
+          không sử dụng làm nơi lưu trữ duy nhất cho dữ liệu quan trọng. Bản demo có thể chậm hoặc gián đoạn.
+          Trạng thái Gmail và AI hiện tại được công bố trong chính sách quyền riêng tư.{' '}
           <Link to="/privacy" className="beta-data-warning__link">
-            Xem Chính sách bảo mật Beta
+            Xem Chính sách quyền riêng tư
           </Link>
         </p>
       </div>

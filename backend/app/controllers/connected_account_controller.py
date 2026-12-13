@@ -7,6 +7,7 @@ from app.api.deps import (
     get_client_ip,
     get_user_agent,
     require_beta_consent,
+    require_gmail_integration,
 )
 from app.db.session import get_db
 from app.models.user import User
@@ -119,7 +120,7 @@ def disconnect_account(
 @router.post(
     "/{account_id}/reconnect",
     response_model=GoogleAuthUrlResponse,
-    dependencies=[Depends(require_beta_consent)],
+    dependencies=[Depends(require_beta_consent), Depends(require_gmail_integration)],
     summary="Initiate reconnection for a disconnected or expired account"
 )
 def reconnect_account(

@@ -91,11 +91,9 @@ export default function Profile() {
         new_password: passwordForm.newPassword,
         confirm_password: passwordForm.confirmPassword,
       })
-      setPasswordMessage('Password changed successfully!')
-      setPasswordForm({ currentPassword: '', newPassword: '', confirmPassword: '' })
-      setTimeout(() => setPasswordMessage(null), 4000)
+      clearLocalSession()
+      navigate('/login', { replace: true, state: { notice: 'Mật khẩu đã đổi. Các phiên cũ đã bị thu hồi; vui lòng đăng nhập lại.' } })
     } catch (err) {
-      console.error('Change password error:', err)
       const detail = err.response?.data?.detail
       setPasswordError(typeof detail === 'string' ? detail : 'Failed to change password.')
     } finally {

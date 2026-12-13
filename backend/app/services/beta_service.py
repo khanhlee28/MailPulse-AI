@@ -7,6 +7,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.beta import AI_POLICY_VERSION, BETA_POLICY_VERSION
+from app.core.config import settings
 from app.core.security import decrypt_token
 from app.models.analysis import Deadline, EmailAnalysis, ExtractedAction
 from app.models.beta import AIProcessingConsentEvent, BetaConsent, BetaFeedback
@@ -29,12 +30,20 @@ logger = logging.getLogger("mailpulse.beta")
 
 
 def require_ai_processing_enabled(db: Session, user_id: int) -> None:
-    enabled = (
-        db.query(User.ai_processing_enabled)
-        .filter(User.id == user_id)
-        .scalar()
+    user = db.query(User).filter(User.id == user_id).first()
+    latest_event = (
+        db.query(AIProcessingConsentEvent)
+        .filter(AIProcessingConsentEvent.user_id == user_id)
+        .order_by(AIProcessingConsentEvent.id.desc())
+        .first()
     )
-    if not enabled:
+    consent_is_current = (
+        latest_event is not None
+        and latest_event.action == "OPT_IN"
+        and latest_event.enabled
+        and latest_event.policy_version == AI_POLICY_VERSION
+    )
+    if not user or not user.ai_processing_enabled or not consent_is_current:
         from fastapi import HTTPException, status
 
         raise HTTPException(
@@ -42,6 +51,16 @@ def require_ai_processing_enabled(db: Session, user_id: int) -> None:
             detail={
                 "code": "AI_OPT_IN_REQUIRED",
                 "message": "Explicit opt-in is required before email content can be processed by AI.",
+            },
+        )
+    if settings.AI_PROVIDER == "disabled":
+        from fastapi import HTTPException, status
+
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "AI_PROVIDER_UNAVAILABLE",
+                "message": "AI features are disabled in this environment.",
             },
         )
 
@@ -108,7 +127,18 @@ class BetaService:
             .order_by(AIProcessingConsentEvent.id.desc())
             .first()
         )
-        return user.ai_processing_enabled, latest_event.changed_at if latest_event else None
+        consent_is_current = (
+            latest_event is not None
+            and latest_event.action == "OPT_IN"
+            and latest_event.enabled
+            and latest_event.policy_version == AI_POLICY_VERSION
+        )
+        enabled = (
+            user.ai_processing_enabled
+            and consent_is_current
+            and settings.AI_PROVIDER != "disabled"
+        )
+        return enabled, latest_event.changed_at if enabled else None
 
     def set_ai_processing_consent(
         self,
@@ -128,6 +158,16 @@ class BetaService:
                     "message": "Reload the current AI Processing Policy before changing this setting.",
                 },
             )
+        if enabled and settings.AI_PROVIDER == "disabled":
+            from fastapi import HTTPException, status
+
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "code": "AI_PROVIDER_UNAVAILABLE",
+                    "message": "AI features are disabled in this environment; you can still manage email manually.",
+                },
+            )
 
         user = (
             self.db.query(User)
@@ -141,7 +181,18 @@ class BetaService:
             raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="User not found.")
 
         action_name = "OPT_IN" if enabled else "OPT_OUT"
-        if user.ai_processing_enabled != enabled:
+        latest_event = (
+            self.db.query(AIProcessingConsentEvent)
+            .filter(AIProcessingConsentEvent.user_id == user_id)
+            .order_by(AIProcessingConsentEvent.id.desc())
+            .first()
+        )
+        needs_current_opt_in = enabled and (
+            latest_event is None
+            or latest_event.action != "OPT_IN"
+            or latest_event.policy_version != AI_POLICY_VERSION
+        )
+        if user.ai_processing_enabled != enabled or needs_current_opt_in:
             user.ai_processing_enabled = enabled
             changed_at = datetime.now(timezone.utc)
             event = AIProcessingConsentEvent(

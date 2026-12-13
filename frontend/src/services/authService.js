@@ -1,13 +1,14 @@
 import api from './api'
 
 export const AuthService = {
-  async register({ email, password, confirm_password, full_name, invite_code }) {
+  async register({ email, password, confirm_password, full_name, invite_code, accept_terms }) {
     const res = await api.post('/auth/register', {
       email,
       password,
       confirm_password,
       full_name,
       invite_code,
+      accept_terms,
     })
     return res.data
   },
@@ -78,12 +79,13 @@ export const AuthService = {
     return res.data
   },
 
-  async completeGoogleLogin({ state, browser_nonce, code_verifier, invite_code }) {
+  async completeGoogleLogin({ state, browser_nonce, code_verifier, invite_code, accept_terms }) {
     const res = await api.post('/auth/google-login/complete', {
       state,
       browser_nonce,
       code_verifier,
       invite_code,
+      accept_terms,
     })
     return res.data
   },

@@ -13,7 +13,10 @@ from app.models.user import User
 from app.models.connected_account import ConnectedAccount
 from app.models.email import EmailThread, EmailMessage, EmailDraft
 from app.models.persona import Persona
+from app.models.beta import AIProcessingConsentEvent
 from app.models.security import AuditLog
+from app.core.beta import AI_POLICY_VERSION
+from app.core.config import settings
 from app.core.security import hash_password, create_access_token, encrypt_token
 from app.services.gmail_compose_service import GmailComposeService, GmailSendOutcomeUnknown
 
@@ -58,6 +61,28 @@ class TestMilestone8Compose(unittest.TestCase):
         else:
             cls.user_b.ai_processing_enabled = True
             cls.db.commit()
+
+        for user in (cls.user_a, cls.user_b):
+            latest_consent = (
+                cls.db.query(AIProcessingConsentEvent)
+                .filter(AIProcessingConsentEvent.user_id == user.id)
+                .order_by(AIProcessingConsentEvent.id.desc())
+                .first()
+            )
+            if (
+                latest_consent is None
+                or latest_consent.action != "OPT_IN"
+                or latest_consent.policy_version != AI_POLICY_VERSION
+            ):
+                cls.db.add(
+                    AIProcessingConsentEvent(
+                        user_id=user.id,
+                        action="OPT_IN",
+                        enabled=True,
+                        policy_version=AI_POLICY_VERSION,
+                    )
+                )
+        cls.db.commit()
 
         # 2. Setup Connected Accounts
         cls.account_a = cls.db.query(ConnectedAccount).filter(
@@ -550,11 +575,12 @@ class TestMilestone8Compose(unittest.TestCase):
 
     def test_19_smart_reply_provider_metadata_and_mock_warning(self):
         """19. Smart reply response contains provider metadata and mock demo notice."""
-        resp = client.post(
-            f"/api/v1/emails/{self.msg_a.id}/smart-reply",
-            headers=self.headers_a,
-            json={"intent": "Testing provider metadata"}
-        )
+        with patch.object(settings, "AI_PROVIDER", "mock"):
+            resp = client.post(
+                f"/api/v1/emails/{self.msg_a.id}/smart-reply",
+                headers=self.headers_a,
+                json={"intent": "Testing provider metadata"}
+            )
         self.assertEqual(resp.status_code, 200)
         data = resp.json()
         self.assertIn("provider", data)

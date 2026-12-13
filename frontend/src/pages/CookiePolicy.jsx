@@ -26,6 +26,7 @@ export default function CookiePolicy() {
       icon: Database,
       title: '3. Dữ liệu tạm thời trong sessionStorage',
       items: [
+        'mailpulse_registration: email và bằng chứng ràng buộc lần đăng ký với trình duyệt; không lưu mật khẩu hay mã xác minh. Xóa khi xác minh thành công, đăng ký lại hoặc đóng phiên trình duyệt.',
         'mailpulse_oauth_login_<state> và mailpulse_oauth_connect_<state>: lưu tạm browser_nonce và PKCE code_verifier nhằm ràng buộc phiên đăng nhập/liên kết Google OAuth với đúng trình duyệt khởi tạo.',
         'Các khóa này bị xóa ngay lập tức sau khi hoàn tất hoặc hủy luồng OAuth và hết hạn trên backend sau tối đa 10 phút.',
       ],
@@ -34,7 +35,7 @@ export default function CookiePolicy() {
       icon: ShieldOff,
       title: '4. Lưu ý bảo mật & Cách tự dọn lưu trữ trình duyệt',
       items: [
-        'Vì JWT hiện lưu ở localStorage (đặc thù giai đoạn Private Beta), người dùng nên tránh cài tiện ích mở rộng trình duyệt không rõ nguồn gốc và không đăng nhập trên máy tính công cộng.',
+        'JWT hiện lưu ở localStorage và có thể bị truy cập bởi mã chạy trong cùng website nếu có lỗi XSS. Ứng dụng áp dụng làm sạch HTML và CSP; vẫn cần tránh tiện ích không rõ nguồn gốc và không đăng nhập trên máy công cộng.',
         'Khi bạn bấm Đăng xuất hoặc Xóa tài khoản & dữ liệu, hệ thống xóa các khóa phiên khỏi localStorage; bạn cũng có thể xóa thủ công trong phần Site Data / Application Storage của trình duyệt bất kỳ lúc nào.',
       ],
     },
@@ -46,6 +47,7 @@ export default function CookiePolicy() {
       subtitle="Minh bạch việc không dùng cookie theo dõi và chi tiết từng khóa dữ liệu lưu trong localStorage / sessionStorage trên trình duyệt của bạn."
       badgeLabel="Cookie & Lưu trữ cục bộ"
       icon={ShieldCheck}
+      policyId="cookie"
     >
       <div className="privacy-grid">
         {sections.map((section) => {

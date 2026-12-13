@@ -4,7 +4,7 @@ import { AlertCircle, Bot, CheckCircle2, LockKeyhole, ShieldCheck, X } from 'luc
 import { useAuth } from '../hooks/useAuth'
 
 export default function AIOptInModal({ isOpen, onClose, onEnabled }) {
-  const { betaStatus, setAiProcessingConsent, acceptBetaConsent } = useAuth()
+  const { betaStatus, setAiProcessingConsent } = useAuth()
   const [checked, setChecked] = useState(false)
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState('')
@@ -12,17 +12,20 @@ export default function AIOptInModal({ isOpen, onClose, onEnabled }) {
   if (!isOpen) return null
 
   const disclosure = betaStatus?.disclosure || {}
-  const provider = disclosure.ai_provider || 'mock'
-  const endpoint = disclosure.ai_endpoint
-  const policyVersion = betaStatus?.ai_policy_version || 'v1.0'
+  const provider = disclosure.ai_provider || 'unavailable'
+  const aiOptInAvailable = disclosure.ai_opt_in_available === true
+  const policyVersion = betaStatus?.ai_policy_version || 'v1.1'
 
   const handleConfirm = async () => {
     if (!checked || submitting) return
     setSubmitting(true)
     setError('')
     try {
+      if (!aiOptInAvailable) {
+        throw new Error('AI hiện đang tắt hoặc chưa được xác minh; bạn vẫn có thể quản lý email thủ công.')
+      }
       if (betaStatus?.consent_required && !betaStatus?.has_consent) {
-        await acceptBetaConsent()
+        throw new Error('Hãy đọc và chấp nhận thông báo Private Beta trước khi bật AI.')
       }
       await setAiProcessingConsent(true, policyVersion)
       if (onEnabled) onEnabled()
@@ -87,15 +90,14 @@ export default function AIOptInModal({ isOpen, onClose, onEnabled }) {
                 tối đa 4.000 ký tự khi phân tích) và ngữ cảnh ngắn của luồng thư.
               </li>
               <li>
-                <strong>Cấu hình AI hiện tại:</strong> <code>{provider}</code>
-                {endpoint ? (
-                  <>
-                    {' '}
-                    tại <code>{endpoint}</code>
-                  </>
-                ) : (
-                  ' (xử lý heuristic nội bộ, không gửi sang dịch vụ AI bên ngoài)'
-                )}
+                <strong>Trạng thái hiện tại:</strong> <code>{provider}</code>
+                {disclosure.ai_status === 'disabled'
+                  ? ' (AI bị tắt; nội dung email không được gửi tới bộ xử lý AI).'
+                  : disclosure.ai_status === 'configured_not_health_checked'
+                  ? ' (đã cấu hình nhưng chưa kiểm chứng hoạt động thật).'
+                  : disclosure.ai_status === 'development_mock'
+                  ? ' (Mock heuristic chỉ để kiểm thử; không phải AI thật).'
+                  : ' (không xác minh được trạng thái runtime).'}
               </li>
             </ul>
           </div>
@@ -140,7 +142,7 @@ export default function AIOptInModal({ isOpen, onClose, onEnabled }) {
             <input
               type="checkbox"
               checked={checked}
-              disabled={submitting}
+              disabled={submitting || !aiOptInAvailable}
               onChange={(e) => setChecked(e.target.checked)}
             />
             <span>
@@ -170,7 +172,7 @@ export default function AIOptInModal({ isOpen, onClose, onEnabled }) {
             type="button"
             className="btn btn-primary"
             onClick={handleConfirm}
-            disabled={!checked || submitting}
+            disabled={!checked || submitting || !aiOptInAvailable}
           >
             <CheckCircle2 size={16} />
             {submitting ? 'Đang kích hoạt…' : 'Tôi hiểu và Bật phân tích AI'}

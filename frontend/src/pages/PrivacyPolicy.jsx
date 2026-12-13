@@ -5,6 +5,14 @@ import LegalLayout, { usePublicDisclosure } from '../components/LegalLayout'
 
 export default function PrivacyPolicy() {
   const disclosure = usePublicDisclosure()
+  const aiProcessingStatement =
+    disclosure.ai_status === 'disabled'
+      ? 'AI đang bị tắt trên môi trường Cloud; nội dung email không được gửi tới bộ xử lý AI.'
+      : disclosure.ai_status === 'configured_not_health_checked'
+      ? `AI Provider ${disclosure.ai_provider} đã được cấu hình nhưng chưa được kiểm tra hoạt động thực tế; không bật AI cho tới khi cấu hình và bên xử lý được xác minh.`
+      : disclosure.ai_status === 'development_mock'
+      ? 'Môi trường Development dùng Mock heuristic để kiểm thử, không phải AI thật và không được phép cấu hình trên Cloud.'
+      : 'Không thể xác minh trạng thái xử lý AI từ backend; không bật AI cho tới khi trạng thái được xác nhận.'
 
   const sections = [
     {
@@ -13,7 +21,8 @@ export default function PrivacyPolicy() {
       items: [
         `Đơn vị vận hành hệ thống: ${disclosure.operator}.`,
         'Áp dụng cho người dùng truy cập MailPulse AI (bao gồm môi trường Private Beta giới hạn mã mời theo từng địa chỉ email).',
-        'Mọi kết nối Google OAuth chỉ dùng để đồng bộ và đọc/gửi email cơ bản; xử lý AI mặc định TẮT và chỉ kích hoạt khi bạn chủ động bật Opt-in riêng.',
+        'Đăng ký công khai bằng mật khẩu cần xác minh mã gửi tới email trước khi đăng nhập. Đăng nhập Google chỉ xác nhận danh tính; kết nối Gmail là chức năng riêng và bị tắt trên Cloud.',
+        'Email nhận mã xác minh và thư khôi phục được gửi qua nhà cung cấp email giao dịch được khai báo trong danh sách Bên xử lý dữ liệu.',
       ],
     },
     {
@@ -44,8 +53,7 @@ export default function PrivacyPolicy() {
       title: '4. Cam kết không huấn luyện AI & Không chia sẻ thương mại',
       items: [
         'MailPulse AI không bán, không cho thuê và không chia sẻ dữ liệu email của bạn cho bên quảng cáo hoặc bên thứ ba ngoài danh sách Subprocessors công khai.',
-        'Nội dung email không được sử dụng để huấn luyện các mô hình AI công khai.',
-        `Chế độ AI hiện tại của hệ thống: ${disclosure.ai_provider}${disclosure.ai_endpoint ? ` (${disclosure.ai_endpoint})` : ' (chạy heuristic nội bộ, không gửi dữ liệu ra ngoài)'}.`,
+        aiProcessingStatement,
       ],
     },
     {
@@ -53,15 +61,15 @@ export default function PrivacyPolicy() {
       title: '5. Quyền của người dùng',
       items: [
         'Quyền bật/tắt AI độc lập (Opt-in / Opt-out) bất kỳ lúc nào trong Cài đặt tài khoản mà không ảnh hưởng đến đồng bộ, đọc và gửi email thủ công.',
-        'Quyền ngắt kết nối Gmail ngay lập tức: hệ thống thu hồi token với Google và xóa token lưu trữ.',
+        'Khi ngắt kết nối Gmail, hệ thống xóa token lưu trong ứng dụng và thử thu hồi quyền tại Google. Nếu Google không xác nhận thu hồi thành công, bạn cần tự thu hồi trong Google Account.',
         'Quyền xóa toàn bộ dữ liệu cá nhân và tài khoản khỏi PostgreSQL thông qua nút xóa dữ liệu trong Cài đặt tài khoản.',
       ],
     },
     {
       icon: ShieldAlert,
-      title: '6. Khuyến cáo đối với bản thử nghiệm Beta',
+      title: '6. Giới hạn dịch vụ và vận hành',
       items: [
-        'Môi trường Beta sử dụng hạ tầng ngắn hạn, không có cam kết sao lưu định kỳ tự động (PITR). Khuyến cáo chỉ kết nối hộp thư Gmail phụ/thử nghiệm.',
+        'Hạ tầng miễn phí có thể ngủ, chậm hoặc gián đoạn. Chưa có cam kết thời gian hoạt động hoặc backup/restore đã được xác nhận trên môi trường Cloud. Không dùng ứng dụng làm bản lưu duy nhất của dữ liệu quan trọng.',
         'Xem thêm chi tiết tại các trang Chính sách AI, Bên xử lý dữ liệu và Lưu trữ & Xóa dữ liệu ở mục lục bên cạnh.',
       ],
     },
@@ -73,6 +81,7 @@ export default function PrivacyPolicy() {
       subtitle="Minh bạch dữ liệu thu thập tối thiểu, quyền truy cập Google OAuth, cam kết Human-in-the-Loop và quyền kiểm soát dữ liệu của bạn trên MailPulse AI."
       badgeLabel="Quyền riêng tư & Dữ liệu"
       icon={ShieldCheck}
+      policyId="privacy"
     >
       <div className="privacy-grid">
         {sections.map((section) => {

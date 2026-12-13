@@ -17,9 +17,10 @@ export default function ResetPassword() {
   const [error, setError] = useState('')
 
   useEffect(() => {
-    const tokenParam = searchParams.get('token')
+    const tokenParam = new URLSearchParams(window.location.hash.slice(1)).get('token') || searchParams.get('token')
     if (tokenParam) {
       setToken(tokenParam)
+      window.history.replaceState(null, '', '/reset-password')
     }
   }, [searchParams])
 
@@ -52,7 +53,6 @@ export default function ResetPassword() {
       })
       setIsSuccess(true)
     } catch (err) {
-      console.error('Reset password error:', err)
       const detail = err.response?.data?.detail
       if (typeof detail === 'string') {
         setError(detail)

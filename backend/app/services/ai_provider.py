@@ -538,13 +538,15 @@ class MockAIProvider(AIProvider):
 
 
 class OllamaAIProvider(AIProvider):
-    """Local AI provider via Ollama (https://ollama.com). Email content never leaves this machine/network."""
+    """AI provider via a local or hosted Ollama server."""
 
     def __init__(self, base_url: str, model_name: str, timeout: int):
         self.base_url = base_url.rstrip("/")
         self.model_name = model_name
         self.timeout = timeout
         self.url = f"{self.base_url}/api/chat"
+        api_key = (settings.OLLAMA_API_KEY or "").strip()
+        self.headers = {"Authorization": f"Bearer {api_key}"} if api_key else None
 
     def _chat_json(self, system_prompt: str, user_prompt: str, temperature: float) -> dict:
         payload = {
@@ -558,7 +560,7 @@ class OllamaAIProvider(AIProvider):
             ],
         }
         with httpx.Client(timeout=self.timeout) as client:
-            resp = client.post(self.url, json=payload)
+            resp = client.post(self.url, json=payload, headers=self.headers)
             if resp.status_code != 200:
                 logger.error(f"Ollama returned HTTP status {resp.status_code}")
                 raise RuntimeError(f"Ollama error status: {resp.status_code}")
@@ -573,17 +575,14 @@ class OllamaAIProvider(AIProvider):
             parsed = self._chat_json(SYSTEM_INSTRUCTION, f"Analyze this email:\n{user_content}", 0.1)
             return StructuredAIOutput.model_validate(parsed)
         except Exception as e:
-            if settings.is_private_beta:
-                logger.error("Private Beta Ollama analyze request failed: %s", type(e).__name__)
-                raise HTTPException(
-                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                    detail="The configured Private Beta AI provider is unavailable.",
-                ) from e
-            raise
-
-    def _fallback_warning(self) -> str:
-        return ("[Cảnh báo kết nối AI]: Không thể kết nối tới AI local (Ollama); "
-                "hệ thống đã tự động chuyển sang chế độ Demo/Mock ngoại tuyến.")
+            logger.error("Ollama analyze request failed: %s", type(e).__name__)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "code": "AI_PROVIDER_UNAVAILABLE",
+                    "message": "The configured AI provider is unavailable.",
+                },
+            ) from e
 
     def generate_reply(
         self,
@@ -613,29 +612,14 @@ class OllamaAIProvider(AIProvider):
             parsed["is_mock"] = False
             return SmartReplyResponse.model_validate(parsed)
         except Exception as e:
-            if settings.is_private_beta:
-                logger.error("Private Beta Ollama reply request failed: %s", type(e).__name__)
-                raise HTTPException(
-                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                    detail="The configured Private Beta AI provider is unavailable.",
-                ) from e
-            logger.warning(
-                "Ollama generate_reply error: %s, falling back to Mock provider",
-                type(e).__name__,
-            )
-
-        fallback_resp = MockAIProvider().generate_reply(
-            subject=subject, sender=sender, body_text=body_text,
-            thread_context=thread_context, user_intent=user_intent,
-            persona_tone=persona_tone, persona_style=persona_style,
-            preferred_language=preferred_language
-        )
-        fallback_resp.provider = "mock_fallback"
-        fallback_resp.is_mock = True
-        warn = self._fallback_warning()
-        if warn not in fallback_resp.warnings:
-            fallback_resp.warnings.insert(0, warn)
-        return fallback_resp
+            logger.error("Ollama reply request failed: %s", type(e).__name__)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "code": "AI_PROVIDER_UNAVAILABLE",
+                    "message": "The configured AI provider is unavailable.",
+                },
+            ) from e
 
     def generate_compose(
         self,
@@ -661,39 +645,33 @@ class OllamaAIProvider(AIProvider):
             parsed["is_mock"] = False
             return SmartReplyResponse.model_validate(parsed)
         except Exception as e:
-            if settings.is_private_beta:
-                logger.error("Private Beta Ollama compose request failed: %s", type(e).__name__)
-                raise HTTPException(
-                    status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
-                    detail="The configured Private Beta AI provider is unavailable.",
-                ) from e
-            logger.warning(
-                "Ollama generate_compose error: %s, falling back to Mock provider",
-                type(e).__name__,
-            )
-
-        fallback_resp = MockAIProvider().generate_compose(
-            intent=intent, subject=subject, recipient=recipient,
-            persona_tone=persona_tone, persona_style=persona_style,
-            preferred_language=preferred_language
-        )
-        fallback_resp.provider = "mock_fallback"
-        fallback_resp.is_mock = True
-        warn = self._fallback_warning()
-        if warn not in fallback_resp.warnings:
-            fallback_resp.warnings.insert(0, warn)
-        return fallback_resp
+            logger.error("Ollama compose request failed: %s", type(e).__name__)
+            raise HTTPException(
+                status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+                detail={
+                    "code": "AI_PROVIDER_UNAVAILABLE",
+                    "message": "The configured AI provider is unavailable.",
+                },
+            ) from e
 
 
 def get_ai_provider() -> AIProvider:
     """Factory function for instantiating the active AI Provider."""
-    provider_name = (settings.AI_PROVIDER or "mock").lower()
+    provider_name = (settings.AI_PROVIDER or "disabled").lower()
+    if provider_name == "disabled":
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "AI_PROVIDER_UNAVAILABLE",
+                "message": "AI features are disabled in this environment.",
+            },
+        )
     if provider_name == "ollama":
         return OllamaAIProvider(
             base_url=settings.OLLAMA_BASE_URL,
             model_name=settings.OLLAMA_MODEL,
             timeout=settings.OLLAMA_TIMEOUT_SECONDS,
         )
-    if provider_name == "mock" and not settings.is_private_beta:
+    if provider_name == "mock" and not settings.is_cloud_environment:
         return MockAIProvider()
     raise RuntimeError(f"Unsupported AI_PROVIDER for this environment: {provider_name}")

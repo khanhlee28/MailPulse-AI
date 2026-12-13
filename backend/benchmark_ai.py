@@ -122,7 +122,7 @@ def run_benchmark(count: int, provider_name: str, model_name: str, output_dir: s
     results = []
     latencies = []
     valid_schema_count = 0
-    fallback_count = 0
+    mock_output_count = 0
 
     bench_start_time = time.perf_counter()
 
@@ -142,8 +142,8 @@ def run_benchmark(count: int, provider_name: str, model_name: str, output_dir: s
 
             is_mock = getattr(output, "is_mock", False)
             used_provider = getattr(output, "provider", provider_name)
-            if is_mock or used_provider == "mock_fallback":
-                fallback_count += 1
+            if is_mock:
+                mock_output_count += 1
 
             valid_schema_count += 1
             cat = output.primary_category
@@ -204,7 +204,7 @@ def run_benchmark(count: int, provider_name: str, model_name: str, output_dir: s
     throughput_eps = count / total_wall_time if total_wall_time > 0 else 0.0
     throughput_epm = throughput_eps * 60.0
     schema_valid_rate = (valid_schema_count / count) * 100.0 if count > 0 else 0.0
-    fallback_rate = (fallback_count / count) * 100.0 if count > 0 else 0.0
+    mock_output_rate = (mock_output_count / count) * 100.0 if count > 0 else 0.0
 
     # ─── DISPLAY SUMMARY ─────────────────────────────────────────────────────
     print("\n" + "=" * 72)
@@ -219,7 +219,7 @@ def run_benchmark(count: int, provider_name: str, model_name: str, output_dir: s
     print(f" Min / Max Latency       : {min_latency:.3f} s / {max_latency:.3f} s")
     print(f" Throughput              : {throughput_eps:.2f} emails/sec ({throughput_epm:.1f} emails/min)")
     print(f" Schema Validity Rate    : {schema_valid_rate:.1f}% ({valid_schema_count}/{count})")
-    print(f" Fallback to Mock Rate   : {fallback_rate:.1f}% ({fallback_count}/{count})")
+    print(f" Mock Output Rate        : {mock_output_rate:.1f}% ({mock_output_count}/{count})")
     print("=" * 72)
 
     # ─── EXPORT FILES ────────────────────────────────────────────────────────
@@ -247,7 +247,7 @@ def run_benchmark(count: int, provider_name: str, model_name: str, output_dir: s
             "throughput_emails_per_second": round(throughput_eps, 2),
             "throughput_emails_per_minute": round(throughput_epm, 1),
             "schema_validity_percent": round(schema_valid_rate, 2),
-            "fallback_percent": round(fallback_rate, 2),
+            "mock_output_percent": round(mock_output_rate, 2),
         },
         "samples": results,
     }
@@ -284,7 +284,7 @@ def run_benchmark(count: int, provider_name: str, model_name: str, output_dir: s
 | **Độ trễ phân vị 95 (P95)** | {p95_latency:.3f} s / email | Mức trễ trong trường hợp tải cao |
 | **Thông lượng (Throughput)** | **{throughput_epm:.1f} emails/phút** ({throughput_eps:.2f} req/s) | Tốc độ xử lý hàng loạt |
 | **Tỉ lệ Schema JSON hợp lệ** | **{schema_valid_rate:.1f}%** ({valid_schema_count}/{count}) | Tuân thủ schema trích xuất |
-| **Tỉ lệ Fallback về Mock** | {fallback_rate:.1f}% | Xử lý sự cố khi AI offline |
+| **Tỉ lệ đầu ra Mock/Demo** | {mock_output_rate:.1f}% | Provider Mock được chọn rõ ràng; AI thật không âm thầm fallback |
 
 *Tệp dữ liệu chi tiết đã xuất: `{os.path.basename(csv_path)}`*
 """

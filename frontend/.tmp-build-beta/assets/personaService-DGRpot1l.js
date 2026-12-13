@@ -1,1 +1,0 @@
-import{s}from"./index-B6Y3VLnm.js";const n={listPersonas:async()=>(await s.get("/personas")).data,createPersona:async a=>(await s.post("/personas",a)).data,updatePersona:async(a,e)=>(await s.put(`/personas/${a}`,e)).data,deletePersona:async a=>(await s.delete(`/personas/${a}`)).data,setDefaultPersona:async a=>(await s.patch(`/personas/${a}/default`)).data};export{n as p};

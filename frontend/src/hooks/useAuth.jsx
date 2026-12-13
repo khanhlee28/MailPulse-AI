@@ -42,7 +42,6 @@ export const AuthProvider = ({ children }) => {
           setIsLoading(false)
           return
         } catch (err) {
-          console.error('Auto demo login failed:', err)
         }
       }
 
@@ -54,7 +53,6 @@ export const AuthProvider = ({ children }) => {
           localStorage.setItem('mailpulse_user', JSON.stringify(profile))
           await refreshBetaStatus()
         } catch (err) {
-          console.error('Failed to load profile on mount:', err)
           localStorage.removeItem('mailpulse_access_token')
           localStorage.removeItem('mailpulse_refresh_token')
           localStorage.removeItem('mailpulse_user')
@@ -100,15 +98,16 @@ export const AuthProvider = ({ children }) => {
     return data
   }
 
-  const register = async ({ email, password, confirm_password, full_name, invite_code }) => {
+  const register = async ({ email, password, confirm_password, full_name, invite_code, accept_terms }) => {
     const data = await AuthService.register({
       email,
       password,
       confirm_password,
       full_name,
       invite_code,
+      accept_terms,
     })
-    await handleAuthSuccess(data)
+    if (data.access_token) await handleAuthSuccess(data)
     return data
   }
 
@@ -143,7 +142,7 @@ export const AuthProvider = ({ children }) => {
   }
 
   const setAiProcessingConsent = async (enabled, policyVersion) => {
-    const targetVersion = policyVersion || betaStatus?.ai_policy_version || 'v1.0'
+    const targetVersion = policyVersion || betaStatus?.ai_policy_version || 'v1.1'
     const result = await betaService.setAiProcessingConsent(enabled, targetVersion)
     setUser((prev) => {
       if (!prev) return prev

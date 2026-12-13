@@ -24,6 +24,11 @@ def _require_secure_settings() -> Fernet:
             "JWT_SECRET_KEY is missing or still a placeholder. Set a long random value in backend/.env, "
             "e.g. python -c \"import secrets; print(secrets.token_urlsafe(48))\""
         )
+    if settings.is_cloud_environment and (
+        len(settings.JWT_SECRET_KEY.encode()) < 32
+        or settings.JWT_SECRET_KEY.lower().startswith(("replace", "your-", "change"))
+    ):
+        raise RuntimeError("Cloud JWT_SECRET_KEY must be a random secret of at least 32 bytes.")
     key = settings.TOKEN_ENCRYPTION_KEY.strip()
     if key in _PLACEHOLDER_SECRETS:
         raise RuntimeError(
@@ -56,7 +61,7 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
 
 import uuid
 
-def create_access_token(subject: Union[str, Any], expires_delta: Optional[timedelta] = None) -> str:
+def create_access_token(subject: Union[str, Any], expires_delta: Optional[timedelta] = None, *, token_version: int = 0) -> str:
     """Generate JWT Access Token."""
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
@@ -67,12 +72,13 @@ def create_access_token(subject: Union[str, Any], expires_delta: Optional[timede
         "exp": expire,
         "sub": str(subject),
         "type": "access",
+        "ver": token_version,
         "jti": str(uuid.uuid4())
     }
     encoded_jwt = jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)
     return encoded_jwt
 
-def create_refresh_token(subject: Union[str, Any], expires_delta: Optional[timedelta] = None) -> str:
+def create_refresh_token(subject: Union[str, Any], expires_delta: Optional[timedelta] = None, *, token_version: int = 0) -> str:
     """Generate JWT Refresh Token."""
     if expires_delta:
         expire = datetime.now(timezone.utc) + expires_delta
@@ -83,6 +89,7 @@ def create_refresh_token(subject: Union[str, Any], expires_delta: Optional[timed
         "exp": expire,
         "sub": str(subject),
         "type": "refresh",
+        "ver": token_version,
         "jti": str(uuid.uuid4())
     }
     encoded_jwt = jwt.encode(to_encode, settings.JWT_SECRET_KEY, algorithm=settings.JWT_ALGORITHM)

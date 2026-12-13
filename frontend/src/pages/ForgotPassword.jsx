@@ -27,7 +27,6 @@ export default function ForgotPassword() {
       const res = await forgotPassword({ email })
       setSuccessInfo(res)
     } catch (err) {
-      console.error('Forgot password error:', err)
       setError('An error occurred. Please try again.')
     } finally {
       setIsLoading(false)

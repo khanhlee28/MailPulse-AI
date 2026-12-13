@@ -41,7 +41,7 @@ npm install
 npm run dev
 ```
 
-The API documentation is available at `/docs`; `/health` checks the API and database connection.
+The API documentation is available at `/docs`; `/health` checks process liveness and `/ready` checks database readiness.
 
 ## Local AI (Ollama)
 
@@ -49,24 +49,27 @@ When configured with a local Ollama server, AI processing runs on your machine/n
 
 1. Install [Ollama](https://ollama.com) and pull a model, e.g. `ollama pull qwen2.5:3b`.
 2. In `backend/.env` set `AI_PROVIDER=ollama` (see `backend/.env.example` for `OLLAMA_BASE_URL`, `OLLAMA_MODEL`, `OLLAMA_TIMEOUT_SECONDS`).
-3. Restart the backend. If Ollama is unreachable, drafts fall back to the offline Mock provider and are marked `mock_fallback`.
+3. Restart the backend. If Ollama is unreachable, AI requests return an unavailable error; they never fall back to Mock.
 
-`AI_PROVIDER=mock` uses offline heuristics only. In private-beta mode, Ollama failures return an error rather than silently falling back to Mock. A hosted deployment needs a reachable HTTPS Ollama endpoint; protect it with network controls or configure `OLLAMA_API_KEY` as a bearer token. Hosted Ollama receives the email content submitted for AI processing.
+`AI_PROVIDER=mock` uses offline heuristics only and must be selected explicitly for local demos/tests. Cloud defaults to `AI_PROVIDER=disabled`. Local Ollama can use `http://localhost:11434`; never point a cloud backend at a developer's localhost. A hosted Ollama endpoint requires HTTPS and authentication and receives the email content submitted for AI processing.
 
 ## Deployment
 
-- **Backend:** Create a Render Blueprint from the repository root so it reads `render.yaml`. The blueprint configures a fresh PostgreSQL database, `ENVIRONMENT=private-beta`, and `AI_PROVIDER=ollama`. In Render, configure the unsynced variables listed there, including the Ollama HTTPS URL, Google OAuth credentials, Fernet token key, frontend URL, 3–5 allowed tester emails, registration invite hashes, operator/contact details, and subprocessors. Do not put secret values in Git or chat. `start.sh` initializes/migrates the new database by default; only disable it with `RUN_DATABASE_INIT=false` after the target database has been deliberately initialized.
-- **Frontend:** Create a Vercel project with `frontend` as its Root Directory. Add `VITE_API_BASE_URL` with the deployed backend URL ending in `/api`, then deploy.
-- Update Google OAuth's authorized redirect URI to the backend's `/api/google/callback` URL. Add the frontend's final origin to `FRONTEND_URL` and `EXTRA_CORS_ORIGINS` on Render.
-- Before deploying this security update to an existing database, run `python migrate_security_package_a.py` from `backend/` and review the duplicate account IDs. Resolve any conflicts manually, then run `python migrate_security_package_a.py --apply`; startup intentionally fails if the ownership/default-account indexes are missing. This migration does not move or delete account data.
+- The target architecture is Vercel Hobby for the `frontend` root, Render Web Service Free for the `backend` root, and Neon PostgreSQL Free. The Render Blueprint defines only the API; it does not create a database or frontend service.
+- Review [`docs/CLOUD_DEPLOYMENT.md`](docs/CLOUD_DEPLOYMENT.md) before importing the repository. Vercel Hobby currently limits use to personal/non-commercial projects and its terms include source-content/model-training clauses. Do not import or deploy until the project owner confirms eligibility and accepts those terms.
+- Set Vercel's `VITE_API_BASE_URL` to the final Render HTTPS URL ending in `/api`. Production builds reject missing/local API URLs.
+- In Render, configure the Neon PostgreSQL URL with TLS, the final frontend/CORS origin, encryption key, OAuth settings, verified transactional email sender and accurate disclosures. The public configuration uses email/password registration followed by a six-digit email verification code, or Google sign-in. No tester allowlist is required. Keep Gmail and AI disabled on Cloud. See [`docs/PUBLIC_AUTH_SETUP.md`](docs/PUBLIC_AUTH_SETUP.md).
+- Alembic's initial migration creates the 21-table schema only on an empty database. It refuses to modify an existing unversioned schema and has no destructive downgrade. Do not use it to adopt an existing database without a separately reviewed baseline procedure and backup.
+- No cloud service, database, project, GitHub connection, or OAuth client has been created as part of this repository preparation.
 - Google OAuth completion is bound to the initiating browser using PKCE and a browser nonce. The backend stages the authorization code encrypted for at most 10 minutes and exchanges it only after the browser and authenticated user are verified.
 - Quick demo login is disabled by default and is accepted only when `ENVIRONMENT=development`, `DEMO_LOGIN_ENABLED=True`, and `DEMO_USER_EMAIL` names an existing active demo user. Never enable it in production.
 - Add a custom domain in the hosting dashboard only after the domain is registered and its DNS is under your control. Update the frontend API URL, CORS origins, and Google OAuth redirect settings when using custom domains.
 
-## Private beta security limits
+## Authentication and deployment limits
 
-- Every password or first-time Google account registration requires an email-bound, expiring invite. Invite uses are recorded in the database; creating the new `registration_invite_uses` table requires the approved schema initialization/migration on the beta database.
-- Password reset is disabled unless `ENVIRONMENT=development` and `PASSWORD_RESET_TEST_MODE=True`; test reset tokens are returned only in that local-development mode and stored as hashes.
+- `PUBLIC_REGISTRATION_ENABLED=True` enables public registration outside private beta. Password accounts remain unverified until a code is entered in the initiating browser. Code expiry is ten minutes with five incorrect attempts; resending requires a 60-second wait. Private beta/local configurations retain invitation checks when public registration is disabled.
+- Verification and password recovery support Brevo or Resend over HTTPS with a configured API key and verified sender. The free website-domain configuration selects Brevo; sending activation and sender verification must be completed with the provider. Missing mail configuration blocks public startup. Recovery tokens are hashed, expire after 30 minutes and are single use; raw tokens are returned only in explicit local development test mode.
+- Changing/resetting a password increments the user's token version and revokes existing refresh tokens, invalidating old access tokens as well. Google accounts are not automatically merged with password accounts by email alone.
 - Authentication/OAuth rate limits are in-memory and per process. They are not distributed and do not provide a shared limit across multiple service instances.
 - `X-Forwarded-For` is used only when the immediate peer is listed in `TRUSTED_PROXY_IPS`; configure this only with verified proxy addresses/networks.
 - JWTs remain in browser `localStorage`. This is a known XSS exposure and is not a production-security guarantee.

@@ -10,8 +10,9 @@ export default function TermsOfService() {
       icon: UserCheck,
       title: '1. Tài khoản & Phạm vi sử dụng',
       items: [
-        `MailPulse AI được vận hành bởi ${disclosure.operator}. Trong giai đoạn Private Beta, quyền đăng ký chỉ mở cho các địa chỉ email có mã mời hợp lệ hoặc nằm trong danh sách được cấp phép.`,
-        'Bạn chịu trách nhiệm bảo mật thông tin đăng nhập, mã mời và không chia sẻ tài khoản thử nghiệm cho bên thứ ba.',
+        `MailPulse AI được vận hành bởi ${disclosure.operator}. Khi mở đăng ký công khai, tài khoản mật khẩu cần mã xác minh email. Môi trường private beta riêng vẫn có thể yêu cầu mã mời.`,
+        'Bạn chịu trách nhiệm bảo mật mật khẩu, mã xác minh và liên kết khôi phục. Không chia sẻ tài khoản cho người khác.',
+        'Google không tự liên kết với tài khoản mật khẩu chỉ vì trùng email. Nếu email đã được đăng ký, hãy dùng phương thức đăng nhập đã tạo tài khoản đó.',
         'Không sử dụng hệ thống để phát tán thư rác (spam), lừa đảo, tấn công hệ thống hoặc lưu trữ dữ liệu vi phạm pháp luật.',
       ],
     },
@@ -35,9 +36,9 @@ export default function TermsOfService() {
     },
     {
       icon: AlertTriangle,
-      title: '4. Giới hạn trách nhiệm trong giai đoạn thử nghiệm',
+      title: '4. Giới hạn dịch vụ',
       items: [
-        'Dịch vụ Beta được cung cấp theo hiện trạng (“as-is”) trên hạ tầng thử nghiệm, có thể tạm gián đoạn để bảo trì hoặc cập nhật bảo mật.',
+        'Dịch vụ hiện sử dụng hạ tầng miễn phí, có thể gián đoạn do giới hạn tài nguyên, bảo trì hoặc cập nhật bảo mật; chưa có cam kết SLA.',
         'Người dùng được khuyến cáo không kết nối hộp thư Gmail chứa thông tin tài chính, mật khẩu, hợp đồng mật hoặc dữ liệu không thể thay thế trong thời gian thử nghiệm.',
       ],
     },
@@ -46,9 +47,10 @@ export default function TermsOfService() {
   return (
     <LegalLayout
       title="Điều khoản Sử dụng"
-      subtitle="Quy định về tài khoản Private Beta, quyền sở hữu dữ liệu email của người dùng và trách nhiệm kiểm duyệt trước khi gửi thư."
+      subtitle="Quy định về tài khoản, xác minh email, quyền kiểm soát dữ liệu và giới hạn dịch vụ hiện tại."
       badgeLabel="Điều khoản Dịch vụ"
       icon={FileText}
+      policyId="terms"
     >
       <div className="privacy-grid">
         {sections.map((section) => {

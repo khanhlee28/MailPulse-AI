@@ -23,13 +23,13 @@ class UserRepository:
         self.db.refresh(user)
         return user
 
-    def create_pending(self, email: str, hashed_password: str, full_name: Optional[str] = None) -> User:
+    def create_pending(self, email: str, hashed_password: str, full_name: Optional[str] = None, *, is_verified: bool = True) -> User:
         user = User(
             email=email.strip().lower(),
             hashed_password=hashed_password,
             full_name=full_name.strip() if full_name else None,
             is_active=True,
-            is_verified=True,
+            is_verified=is_verified,
         )
         self.db.add(user)
         self.db.flush()

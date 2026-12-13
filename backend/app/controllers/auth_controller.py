@@ -1,4 +1,4 @@
-from typing import Optional
+from typing import Optional, Union
 from fastapi import APIRouter, Depends, HTTPException, Request, status
 from sqlalchemy.orm import Session
 
@@ -14,6 +14,8 @@ from app.core.rate_limiter import (
     rate_limit_login,
     rate_limit_refresh,
     rate_limit_register,
+    rate_limit_verify_email,
+    rate_limit_resend_email,
 )
 from app.core.security import decode_token
 from app.core.config import settings
@@ -28,6 +30,9 @@ from app.schemas.auth import (
     ResetPasswordRequest,
     ChangePasswordRequest,
     MessageResponse,
+    VerificationPendingResponse,
+    VerifyEmailRequest,
+    VerificationSessionRequest,
 )
 from app.services.auth_service import AuthService
 from app.schemas.connected_account import OAuthFlowCompleteRequest
@@ -35,9 +40,34 @@ from app.services.oauth_flow_service import OAuthFlowService
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
+
+@router.get("/config")
+def auth_config():
+    return {
+        "public_registration_enabled": settings.public_registration_enabled,
+        "invite_required": not settings.public_registration_enabled,
+        "email_verification_required": settings.public_registration_enabled,
+        "google_signin_available": bool(settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET),
+        "password_reset_available": settings.mail_configured or (
+            settings.ENVIRONMENT == "development" and settings.PASSWORD_RESET_TEST_MODE
+        ),
+    }
+
+
+@router.post("/verify-email", response_model=MessageResponse, dependencies=[Depends(rate_limit_verify_email)])
+def verify_email(req: VerifyEmailRequest, db: Session = Depends(get_db)):
+    from app.services.email_verification_service import EmailVerificationService
+    return EmailVerificationService(db).verify(req)
+
+
+@router.post("/resend-verification", response_model=MessageResponse, dependencies=[Depends(rate_limit_resend_email)])
+def resend_verification(req: VerificationSessionRequest, db: Session = Depends(get_db)):
+    from app.services.email_verification_service import EmailVerificationService
+    return EmailVerificationService(db).resend(req)
+
 @router.post(
     "/register",
-    response_model=TokenResponse,
+    response_model=Union[TokenResponse, VerificationPendingResponse],
     status_code=status.HTTP_201_CREATED,
     dependencies=[Depends(rate_limit_register)],
     summary="Register a new user account"

@@ -41,6 +41,7 @@ class OAuthFlowCompleteRequest(BaseModel):
     browser_nonce: str = Field(..., min_length=43, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
     code_verifier: str = Field(..., min_length=43, max_length=128, pattern=r"^[A-Za-z0-9._~-]+$")
     invite_code: Optional[str] = None
+    accept_terms: bool = False
 
     @field_validator("invite_code")
     @classmethod

@@ -34,6 +34,7 @@ def ai_opt_in_api(tmp_path, monkeypatch):
     monkeypatch.setattr(settings, "REGISTRATION_INVITES_JSON", "[]")
     monkeypatch.setattr(settings, "AI_PROVIDER", "ollama")
     monkeypatch.setattr(settings, "OLLAMA_BASE_URL", "https://ollama.internal:11434")
+    monkeypatch.setattr(settings, "OLLAMA_API_KEY", "test-only-key")
     monkeypatch.setattr(settings, "BETA_OPERATOR_NAME", "MailPulse Beta Team")
     monkeypatch.setattr(settings, "BETA_DATABASE_PROVIDER", "Neon PostgreSQL")
     monkeypatch.setattr(settings, "BETA_DATABASE_REGION", "Singapore")
@@ -113,7 +114,7 @@ def test_default_off_allows_sync_and_manual_mail_but_blocks_all_ai_without_ollam
     consent_resp = client.post("/api/beta/consent", headers=headers, json={"accepted": True})
     assert consent_resp.status_code == 200
     assert consent_resp.json()["ai_processing_enabled"] is False
-    assert consent_resp.json()["ai_policy_version"] == "v1.0"
+    assert consent_resp.json()["ai_policy_version"] == "v1.1"
 
     # Sync succeeds and MUST NOT invoke Ollama/AI
     with patch.object(GmailClientService, "list_labels", return_value=[]), patch.object(
@@ -175,12 +176,12 @@ def test_opt_in_then_opt_out_records_immutable_events_and_toggles_enforcement(ai
     opt_in_resp = client.put(
         "/api/beta/ai-processing-consent",
         headers=headers,
-        json={"enabled": True, "policy_version": "v1.0"},
+        json={"enabled": True, "policy_version": "v1.1"},
     )
     assert opt_in_resp.status_code == 200
     assert opt_in_resp.json()["enabled"] is True
     assert opt_in_resp.json()["action"] == "OPT_IN"
-    assert opt_in_resp.json()["policy_version"] == "v1.0"
+    assert opt_in_resp.json()["policy_version"] == "v1.1"
     assert opt_in_resp.json()["changed_at"] is not None
 
     with sessions() as db:
@@ -193,7 +194,7 @@ def test_opt_in_then_opt_out_records_immutable_events_and_toggles_enforcement(ai
         assert len(events) == 1
         assert events[0].action == "OPT_IN"
         assert events[0].enabled is True
-        assert events[0].policy_version == "v1.0"
+        assert events[0].policy_version == "v1.1"
         assert events[0].changed_at is not None
         assert db.query(AuditLog).filter_by(user_id=user_id, action="AI_PROCESSING_OPT_IN").count() == 1
 
@@ -230,7 +231,7 @@ def test_opt_in_then_opt_out_records_immutable_events_and_toggles_enforcement(ai
     opt_out_resp = client.put(
         "/api/beta/ai-processing-consent",
         headers=headers,
-        json={"enabled": False, "policy_version": "v1.0"},
+        json={"enabled": False, "policy_version": "v1.1"},
     )
     assert opt_out_resp.status_code == 200
     assert opt_out_resp.json()["enabled"] is False
@@ -272,7 +273,7 @@ def test_private_beta_ollama_analyze_failure_returns_503_without_mock_fallback(a
         client.put(
             "/api/beta/ai-processing-consent",
             headers=headers,
-            json={"enabled": True, "policy_version": "v1.0"},
+            json={"enabled": True, "policy_version": "v1.1"},
         ).status_code
         == 200
     )
@@ -280,4 +281,72 @@ def test_private_beta_ollama_analyze_failure_returns_503_without_mock_fallback(a
     with patch("app.services.ai_provider.OllamaAIProvider._chat_json", side_effect=RuntimeError("Ollama offline")):
         resp = client.post(f"/api/emails/{message_id}/analyze", headers=headers)
         assert resp.status_code == 503
-        assert resp.json()["detail"] == "The configured Private Beta AI provider is unavailable."
+        assert resp.json()["detail"]["code"] == "AI_PROVIDER_UNAVAILABLE"
+
+
+def test_disabled_cloud_ai_cannot_be_opted_in_and_is_not_disclosed_as_mock(
+    ai_opt_in_api, monkeypatch
+):
+    client, sessions = ai_opt_in_api
+    monkeypatch.setattr(settings, "AI_PROVIDER", "disabled")
+    with sessions() as db:
+        user_id, account_id, message_id = _seed_user_with_gmail(db)
+
+    headers = {"Authorization": f"Bearer {create_access_token(user_id)}"}
+    disclosure = client.get("/api/beta/public-disclosure")
+    assert disclosure.status_code == 200
+    assert disclosure.json()["ai_provider"] == "disabled"
+    assert disclosure.json()["ai_status"] == "disabled"
+    assert disclosure.json()["ai_opt_in_available"] is False
+    assert "ai_endpoint" not in disclosure.json()
+
+    assert client.post("/api/beta/consent", headers=headers, json={"accepted": True}).status_code == 200
+    opt_in = client.put(
+        "/api/beta/ai-processing-consent",
+        headers=headers,
+        json={"enabled": True, "policy_version": "v1.1"},
+    )
+    assert opt_in.status_code == 503
+    assert opt_in.json()["detail"]["code"] == "AI_PROVIDER_UNAVAILABLE"
+
+    ai_response = client.post(f"/api/emails/{message_id}/analyze", headers=headers)
+    assert ai_response.status_code == 403
+    assert ai_response.json()["detail"]["code"] == "AI_OPT_IN_REQUIRED"
+
+    manual_draft = client.post(
+        "/api/drafts",
+        headers=headers,
+        json={
+            "connected_account_id": account_id,
+            "to_recipients": "peer@example.com",
+            "subject": "Manual draft while AI is unavailable",
+            "body_plain": "This manual draft does not require AI.",
+        },
+    )
+    assert manual_draft.status_code == 201
+
+
+def test_stale_ai_policy_consent_does_not_authorize_processing(ai_opt_in_api):
+    client, sessions = ai_opt_in_api
+    with sessions() as db:
+        user_id, _, message_id = _seed_user_with_gmail(db)
+        user = db.query(User).filter_by(id=user_id).one()
+        user.ai_processing_enabled = True
+        db.add(
+            AIProcessingConsentEvent(
+                user_id=user_id,
+                action="OPT_IN",
+                enabled=True,
+                policy_version="v1.0",
+            )
+        )
+        db.commit()
+
+    headers = {"Authorization": f"Bearer {create_access_token(user_id)}"}
+    assert client.post("/api/beta/consent", headers=headers, json={"accepted": True}).status_code == 200
+    status = client.get("/api/beta/consent-status", headers=headers)
+    assert status.json()["ai_processing_enabled"] is False
+
+    response = client.post(f"/api/emails/{message_id}/analyze", headers=headers)
+    assert response.status_code == 403
+    assert response.json()["detail"]["code"] == "AI_OPT_IN_REQUIRED"

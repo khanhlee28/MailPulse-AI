@@ -1,21 +1,22 @@
 from typing import Generator
 from sqlalchemy import create_engine
+from sqlalchemy.engine import make_url
 from sqlalchemy.orm import sessionmaker, Session
 from app.core.config import settings
 
-# Supabase / Render free PostgreSQL allows ~20 connections max.
-# Keep pool small to avoid "too many connections" errors. Detect the actual
-# dialect so test databases (for example SQLite) do not receive psycopg options.
+# Keep the cloud PostgreSQL pool conservative for Neon Free. Detect the actual
+# dialect so local SQL Server and test SQLite do not receive psycopg options.
 _database_uri = settings.SQLALCHEMY_DATABASE_URI
-_is_postgres = _database_uri.startswith(("postgresql://", "postgres://"))
-_is_sqlite = _database_uri.startswith("sqlite:")
+_database_backend = make_url(_database_uri).get_backend_name()
+_is_postgres = _database_backend == "postgresql"
+_is_sqlite = _database_backend == "sqlite"
 
 if _is_postgres:
     engine = create_engine(
         _database_uri,
         pool_pre_ping=True,
         pool_size=3,
-        max_overflow=7,       # max 10 total connections
+        max_overflow=2,       # max 5 total connections per backend process
         pool_recycle=1800,    # recycle connections every 30 min
         pool_timeout=30,
         connect_args={

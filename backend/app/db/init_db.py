@@ -18,6 +18,7 @@ from typing import Sequence
 from sqlalchemy import inspect, text
 from app.db.session import engine
 from app.db.base import Base
+from app.core.config import settings
 import app.models  # noqa: F401 – registers all ORM models in metadata
 
 log = logging.getLogger(__name__)
@@ -55,6 +56,13 @@ _EMAIL_DRAFTS_NEW_COLS: Sequence[tuple[str, str, str]] = [
 ]
 
 _USERS_NEW_COLS: Sequence[tuple[str, str, str]] = [
+    ("token_version", "INTEGER DEFAULT 0 NOT NULL", "INT DEFAULT 0 NOT NULL"),
+    ("verification_code_hash", "VARCHAR(64)", "VARCHAR(64) NULL"),
+    ("verification_registration_hash", "VARCHAR(64)", "VARCHAR(64) NULL"),
+    ("verification_expires_at", "TIMESTAMPTZ", "DATETIME2 NULL"),
+    ("verification_sent_at", "TIMESTAMPTZ", "DATETIME2 NULL"),
+    ("password_reset_sent_at", "TIMESTAMPTZ", "DATETIME2 NULL"),
+    ("verification_attempts", "INTEGER DEFAULT 0 NOT NULL", "INT DEFAULT 0 NOT NULL"),
     ("ai_processing_enabled", "BOOLEAN DEFAULT FALSE NOT NULL", "BIT DEFAULT 0 NOT NULL"),
 ]
 
@@ -152,6 +160,38 @@ def _verify_security_indexes() -> None:
         sys.exit(1)
 
 
+def _verify_schema_without_mutation() -> None:
+    """Validate a cloud database without creating or altering existing objects."""
+    inspector = inspect(engine)
+    actual_tables = set(inspector.get_table_names())
+    missing_tables = EXPECTED_TABLES - actual_tables
+    missing_columns: dict[str, set[str]] = {}
+
+    for table_name in EXPECTED_TABLES & actual_tables:
+        expected = set(Base.metadata.tables[table_name].columns.keys())
+        actual = {column["name"] for column in inspector.get_columns(table_name)}
+        if expected - actual:
+            missing_columns[table_name] = expected - actual
+
+    if missing_tables or missing_columns:
+        details = []
+        if missing_tables:
+            details.append(f"missing tables: {', '.join(sorted(missing_tables))}")
+        if missing_columns:
+            details.append(
+                "missing columns: "
+                + "; ".join(
+                    f"{table} ({', '.join(sorted(columns))})"
+                    for table, columns in sorted(missing_columns.items())
+                )
+            )
+        raise RuntimeError(
+            "Cloud database schema is incomplete; no automatic migration was applied ("
+            + "; ".join(details)
+            + ")."
+        )
+
+
 # ---------------------------------------------------------------------------
 # Public entry-point
 # ---------------------------------------------------------------------------
@@ -182,12 +222,28 @@ EXPECTED_TABLES = frozenset({
 
 
 def init_database() -> None:
-    """Create all tables + run lightweight column migrations.
+    """Bootstrap an empty cloud database; never mutate an existing cloud schema.
 
-    Safe to call on every application startup.
+    Local development retains the existing additive initialization behavior.
     """
     db_type = "PostgreSQL" if _is_postgres() else ("SQLite" if _is_sqlite() else "SQL Server")
     log.info("=== Database init — %s ===", db_type)
+
+    if settings.is_cloud_environment:
+        existing_tables = set(inspect(engine).get_table_names())
+        if not existing_tables:
+            log.warning("Cloud database is empty; bootstrapping the initial schema.")
+            Base.metadata.create_all(bind=engine, checkfirst=True)
+        else:
+            log.info("Cloud database is non-empty; skipping all schema-changing operations.")
+
+        _verify_schema_without_mutation()
+        _verify_security_indexes()
+        log.info(
+            "All %d required tables are present and validated without schema changes.",
+            len(EXPECTED_TABLES),
+        )
+        return
 
     # 1. Create any missing tables (checkfirst=True → no error if table exists)
     Base.metadata.create_all(bind=engine, checkfirst=True)

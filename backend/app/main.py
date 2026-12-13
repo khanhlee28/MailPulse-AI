@@ -23,6 +23,10 @@ class SecurityHeadersMiddleware(BaseHTTPMiddleware):
             "Permissions-Policy",
             "camera=(), microphone=(self), geolocation=()",
         )
+        if request.url.path.startswith(("/api/auth", "/api/v1/auth", "/api/google", "/api/v1/google")):
+            response.headers["Cache-Control"] = "no-store"
+            response.headers["Pragma"] = "no-cache"
+            response.headers["Referrer-Policy"] = "no-referrer"
         return response
 
 
@@ -79,7 +83,11 @@ def create_app() -> FastAPI:
     application.include_router(api_router, prefix="/api/v1")
 
     @application.get("/health", tags=["System"])
-    def health_check(db: Session = Depends(get_db)):
+    def health_check():
+        return {"status": "healthy"}
+
+    @application.get("/ready", tags=["System"])
+    def readiness_check(db: Session = Depends(get_db)):
         try:
             db.execute(text("SELECT 1"))
             return {"status": "healthy"}
@@ -94,6 +102,7 @@ def create_app() -> FastAPI:
         response = {
             "message": "Welcome to MailPulse AI API",
             "health_check": "/health",
+            "readiness_check": "/ready",
         }
         if not production:
             response["docs_url"] = "/docs"

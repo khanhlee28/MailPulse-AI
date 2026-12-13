@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Optional
 from sqlalchemy.orm import Session
 from app.models.security import RefreshToken
@@ -30,10 +30,20 @@ class RefreshTokenRepository:
             return True
         return False
 
-    def revoke_all_for_user(self, user_id: int) -> int:
+    def consume(self, token_hash: str) -> bool:
+        """Only one transaction may rotate a live refresh token."""
+        count = self.db.query(RefreshToken).filter(
+            RefreshToken.token == token_hash,
+            RefreshToken.revoked.is_(False),
+            RefreshToken.expires_at > datetime.now(timezone.utc),
+        ).update({"revoked": True}, synchronize_session=False)
+        return count == 1
+
+    def revoke_all_for_user(self, user_id: int, *, commit: bool = True) -> int:
         count = self.db.query(RefreshToken).filter(
             RefreshToken.user_id == user_id,
             RefreshToken.revoked == False
         ).update({"revoked": True})
-        self.db.commit()
+        if commit:
+            self.db.commit()
         return count

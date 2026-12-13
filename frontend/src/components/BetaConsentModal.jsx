@@ -105,8 +105,14 @@ export default function BetaConsentModal({ disclosure, policyVersion, onClose, o
           <h3>3. Human-in-the-Loop &amp; AI Provider thực tế</h3>
           <p>{disclosure.human_in_the_loop}</p>
           <p>
-            AI Provider đang cấu hình: <strong>{disclosure.ai_provider}</strong>
-            {disclosure.ai_endpoint ? ` — ${disclosure.ai_endpoint}` : ''}
+            AI Provider: <strong>{disclosure.ai_provider || 'unavailable'}</strong>
+            {disclosure.ai_status === 'disabled'
+              ? ' (AI đang tắt; các chức năng email thủ công vẫn hoạt động).'
+              : disclosure.ai_status === 'configured_not_health_checked'
+              ? ' (đã cấu hình nhưng chưa kiểm chứng hoạt động thật).'
+              : disclosure.ai_status === 'development_mock'
+              ? ' (Mock chỉ dùng trong development; không phải AI thật).'
+              : ' (không xác minh được trạng thái runtime).'}
           </p>
         </div>
 
@@ -123,8 +129,9 @@ export default function BetaConsentModal({ disclosure, policyVersion, onClose, o
         <div style={sectionStyle}>
           <h3>5. Thời hạn lưu &amp; quyền xóa dữ liệu</h3>
           <p>
-            Dữ liệu được lưu tối đa {disclosure.retention_days} ngày sau khi kết thúc đợt beta.
-            Bạn có thể yêu cầu xóa ngay bằng nút xóa dữ liệu Private Beta trong Cài đặt tài khoản.
+            {disclosure.retention_statement ||
+              'Chưa có retention job tự động; việc dọn dữ liệu sau beta cần được vận hành thủ công.'}{' '}
+            Bạn có thể xóa dữ liệu bằng nút xóa dữ liệu Private Beta trong Cài đặt tài khoản.
           </p>
           <p style={{ fontSize: 12.5, color: 'var(--text-muted)', marginTop: 8 }}>
             <strong>Lưu ý về AI:</strong> Đồng ý kết nối Gmail chỉ phục vụ đồng bộ, đọc và gửi thư thủ công; xử lý AI mặc định TẮT và chỉ bật khi bạn Opt-in riêng.

@@ -9,7 +9,7 @@ def validate_email_str(v: str) -> str:
     if not v:
         raise ValueError("Email cannot be empty")
     cleaned = v.strip().lower()
-    if not re.match(EMAIL_REGEX, cleaned):
+    if len(cleaned) > 254 or not re.fullmatch(EMAIL_REGEX, cleaned):
         raise ValueError("Invalid email address format")
     return cleaned
 
@@ -33,11 +33,21 @@ class UpdateProfileRequest(BaseModel):
     avatar_url: Optional[str] = Field(None, max_length=500)
 
 
-class RegisterRequest(BaseModel):
+class PasswordFields(BaseModel):
+    @field_validator("password", "new_password", "current_password", check_fields=False)
+    @classmethod
+    def bounded_password(cls, value: str) -> str:
+        if len(value.encode("utf-8")) > 72:
+            raise ValueError("Password must not exceed 72 UTF-8 bytes.")
+        return value
+
+
+class RegisterRequest(PasswordFields):
     email: str
     password: str = Field(..., min_length=8, description="Password must be at least 8 characters long")
     confirm_password: Optional[str] = Field(None, description="Optional confirmation password")
     full_name: Optional[str] = Field(None, max_length=255)
+    accept_terms: bool = False
     invite_code: Optional[str] = Field(
         None,
         min_length=32,
@@ -58,7 +68,7 @@ class RegisterRequest(BaseModel):
         return self
 
 
-class LoginRequest(BaseModel):
+class LoginRequest(PasswordFields):
     email: str
     password: str
 
@@ -89,8 +99,8 @@ class ForgotPasswordRequest(BaseModel):
         return validate_email_str(v)
 
 
-class ResetPasswordRequest(BaseModel):
-    token: str
+class ResetPasswordRequest(PasswordFields):
+    token: str = Field(min_length=32, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
     new_password: str = Field(..., min_length=8, description="New password must be at least 8 characters long")
     confirm_password: Optional[str] = Field(None, description="Optional confirmation password")
 
@@ -101,7 +111,7 @@ class ResetPasswordRequest(BaseModel):
         return self
 
 
-class ChangePasswordRequest(BaseModel):
+class ChangePasswordRequest(PasswordFields):
     current_password: str
     new_password: str = Field(..., min_length=8, description="New password must be at least 8 characters long")
     confirm_password: Optional[str] = Field(None, description="Optional confirmation password")
@@ -116,3 +126,19 @@ class ChangePasswordRequest(BaseModel):
 class MessageResponse(BaseModel):
     message: str
     detail: Optional[str] = None
+
+
+class VerificationPendingResponse(BaseModel):
+    verification_required: bool = True
+    registration_token: str
+    expires_in: int = 600
+    resend_after: int = 60
+    message: str = "Nếu có thể đăng ký bằng email này, mã xác minh đã được gửi. Kiểm tra hộp thư và mục spam."
+
+
+class VerificationSessionRequest(ForgotPasswordRequest):
+    registration_token: str = Field(min_length=32, max_length=128, pattern=r"^[A-Za-z0-9_-]+$")
+
+
+class VerifyEmailRequest(VerificationSessionRequest):
+    code: str = Field(pattern=r"^[0-9]{6}$")

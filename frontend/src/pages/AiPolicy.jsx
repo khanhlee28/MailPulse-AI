@@ -4,7 +4,16 @@ import LegalLayout, { usePublicDisclosure } from '../components/LegalLayout'
 
 export default function AiPolicy() {
   const disclosure = usePublicDisclosure()
-  const provider = disclosure.ai_provider || 'mock'
+  const provider = disclosure.ai_provider || 'unavailable'
+  const aiDisabled = disclosure.ai_opt_in_available !== true
+  const providerStatement =
+    disclosure.ai_status === 'disabled'
+      ? 'AI đang bị tắt trên môi trường Cloud. Không gửi nội dung email tới Ollama hay dịch vụ AI khác; các chức năng email thủ công vẫn hoạt động.'
+      : disclosure.ai_status === 'configured_not_health_checked'
+      ? `Nhà cung cấp ${provider} đã được cấu hình nhưng chưa được kiểm chứng bằng dịch vụ thật. Đây là bộ xử lý hosted, không phải AI chạy trên máy người dùng; cần xác minh quyền truy cập, vùng xử lý và subprocessor trước khi bật Opt-in.`
+      : disclosure.ai_status === 'development_mock'
+      ? 'Môi trường Development dùng Mock heuristic để kiểm thử; đây không phải AI thật, không truyền dữ liệu tới LLM và không được phép bật trong Cloud.'
+      : 'Không xác minh được cấu hình AI hiện tại; AI Opt-in bị khóa cho tới khi backend công bố trạng thái runtime.'
 
   const sections = [
     {
@@ -13,7 +22,7 @@ export default function AiPolicy() {
       items: [
         'Mọi tài khoản mới tạo hoặc vừa liên kết Google OAuth đều mặc định TẮT quyền xử lý AI (ai_processing_enabled = False).',
         'Việc kết nối Google OAuth (gmail.readonly, gmail.compose) CHỈ phục vụ đồng bộ, đọc thư và soạn/gửi email thủ công — hoàn toàn không đồng nghĩa với việc đồng ý cho AI đọc nội dung thư.',
-        'Khi chưa bật Opt-in, 100% API AI (phân tích từng thư, phân tích hàng loạt, Smart Reply, AI Compose) bị chặn cứng ngay tại backend với mã lỗi HTTP 403 (AI_OPT_IN_REQUIRED) trước khi tạo payload hay gọi tới mô hình.',
+        'Khi chưa bật Opt-in, API AI bị chặn ở backend trước khi gọi provider. Nếu provider Cloud đang tắt, yêu cầu bật Opt-in bị từ chối và API trả HTTP 503; nếu AI đang bật nhưng chưa có Opt-in hiện hành, API trả HTTP 403.',
         'Mọi thao tác Bật (OPT_IN) hoặc Tắt (OPT_OUT) được ghi nhận thành bản ghi bất biến trong lịch sử đồng ý kèm user_id, hành động, policy_version và timestamp UTC.',
       ],
     },
@@ -21,20 +30,20 @@ export default function AiPolicy() {
       icon: Bot,
       title: '2. Các tác vụ AI được thực hiện khi bạn Opt-in',
       items: [
-        'Tóm tắt và phân loại email: tóm tắt ngắn nội dung, phân loại nhóm ưu tiên (DEADLINE, TASK, MEETING, APPROVAL, NEED_REPLY, NOTIFICATION...).',
-        'Trích xuất công việc & hạn chót: nhận diện action items và cụm thời gian deadline để đưa vào danh sách theo dõi.',
-        'Gợi ý phản hồi & soạn thư (Smart Reply / AI Compose): tạo bản nháp dựa trên nội dung thư, ngữ cảnh luồng thư ngắn và Persona bạn chọn.',
-        'Trau chuốt bản nháp từ giọng nói (Voice-to-Mail): chuyển lời nói thành văn bản chạy trên trình duyệt để điền bản nháp; tùy chọn dùng AI trau chuốt câu chữ chỉ kích hoạt khi bạn đã bật AI Opt-in và bạn luôn tự duyệt trước khi gửi.',
+        'Khi AI được bật trong cấu hình đã công bố và bạn đã Opt-in: tóm tắt/phân loại email và trích xuất action items, deadlines.',
+        'Khi AI được bật trong cấu hình đã công bố và bạn đã Opt-in: gợi ý phản hồi, tạo bản nháp theo ngữ cảnh thư và Persona.',
+        'Voice-to-Mail nhận diện giọng nói trong trình duyệt; việc trau chuốt bằng AI chỉ khả dụng khi provider được bật và bạn đã Opt-in.',
+        'Trong cấu hình Cloud hiện tại khi AI bị tắt, các tác vụ trên không khả dụng; người dùng vẫn đọc, soạn và gửi email thủ công.',
       ],
     },
     {
       icon: Cpu,
       title: '3. Minh bạch chế độ chạy thực tế (Ollama / Mock / Cloud AI)',
       items: [
-        `Nhà cung cấp AI đang cấu hình trên hệ thống hiện tại: ${provider}${disclosure.ai_endpoint ? ` — Endpoint: ${disclosure.ai_endpoint}` : ''}.`,
-        'Chế độ Ollama self-hosted (AI_PROVIDER=ollama): nội dung văn bản email (cắt tối đa 4.000 ký tự khi phân tích, 3.000 ký tự khi gợi ý trả lời) được gửi qua HTTPS tới máy chủ Ollama riêng do đơn vị vận hành kiểm soát.',
-        'Chế độ Mock ngoại tuyến (AI_PROVIDER=mock): sử dụng bộ luật heuristic nội bộ ngay trên backend API, không gửi nội dung email ra bất kỳ dịch vụ LLM bên ngoài nào.',
-        'Cloud AI (nếu tích hợp ở phiên bản sau): sẽ được cập nhật công khai tại đây và trên trang /subprocessors kèm phiên bản chính sách mới để bạn chủ động quyết định bật/tắt lại.',
+        providerStatement,
+        'Nếu dùng Ollama hosted, nội dung email được gửi tới máy chủ từ xa qua HTTPS sau khi Opt-in; không được gọi đó là AI local trên máy người dùng. URL endpoint không được công khai trên trang này.',
+        'Mock provider chỉ dành cho development/testing và bị từ chối trong Cloud; lỗi Ollama trên Cloud trả HTTP 503, không tự chuyển sang Mock hay provider khác.',
+        'Thông tin nhà cung cấp và các bên xử lý phải được cập nhật công khai trước khi mở Opt-in cho một provider mới.',
       ],
     },
     {
@@ -42,7 +51,7 @@ export default function AiPolicy() {
       title: '4. An toàn Prompt & Tắt bất kỳ lúc nào',
       items: [
         'Nội dung email luôn được cô lập như dữ liệu không tin cậy (Untrusted Data) trong system prompt nhằm hạn chế tấn công Prompt Injection.',
-        'Bạn có thể tắt AI ngay lập tức trong trang Hồ sơ cá nhân (/profile) hoặc Tài khoản kết nối (/settings/accounts). Sau khi tắt, tính năng đồng bộ, đọc và gửi email thủ công vẫn hoạt động bình thường.',
+        'Bạn có thể tắt AI trong trang Hồ sơ cá nhân (/profile) hoặc Tài khoản kết nối (/settings/accounts). Khi AI đang bị tắt hoặc chưa xác minh, đồng bộ, đọc và gửi email thủ công vẫn hoạt động bình thường.',
       ],
     },
   ]
@@ -53,19 +62,20 @@ export default function AiPolicy() {
       subtitle="Giải thích rõ cơ chế AI Opt-in mặc định TẮT, các tác vụ phân tích email, sự khác biệt giữa Ollama nội bộ và Cloud AI, cùng dấu vết kiểm soát đồng ý."
       badgeLabel="Minh bạch Trí tuệ Nhân tạo"
       icon={Bot}
+      policyId="ai_processing"
     >
       <div className="legal-callout glass-panel" style={{ marginBottom: 16 }}>
         <ShieldCheck size={16} style={{ verticalAlign: 'text-bottom', marginRight: 6 }} />
-        <strong>Trạng thái triển khai thực tế:</strong> AI Provider = <code>{provider}</code>
-        {disclosure.ai_endpoint ? (
-          <>
-            {' '}
-            · Endpoint = <code>{disclosure.ai_endpoint}</code>
-          </>
-        ) : (
-          ' (heuristic nội bộ trên backend)'
-        )}{' '}
-        · Yêu cầu Opt-in: <strong>Bắt buộc</strong>
+        <strong>Trạng thái triển khai thực tế:</strong> AI Provider = <code>{provider}</code> ·{' '}
+        <strong>
+          {aiDisabled
+            ? 'AI unavailable/disabled'
+            : disclosure.ai_status === 'development_mock'
+            ? 'Mock development only (không phải AI thật)'
+            : 'Đã cấu hình, chưa health-check'}
+        </strong>{' '}
+        ·{' '}
+        Yêu cầu Opt-in: <strong>Bắt buộc</strong>
       </div>
       <div className="privacy-grid">
         {sections.map((section) => {

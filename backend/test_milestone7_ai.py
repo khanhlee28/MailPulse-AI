@@ -65,13 +65,13 @@ def test_milestone7_ai_suite():
     opt_a = client.put(
         "/api/beta/ai-processing-consent",
         headers=headers_a,
-        json={"enabled": True, "policy_version": "v1.0"},
+        json={"enabled": True, "policy_version": "v1.1"},
     )
     assert opt_a.status_code == 200
     opt_b = client.put(
         "/api/beta/ai-processing-consent",
         headers=headers_b,
-        json={"enabled": True, "policy_version": "v1.0"},
+        json={"enabled": True, "policy_version": "v1.1"},
     )
     assert opt_b.status_code == 200
 

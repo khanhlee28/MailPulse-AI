@@ -29,7 +29,7 @@ from app.db.session import get_db
 import app.models
 from app.main import app as fastapi_app
 from app.models.connected_account import ConnectedAccount
-from app.models.security import AuditLog, OAuthTransaction
+from app.models.security import AuditLog, OAuthTransaction, GoogleIdentity
 from app.models.user import User
 from app.repositories.connected_account_repository import ConnectedAccountRepository
 from app.services.connected_account_service import ConnectedAccountService
@@ -232,6 +232,11 @@ def test_identity_migration_preflight_reports_conflicting_rows_without_changing_
 def test_google_login_requires_original_browser_proof_and_uses_one_time_state(api):
     client, sessions = api
     registered_user_id, registered_email, _ = _register(client, "GoogleLogin")
+    # This test exercises a previously bound identity. Email-only linking is
+    # deliberately rejected and covered separately by the public auth tests.
+    with sessions() as db:
+        db.add(GoogleIdentity(user_id=registered_user_id, provider_subject="google-login-subject-1", email=registered_email))
+        db.commit()
     proof = _proof()
     start = client.post(
         "/api/google/login-url",

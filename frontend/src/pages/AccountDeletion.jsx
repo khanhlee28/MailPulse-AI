@@ -16,6 +16,7 @@ export default function AccountDeletion() {
       subtitle="Hướng dẫn tự xóa tài khoản và dữ liệu đã lưu trong MailPulse AI."
       badgeLabel="Yêu cầu xóa dữ liệu"
       icon={Trash2}
+      policyId="account_deletion"
     >
       <div className="privacy-grid">
         <article className="privacy-card glass-panel">

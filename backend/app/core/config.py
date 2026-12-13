@@ -1,7 +1,7 @@
 import os
 import json
 import urllib.parse
-from typing import List, Optional
+from typing import List, Optional, Literal
 from pydantic import model_validator
 from pydantic_settings import BaseSettings
 
@@ -24,7 +24,13 @@ class Settings(BaseSettings):
     BETA_SUBPROCESSORS: str = ""
     BETA_RETENTION_DAYS: int = 30
     PASSWORD_RESET_TEST_MODE: bool = False
+    PUBLIC_REGISTRATION_ENABLED: bool = False
+    RESEND_API_KEY: str = ""
+    MAIL_PROVIDER: Literal["resend", "brevo"] = "resend"
+    BREVO_API_KEY: str = ""
+    MAIL_FROM: str = ""
     TRUSTED_PROXY_IPS: str = ""
+    GMAIL_INTEGRATION_ENABLED: Optional[bool] = None
     
     # ─── PostgreSQL (Supabase / Render) ───────────────────────────────────────
     # Set this on Render/Supabase. Format:
@@ -92,13 +98,15 @@ class Settings(BaseSettings):
                     )
             if origin not in origins:
                 origins.append(origin)
+        if production and not origins:
+            raise RuntimeError("At least one HTTPS frontend origin must be configured for cloud CORS.")
         return origins
 
     # AI Engine Configuration
-    AI_PROVIDER: Optional[str] = None  # defaults to Ollama in private beta, mock in development
+    AI_PROVIDER: Optional[str] = None  # defaults to disabled; configure Ollama explicitly for local use
     AI_TIMEOUT_SECONDS: int = 20
 
-    # Local AI via Ollama (AI_PROVIDER=ollama)
+    # Ollama may be local in development or hosted behind an authenticated endpoint.
     OLLAMA_BASE_URL: str = "http://localhost:11434"
     OLLAMA_API_KEY: Optional[str] = None
     OLLAMA_MODEL: str = "qwen2.5:3b"
@@ -108,13 +116,61 @@ class Settings(BaseSettings):
     @model_validator(mode="after")
     def set_default_ai_provider(self):
         if not self.AI_PROVIDER:
-            self.AI_PROVIDER = "ollama" if self.is_private_beta else "mock"
+            self.AI_PROVIDER = "disabled"
         self.AI_PROVIDER = self.AI_PROVIDER.strip().lower()
         return self
+
+    @model_validator(mode="after")
+    def require_cloud_postgres(self):
+        if not self.is_cloud_environment:
+            return self
+
+        if not self.DATABASE_URL:
+            raise ValueError("DATABASE_URL must be configured for cloud environments.")
+
+        parsed = urllib.parse.urlsplit(self.DATABASE_URL)
+        if (
+            parsed.scheme not in {"postgres", "postgresql", "postgresql+psycopg2"}
+            or not parsed.hostname
+            or parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+        ):
+            raise ValueError("Cloud DATABASE_URL must point to a remote PostgreSQL database.")
+
+        query = urllib.parse.parse_qs(parsed.query)
+        if query.get("sslmode", [""])[0].lower() not in {"require", "verify-ca", "verify-full"}:
+            raise ValueError("Cloud DATABASE_URL must require PostgreSQL TLS with sslmode.")
+        return self
+
+    @property
+    def is_cloud_environment(self) -> bool:
+        return self.ENVIRONMENT.strip().lower() in {
+            "production",
+            "prod",
+            "beta",
+            "private-beta",
+        }
 
     @property
     def is_private_beta(self) -> bool:
         return self.ENVIRONMENT.strip().lower() in {"beta", "private-beta"}
+
+    @property
+    def public_registration_enabled(self) -> bool:
+        return self.PUBLIC_REGISTRATION_ENABLED and not self.is_private_beta
+
+    @property
+    def mail_configured(self) -> bool:
+        api_key = {"resend": self.RESEND_API_KEY, "brevo": self.BREVO_API_KEY}.get(self.MAIL_PROVIDER, "")
+        values = (api_key.strip(), self.MAIL_FROM.strip())
+        return all(value and not value.upper().startswith(("ENTER_", "REPLACE_", "YOUR_")) for value in values)
+
+    @property
+    def gmail_integration_enabled(self) -> bool:
+        if self.is_cloud_environment:
+            return False
+        if self.GMAIL_INTEGRATION_ENABLED is not None:
+            return self.GMAIL_INTEGRATION_ENABLED
+        return True
 
     @property
     def beta_allowed_emails(self) -> List[str]:
@@ -132,6 +188,57 @@ class Settings(BaseSettings):
         return emails
 
     def validate_private_beta_settings(self) -> None:
+        if self.public_registration_enabled:
+            if not self.mail_configured:
+                raise RuntimeError("Public registration requires a configured mail provider API key and MAIL_FROM.")
+            if self.is_cloud_environment:
+                from email.utils import parseaddr
+                sender = parseaddr(self.MAIL_FROM)[1]
+                if (
+                    "@" not in sender or "YOUR-" in sender.upper()
+                    or any(char in self.MAIL_FROM for char in "\r\n")
+                    or (self.MAIL_PROVIDER == "resend" and not self.RESEND_API_KEY.startswith("re_"))
+                ):
+                    raise RuntimeError("Configure a valid provider key and a verified MAIL_FROM sender before public deployment.")
+                if not self.BETA_OPERATOR_NAME.strip() or "@" not in self.BETA_CONTACT_EMAIL:
+                    raise RuntimeError("Public deployment requires an operator name and support email.")
+                if any(value.upper().startswith(("ENTER_", "REPLACE_", "YOUR_")) for value in (
+                    self.BETA_OPERATOR_NAME, self.BETA_CONTACT_EMAIL, self.BETA_SUBPROCESSORS,
+                )):
+                    raise RuntimeError("Replace public disclosure placeholders before deployment.")
+                if not all(value.strip() for value in (
+                    self.BACKEND_REGION, self.BETA_DATABASE_PROVIDER,
+                    self.BETA_DATABASE_REGION, self.BETA_SUBPROCESSORS,
+                )):
+                    raise RuntimeError("Public deployment requires accurate infrastructure disclosures.")
+        if self.is_cloud_environment:
+            if not self.FRONTEND_URL.strip():
+                raise RuntimeError("FRONTEND_URL must be configured for cloud deployments.")
+            if self.AI_PROVIDER not in {"disabled", "ollama"}:
+                raise RuntimeError(
+                    "Cloud deployments support only AI_PROVIDER=disabled or authenticated Ollama; mock is not allowed."
+                )
+            if self.AI_PROVIDER == "ollama":
+                parsed = urllib.parse.urlsplit(self.OLLAMA_BASE_URL)
+                if (
+                    parsed.scheme != "https"
+                    or not parsed.netloc
+                    or parsed.hostname in {"localhost", "127.0.0.1", "::1"}
+                    or parsed.username
+                    or parsed.password
+                    or parsed.query
+                    or parsed.fragment
+                ):
+                    raise RuntimeError(
+                        "Cloud OLLAMA_BASE_URL must be an HTTPS endpoint without embedded credentials, query, or fragment."
+                    )
+                if not (self.OLLAMA_API_KEY or "").strip():
+                    raise RuntimeError(
+                        "Cloud Ollama requires OLLAMA_API_KEY; use AI_PROVIDER=disabled until authenticated access is configured."
+                    )
+                if self.OLLAMA_TIMEOUT_SECONDS <= 0:
+                    raise RuntimeError("OLLAMA_TIMEOUT_SECONDS must be greater than zero.")
+
         if not self.is_private_beta:
             return
         if not 3 <= len(self.beta_allowed_emails) <= 5:
@@ -151,19 +258,6 @@ class Settings(BaseSettings):
         }
         if not invite_emails.issubset(set(self.beta_allowed_emails)):
             raise RuntimeError("Every registration invite email must also be in BETA_ALLOWED_EMAILS.")
-        if self.AI_PROVIDER != "ollama":
-            raise RuntimeError(
-                "Private Beta currently supports only AI_PROVIDER=ollama; mock and unknown providers are not allowed."
-            )
-        parsed = urllib.parse.urlsplit(self.OLLAMA_BASE_URL)
-        if (
-            parsed.scheme != "https"
-            or not parsed.netloc
-            or parsed.hostname in {"localhost", "127.0.0.1", "::1"}
-        ):
-            raise RuntimeError(
-                "Private Beta OLLAMA_BASE_URL must be an HTTPS URL for a reachable, non-local Ollama server."
-            )
         if not self.BETA_OPERATOR_NAME.strip():
             raise RuntimeError("BETA_OPERATOR_NAME must identify the Private Beta operator.")
         if not self.BACKEND_REGION.strip() or not self.BETA_SUBPROCESSORS.strip():
@@ -180,7 +274,6 @@ class Settings(BaseSettings):
             self.BETA_DATABASE_PROVIDER,
             self.BETA_DATABASE_REGION,
             self.BETA_SUBPROCESSORS,
-            self.OLLAMA_BASE_URL,
         )
         if any("replace_with" in value.lower() for value in disclosure_values):
             raise RuntimeError("Replace all Private Beta disclosure placeholders before deployment.")
@@ -189,13 +282,19 @@ class Settings(BaseSettings):
     
     @property
     def SQLALCHEMY_DATABASE_URI(self) -> str:
-        """Return PostgreSQL URI if DATABASE_URL is set, else fall back to SQL Server (local dev)."""
+        """Return the configured database URI without a cloud fallback."""
         if self.DATABASE_URL:
-            # Supabase gives postgres:// — SQLAlchemy needs postgresql://
+            # Select the installed driver explicitly. SQLAlchemy 2.1 defaults
+            # bare postgresql:// URLs to psycopg 3, while this app uses psycopg2.
             url = self.DATABASE_URL
             if url.startswith("postgres://"):
-                url = url.replace("postgres://", "postgresql://", 1)
+                url = url.replace("postgres://", "postgresql+psycopg2://", 1)
+            elif url.startswith("postgresql://"):
+                url = url.replace("postgresql://", "postgresql+psycopg2://", 1)
             return url
+
+        if self.is_cloud_environment:
+            raise RuntimeError("DATABASE_URL is required in cloud environments.")
 
         # ── Local dev: SQL Server via pyodbc ──────────────────────────────────
         try:

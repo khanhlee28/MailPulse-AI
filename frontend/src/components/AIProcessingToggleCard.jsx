@@ -11,14 +11,23 @@ export default function AIProcessingToggleCard() {
   const [feedback, setFeedback] = useState(null)
 
   const changedAt = betaStatus?.ai_consent_changed_at
-  const policyVersion = betaStatus?.ai_policy_version || 'v1.0'
-  const provider = betaStatus?.disclosure?.ai_provider || 'mock'
+  const policyVersion = betaStatus?.ai_policy_version || 'v1.1'
+  const disclosure = betaStatus?.disclosure || {}
+  const provider = disclosure.ai_provider || 'unavailable'
+  const aiOptInAvailable = disclosure.ai_opt_in_available === true
 
   const handleToggleClick = async () => {
     if (updating) return
     setFeedback(null)
 
     if (!aiProcessingEnabled) {
+      if (!aiOptInAvailable) {
+        setFeedback({
+          type: 'error',
+          text: 'AI hiện đang tắt hoặc chưa được xác minh; bạn vẫn có thể quản lý email thủ công.',
+        })
+        return
+      }
       setModalOpen(true)
       return
     }
@@ -71,7 +80,7 @@ export default function AIProcessingToggleCard() {
             role="switch"
             aria-checked={aiProcessingEnabled}
             aria-label="Cho phép AI phân tích nội dung email"
-            disabled={updating}
+            disabled={updating || (!aiProcessingEnabled && !aiOptInAvailable)}
             onClick={handleToggleClick}
             className={`ai-switch-btn ${aiProcessingEnabled ? 'ai-switch-btn--on' : ''}`}
           >
@@ -92,6 +101,13 @@ export default function AIProcessingToggleCard() {
         <div className="ai-toggle-card__meta">
           <span>
             <ShieldCheck size={14} /> AI Provider: <code>{provider}</code>
+            {disclosure.ai_status === 'disabled'
+              ? ' (đang tắt)'
+              : disclosure.ai_status === 'configured_not_health_checked'
+              ? ' (chưa kiểm chứng runtime)'
+              : disclosure.ai_status === 'development_mock'
+              ? ' (Mock development, không phải AI thật)'
+              : ''}
           </span>
           <span>
             <Info size={14} /> Chính sách: <code>{policyVersion}</code>

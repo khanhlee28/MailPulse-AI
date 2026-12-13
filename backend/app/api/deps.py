@@ -23,7 +23,7 @@ def get_client_ip(request: Request) -> Optional[str]:
 
     try:
         peer_ip = ipaddress.ip_address(peer)
-    except ValueError:
+    except (TypeError, ValueError):
         return peer
 
     configured_proxies = [
@@ -47,7 +47,7 @@ def get_client_ip(request: Request) -> Optional[str]:
         return str(peer_ip)
     try:
         forwarded_ips = [ipaddress.ip_address(item.strip()) for item in forwarded.split(",")]
-    except ValueError:
+    except (ValueError, TypeError):
         return str(peer_ip)
 
     for forwarded_ip in reversed(forwarded_ips):
@@ -96,7 +96,7 @@ def get_current_user(
 
     try:
         user_id = int(sub)
-    except ValueError:
+    except (ValueError, TypeError):
         raise HTTPException(
             status_code=status.HTTP_401_UNAUTHORIZED,
             detail="Invalid user identification in token",
@@ -112,6 +112,12 @@ def get_current_user(
             headers={"WWW-Authenticate": "Bearer"},
         )
 
+    if type(payload.get("ver", 0)) is not int or payload.get("ver", 0) != user.token_version:
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="Session expired. Please sign in again.",
+            headers={"WWW-Authenticate": "Bearer"},
+        )
     ensure_beta_email_allowed(user.email)
     return user
 
@@ -123,6 +129,8 @@ def get_current_active_user(
             status_code=status.HTTP_403_FORBIDDEN,
             detail="Inactive user account"
         )
+    if not current_user.is_verified:
+        raise HTTPException(status_code=403, detail="Email verification is required.")
     return current_user
 
 
@@ -147,6 +155,17 @@ def require_beta_consent(
             detail="Private Beta consent is required before Gmail sync or AI features.",
         )
     return current_user
+
+
+def require_gmail_integration() -> None:
+    if not settings.gmail_integration_enabled:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail={
+                "code": "GMAIL_INTEGRATION_UNAVAILABLE",
+                "message": "Gmail integration is disabled in this deployment.",
+            },
+        )
 
 
 def require_ai_processing(

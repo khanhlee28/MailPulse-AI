@@ -33,6 +33,7 @@ export default function ConnectedAccounts() {
   const [notification, setNotification] = useState(null)
   const [betaStatus, setBetaStatus] = useState(null)
   const [betaStatusLoading, setBetaStatusLoading] = useState(true)
+  const [gmailIntegrationEnabled, setGmailIntegrationEnabled] = useState(false)
   const [showConsentModal, setShowConsentModal] = useState(false)
   const [feedbackOpen, setFeedbackOpen] = useState(false)
   const [feedbackText, setFeedbackText] = useState('')
@@ -59,7 +60,10 @@ export default function ConnectedAccounts() {
   useEffect(() => {
     fetchAccounts()
     betaService.getConsentStatus()
-      .then(setBetaStatus)
+      .then((status) => {
+        setBetaStatus(status)
+        setGmailIntegrationEnabled(status.disclosure?.gmail_integration_enabled !== false)
+      })
       .catch((err) => {
         console.error('Failed to load Private Beta status:', err)
         setNotification({
@@ -344,28 +348,30 @@ export default function ConnectedAccounts() {
           </div>
         </div>
 
-        <button
-          type="button"
-          className="btn btn-primary"
-          disabled={isConnecting || betaStatusLoading || !betaStatus}
-          onClick={handleConnectGmail}
-          style={{ height: '40px', padding: '0 18px', gap: '8px' }}
-        >
-          {isConnecting ? (
-            <>
-              <div
-                className="spinner"
-                style={{ width: '14px', height: '14px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%' }}
-              />
-              Connecting...
-            </>
-          ) : (
-            <>
-              <Plus size={16} />
-              {accounts.length > 0 ? 'Connect Another Gmail' : 'Connect Gmail'}
-            </>
-          )}
-        </button>
+        {gmailIntegrationEnabled && (
+          <button
+            type="button"
+            className="btn btn-primary"
+            disabled={isConnecting || betaStatusLoading || !betaStatus}
+            onClick={handleConnectGmail}
+            style={{ height: '40px', padding: '0 18px', gap: '8px' }}
+          >
+            {isConnecting ? (
+              <>
+                <div
+                  className="spinner"
+                  style={{ width: '14px', height: '14px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%' }}
+                />
+                Connecting...
+              </>
+            ) : (
+              <>
+                <Plus size={16} />
+                {accounts.length > 0 ? 'Connect Another Gmail' : 'Connect Gmail'}
+              </>
+            )}
+          </button>
+        )}
       </div>
 
       {/* Standalone AI Processing Opt-in Toggle (strictly separated from Gmail Connect / Disconnect) */}
@@ -373,15 +379,25 @@ export default function ConnectedAccounts() {
         <AIProcessingToggleCard />
       </div>
 
+      {!betaStatusLoading && betaStatus && !gmailIntegrationEnabled && (
+        <div className="beta-tools-card" role="status" style={{ marginBottom: '20px' }}>
+          Gmail integration is disabled for this deployment. No Gmail account can be connected here.
+        </div>
+      )}
+
       {betaStatus?.consent_required && (
         <div className="beta-tools-card">
           <div className="beta-tools-card__header">
             <div>
               <span className="beta-status-badge">PRIVATE BETA</span>
               <strong> AI: {betaStatus.disclosure.ai_provider}</strong>
-              {betaStatus.disclosure.ai_endpoint && (
-                <span className="beta-provider-endpoint"> — {betaStatus.disclosure.ai_endpoint}</span>
-              )}
+              <span>
+                {betaStatus.disclosure.ai_status === 'disabled'
+                  ? ' — đang tắt'
+                  : betaStatus.disclosure.ai_status === 'configured_not_health_checked'
+                  ? ' — đã cấu hình, chưa kiểm chứng runtime'
+                  : ''}
+              </span>
             </div>
             <button type="button" className="btn btn-secondary" onClick={() => setFeedbackOpen((open) => !open)}>
               Báo lỗi / Góp ý Beta
@@ -484,15 +500,17 @@ export default function ConnectedAccounts() {
           <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '440px', margin: '0 auto 28px auto' }}>
             Link your personal, work, or school Gmail accounts to MailPulse AI. You can connect and manage multiple inboxes from one place.
           </p>
-          <button
-            type="button"
-            className="btn btn-primary"
-            disabled={isConnecting || betaStatusLoading || !betaStatus}
-            onClick={handleConnectGmail}
-            style={{ padding: '10px 24px', fontSize: '14px' }}
-          >
-            <Plus size={18} /> Connect Your First Gmail
-          </button>
+          {gmailIntegrationEnabled && (
+            <button
+              type="button"
+              className="btn btn-primary"
+              disabled={isConnecting || betaStatusLoading || !betaStatus}
+              onClick={handleConnectGmail}
+              style={{ padding: '10px 24px', fontSize: '14px' }}
+            >
+              <Plus size={18} /> Connect Your First Gmail
+            </button>
+          )}
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: '16px' }}>
