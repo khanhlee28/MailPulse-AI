@@ -5,7 +5,6 @@ import {
   Mail,
   CheckSquare,
   Clock,
-  ArrowRight,
   RotateCw,
   Inbox,
   Activity,
@@ -20,12 +19,55 @@ import {
   Check,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
+import './Dashboard.css'
 import { analysisService } from '../services/analysisService'
 import { emailService } from '../services/emailService'
 import { syncService } from '../services/syncService'
 import { connectedAccountService } from '../services/connectedAccountService'
 import { actionService } from '../services/actionService'
 import { deadlineService } from '../services/deadlineService'
+
+function EmailActivity({ emails, today, loading, unavailable }) {
+  const dates = Array.from({ length: 7 }, (_, index) => {
+    const date = new Date(today)
+    date.setDate(date.getDate() - 6 + index)
+    return { key: date.toDateString(), label: date.toLocaleDateString('vi-VN', { weekday: 'short' }), count: 0 }
+  })
+  for (const email of emails) {
+    const timestamp = email.internal_date || email.received_at
+    if (!timestamp) continue
+    const day = dates.find(({ key }) => key === new Date(timestamp).toDateString())
+    if (day) day.count += 1
+  }
+  const total = dates.reduce((sum, day) => sum + day.count, 0)
+  const peak = Math.max(1, ...dates.map(({ count }) => count))
+
+  return (
+    <section className="dashboard-panel email-activity">
+      <div className="email-activity-heading">
+        <div><h2>Hoạt động email</h2><p>Từ {emails.length} thư gần nhất</p></div>
+        <span>7 ngày qua</span>
+      </div>
+      {loading || unavailable || !total ? (
+        <div className="email-activity-empty">
+          <Inbox size={25} aria-hidden="true" />
+          <p>{loading ? 'Đang tải hoạt động…' : unavailable ? 'Không tải được dữ liệu email.' : 'Chưa có thư trong khoảng thời gian này.'}</p>
+        </div>
+      ) : (
+        <ul className="email-activity-chart" aria-label="Số thư theo ngày">
+          {dates.map(({ key, label, count }) => (
+            <li key={key}>
+              <span className="email-activity-bar-track" aria-hidden="true">
+                <span style={{ height: `${(count / peak) * 100}%` }} />
+              </span>
+              <strong aria-label={`${count} email`}>{count}</strong><small>{label}</small>
+            </li>
+          ))}
+        </ul>
+      )}
+    </section>
+  )
+}
 
 // Animated counter hook
 function useCounter(target, duration = 450) {
@@ -52,31 +94,19 @@ function useCounter(target, duration = 450) {
 }
 
 // ─── 4 KPI STAT CARD WITH VISUAL PRIORITY HIERARCHY ─────────────────────────
-function KpiStatCard({ icon: Icon, label, value, subtitle, badgeClass, variant = 'neutral', isHot, onClick }) {
+function KpiStatCard({ icon: Icon, label, value, subtitle, onClick }) {
   const animated = useCounter(typeof value === 'number' ? value : 0)
 
   return (
-    <div
-      onClick={onClick}
-      className={`kpi-card ${isHot ? `kpi-card--hot kpi-card--hot-${variant}` : ''}`}
-    >
-      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-        <span className={`office-badge ${badgeClass}`} style={{ gap: '8px', display: 'inline-flex', alignItems: 'center' }}>
-          <Icon size={13} strokeWidth={2.4} />
-          <span>{label}</span>
-        </span>
-        <ArrowUpRight size={14} color="var(--text-dim)" style={{ opacity: 0.6 }} />
-      </div>
-
-      <div style={{ marginTop: '6px' }}>
-        <div style={{ fontSize: '30px', fontWeight: 800, color: 'var(--text-primary)', lineHeight: 1.1, letterSpacing: '-0.03em' }}>
-          {typeof value === 'number' ? animated : value}
-        </div>
-        <div style={{ fontSize: '11.5px', color: 'var(--text-muted)', marginTop: '3px', fontWeight: 500 }}>
-          {subtitle}
-        </div>
-      </div>
-    </div>
+    <button type="button" className="kpi-card" onClick={onClick}>
+      <span className="dashboard-metric-icon"><Icon size={23} aria-hidden="true" /></span>
+      <span className="dashboard-metric-text">
+        <span>{label}</span>
+        <strong>{typeof value === 'number' ? animated : value}</strong>
+        <small>{subtitle}</small>
+      </span>
+      <ArrowUpRight size={15} className="dashboard-metric-arrow" aria-hidden="true" />
+    </button>
   )
 }
 
@@ -87,6 +117,7 @@ export default function Dashboard() {
 
   const [summary, setSummary] = useState(null)
   const [recentEmails, setRecentEmails] = useState([])
+  const [emailLoadFailed, setEmailLoadFailed] = useState(false)
   const [actions, setActions] = useState([])
   const [deadlines, setDeadlines] = useState([])
   const [accounts, setAccounts] = useState([])
@@ -113,6 +144,7 @@ export default function Dashboard() {
         deadlineService.getDeadlines({ status: 'upcoming', limit: 8 }),
       ])
       if (s.status === 'fulfilled') setSummary(s.value)
+      setEmailLoadFailed(e.status === 'rejected')
       if (e.status === 'fulfilled') setRecentEmails(e.value?.items || [])
       if (a.status === 'fulfilled') setAccounts(a.value || [])
       
@@ -249,32 +281,23 @@ export default function Dashboard() {
 
       {/* ─── HÀNG 1: THANH CHÀO MỪNG & TRẠNG THÁI HỆ THỐNG ────────────────── */}
       <div className="dashboard-row-1">
-        <div style={{ display: 'flex', alignItems: 'center', gap: '8px', flexWrap: 'wrap', minWidth: 0 }}>
-          <h1 style={{ fontSize: '16px', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.01em' }}>
-            {greeting}, {(user?.full_name || 'Khánh').split(' ').pop()} 👋
-          </h1>
-          <span className="hide-on-mobile" style={{ color: 'var(--border-strong)', fontSize: '11px' }}>•</span>
-          <div style={{ fontSize: '12.5px', color: 'var(--text-secondary)', display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
-            <span className="hide-on-mobile" style={{ textTransform: 'capitalize', color: 'var(--text-muted)' }}>{dateStr}:</span>
-            <span>
-              <strong>{pendingActionsCount + upcomingDeadlinesCount}</strong> việc cần xử lý hôm nay
-            </span>
-            <span style={{ color: 'var(--border-strong)' }}>•</span>
-            <span>
-              <strong>{approvalCount}</strong> thư chờ duyệt
-            </span>
-          </div>
+        <div className="dashboard-greeting">
+          <time dateTime={currentTime.toLocaleDateString('sv-SE')}>{dateStr}</time>
+          <h1>{greeting}{user?.full_name ? `, ${user.full_name}` : ''}!</h1>
+          <p>{isLoading ? 'Đang tải tổng quan…' : summary
+            ? `Có ${needReplyCount} thư cần phản hồi và ${pendingActionsCount} việc đang chờ xử lý.`
+            : 'Chưa có số liệu tổng quan.'}</p>
         </div>
 
         {/* Nút thao tác nhanh Đồng bộ */}
-        <button
+        {accounts.some((account) => account.connection_status === 'connected' && account.sync_enabled) && <button
           onClick={handleSyncNow}
           disabled={isSyncing}
           className="dashboard-sync-btn"
         >
           <RotateCw size={13} style={{ animation: isSyncing ? 'spin 1s linear infinite' : 'none' }} />
           <span>{isSyncing ? 'Đang đồng bộ...' : 'Đồng bộ email'}</span>
-        </button>
+        </button>}
       </div>
 
       {/* ─── HÀNG 2: 4 THẺ CHỈ SỐ KPI CÓ PHÂN CẤP ƯU TIÊN ─────────────────── */}
@@ -284,9 +307,6 @@ export default function Dashboard() {
           label="Cần phản hồi"
           value={needReplyCount}
           subtitle="Email đang chờ trả lời"
-          badgeClass="office-badge-reply"
-          variant="reply"
-          isHot={needReplyCount > 0}
           onClick={() => navigate('/inbox?category=NEED_REPLY')}
         />
         <KpiStatCard
@@ -294,19 +314,13 @@ export default function Dashboard() {
           label="Cần phê duyệt"
           value={approvalCount}
           subtitle="Yêu cầu trình ký & duyệt"
-          badgeClass="office-badge-approval"
-          variant="approval"
-          isHot={approvalCount > 0}
           onClick={() => navigate('/inbox?category=APPROVAL')}
         />
         <KpiStatCard
           icon={Clock}
-          label="Deadline hôm nay"
+          label="Deadline sắp tới"
           value={upcomingDeadlinesCount}
           subtitle="Hạn chót trong 7 ngày tới"
-          badgeClass="office-badge-deadline"
-          variant="deadline"
-          isHot={upcomingDeadlinesCount > 0}
           onClick={() => navigate('/deadlines')}
         />
         <KpiStatCard
@@ -314,15 +328,13 @@ export default function Dashboard() {
           label="Việc cần làm"
           value={pendingActionsCount}
           subtitle="Hành động được trích xuất"
-          badgeClass="office-badge-task"
-          variant="task"
-          isHot={pendingActionsCount > 0}
           onClick={() => navigate('/actions')}
         />
       </div>
 
       {/* ─── HÀNG 3: KHÔNG GIAN XỬ LÝ TRỰC TIẾP (TỶ LỆ 1.2 : 0.9) ─────────── */}
       <div className="dashboard-row-3">
+        <EmailActivity emails={recentEmails} today={currentTime} loading={isLoading} unavailable={emailLoadFailed} />
 
         {/* CỘT TRÁI: Danh sách Deadline & Việc cần làm (Tự ưu tiên tab có dữ liệu) */}
         <div className="dashboard-panel">
@@ -478,7 +490,7 @@ export default function Dashboard() {
         </div>
 
         {/* CỘT PHẢI: Email cần xử lý ngay */}
-        <div className="dashboard-panel">
+        <div className="dashboard-panel dashboard-priority-panel">
           <div className="dashboard-panel-header">
             <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
               <Sparkles size={14} color="var(--accent-primary)" />
@@ -500,6 +512,8 @@ export default function Dashboard() {
                 <RotateCw size={16} style={{ animation: 'spin 1s linear infinite', margin: '0 auto 8px', display: 'block' }} />
                 Đang quét email ưu tiên...
               </div>
+            ) : emailLoadFailed ? (
+              <p className="dashboard-priority-empty">Không tải được danh sách email.</p>
             ) : urgentEmails.length === 0 ? (
               <div style={{ padding: '36px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', margin: 'auto' }}>
                 <Inbox size={30} style={{ margin: '0 auto 8px', display: 'block', opacity: 0.35 }} />
@@ -513,40 +527,26 @@ export default function Dashboard() {
                 const cat = email.primary_category
                 let badgeClass = 'office-badge-neutral'
                 let badgeLabel = 'Thông báo'
-                if (cat === 'NEED_REPLY') { badgeClass = 'office-badge-reply'; badgeLabel = 'Cần phản hồi' }
+                if (cat === 'IMPORTANT') { badgeClass = 'office-badge-approval'; badgeLabel = 'Quan trọng' }
+                else if (cat === 'MEETING') { badgeClass = 'office-badge-meeting'; badgeLabel = 'Lịch họp' }
+                else if (cat === 'NEED_REPLY') { badgeClass = 'office-badge-reply'; badgeLabel = 'Cần phản hồi' }
                 else if (cat === 'APPROVAL') { badgeClass = 'office-badge-approval'; badgeLabel = 'Chờ duyệt' }
                 else if (cat === 'DEADLINE') { badgeClass = 'office-badge-deadline'; badgeLabel = 'Hạn chót' }
                 else if (cat === 'TASK') { badgeClass = 'office-badge-task'; badgeLabel = 'Công việc' }
 
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={email.id}
                     onClick={() => navigate(`/inbox?selected=${email.id}`)}
                     className="urgent-email-row"
                   >
-                    <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: '8px' }}>
-                      <span style={{ fontSize: '12px', fontWeight: 600, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                        {email.sender_name || email.sender_email}
-                      </span>
-                      <span className={`office-badge ${badgeClass}`} style={{ fontSize: '9.5px' }}>
-                        {badgeLabel}
-                      </span>
-                    </div>
-
-                    <div style={{ fontSize: '12.5px', fontWeight: email.is_read ? 500 : 700, color: 'var(--text-primary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {email.subject || '(Không có tiêu đề)'}
-                    </div>
-
-                    <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                      <div style={{ fontSize: '11px', color: 'var(--text-muted)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: '75%' }}>
-                        {email.snippet ? email.snippet.slice(0, 50) + '...' : ''}
-                      </div>
-                      <span className="urgent-reply-btn">
-                        <span>Trả lời</span>
-                        <ArrowRight size={10} />
-                      </span>
-                    </div>
-                  </div>
+                    <span className="dashboard-priority-sender"><Mail size={16} aria-hidden="true" />{email.sender_name || email.sender_email}</span>
+                    <strong className="dashboard-priority-subject">{email.subject || '(Không có tiêu đề)'}</strong>
+                    <span className="dashboard-priority-snippet">{email.snippet}</span>
+                    <span className={`office-badge ${badgeClass}`}>{badgeLabel}</span>
+                    <ChevronRight size={15} aria-hidden="true" />
+                  </button>
                 )
               })
             )}
@@ -621,7 +621,7 @@ export default function Dashboard() {
           padding: 12px 18px;
           display: flex;
           align-items: center;
-          justifyContent: space-between;
+          justify-content: space-between;
           gap: 12px;
           box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04);
         }
@@ -668,26 +668,6 @@ export default function Dashboard() {
           border-color: var(--accent-primary);
           box-shadow: 0 4px 12px rgba(15, 23, 42, 0.06);
         }
-        .kpi-card--hot {
-          box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06);
-        }
-        .kpi-card--hot-reply {
-          border-color: var(--accent-border);
-          background: linear-gradient(180deg, var(--accent-soft) 0%, var(--bg-surface) 100%);
-        }
-        .kpi-card--hot-approval {
-          border-color: var(--warning-border);
-          background: linear-gradient(180deg, #FFFDF7 0%, #FFFFFF 100%);
-        }
-        .kpi-card--hot-deadline {
-          border-color: var(--danger-border);
-          background: linear-gradient(180deg, #FFFBFB 0%, #FFFFFF 100%);
-        }
-        .kpi-card--hot-task {
-          border-color: var(--accent-border);
-          background: linear-gradient(180deg, var(--accent-soft) 0%, var(--bg-surface) 100%);
-        }
-
         /* Hàng 3: 2 Cột Workspace */
         .dashboard-row-3 {
           display: grid;

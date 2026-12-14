@@ -2,17 +2,15 @@ import React, { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   ArrowRight,
-  Bot,
   CalendarDays,
   CheckSquare,
   Clock3,
-  FileText,
+  PenLine,
   Inbox,
   LayoutDashboard,
   LockKeyhole,
   Mail,
   Menu,
-  Search,
   Send,
   Settings,
   ShieldCheck,
@@ -20,12 +18,12 @@ import {
   X,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
-import BetaDataWarning from '../components/BetaDataWarning'
+import useAuthConfig from '../hooks/useAuthConfig'
 import './Landing.css'
 
 const navigation = [
   { href: '#features', label: 'Tính năng' },
-  { href: '#solutions', label: 'Giải pháp' },
+  { href: '#how-it-works', label: 'Cách hoạt động' },
   { href: '#support', label: 'Hỗ trợ' },
 ]
 
@@ -47,7 +45,7 @@ function DashboardPreview() {
         </div>
         <div className="landing-dash-body">
           <aside className="landing-sidebar" aria-hidden="true">
-            <div className="landing-side-logo"><Mail size={20} /></div>
+            <div className="landing-side-logo"><Mail size={18} /> MailPulse AI</div>
             <div className="landing-side-link landing-side-link--active"><LayoutDashboard size={14} /><span>Tổng quan</span></div>
             <div className="landing-side-link"><Inbox size={14} /><span>Hộp thư</span></div>
             <div className="landing-side-link"><CheckSquare size={14} /><span>Việc cần làm</span></div>
@@ -58,24 +56,26 @@ function DashboardPreview() {
 
           <div className="landing-dash-main">
             <div className="landing-dash-top">
-              <div className="landing-dash-title">Tổng quan</div>
-              <div className="landing-search"><Search size={11} /> Tìm kiếm...</div>
+              <div className="landing-dash-title">Tổng quan hôm nay</div>
+              <span className="landing-preview-tag">Dữ liệu minh họa</span>
             </div>
             <div className="landing-stats">
               <div className="landing-stat"><span className="landing-stat-icon"><Mail size={14} /></span><div><strong>1,284</strong><small>Email đã xử lý</small></div></div>
               <div className="landing-stat"><span className="landing-stat-icon"><CheckSquare size={14} /></span><div><strong>24</strong><small>Việc cần làm</small></div></div>
               <div className="landing-stat"><span className="landing-stat-icon"><CalendarDays size={14} /></span><div><strong>06</strong><small>Deadline sắp tới</small></div></div>
-              <div className="landing-stat"><span className="landing-stat-icon"><Sparkles size={14} /></span><div><strong>AI</strong><small>Phân loại thông minh</small></div></div>
             </div>
             <div className="landing-dash-lower">
               <div className="landing-panel">
-                <h3>Hoạt động email</h3>
-                <div className="landing-chart">
-                  <svg viewBox="0 0 420 150" preserveAspectRatio="none" aria-hidden="true">
-                    <path d="M0 120 C35 108 43 95 78 99 S130 57 164 70 S215 85 245 51 S300 25 328 40 S378 62 420 24" fill="none" stroke="#48664c" strokeWidth="3" strokeLinecap="round" />
-                    <path d="M0 120 C35 108 43 95 78 99 S130 57 164 70 S215 85 245 51 S300 25 328 40 S378 62 420 24 L420 150 L0 150Z" fill="#e8eee4" opacity=".65" />
-                  </svg>
-                </div>
+                <h3>Email quan trọng</h3>
+                {[
+                  ['Kế hoạch dự án Q1', 'Quan trọng'],
+                  ['Cập nhật tiến độ', 'Công việc'],
+                  ['Xác nhận lịch họp', 'Lịch họp'],
+                ].map(([subject, category]) => (
+                  <div className="landing-preview-email" key={subject}>
+                    <Mail size={14} aria-hidden="true" /><span>{subject}</span><small>{category}</small>
+                  </div>
+                ))}
               </div>
               <div className="landing-panel landing-activity-panel">
                 <h3>Trợ lý AI đã giúp</h3>
@@ -96,8 +96,9 @@ export default function Landing() {
   const { isAuthenticated } = useAuth()
   const [menuOpen, setMenuOpen] = useState(false)
 
-  const handleStart = () => navigate(isAuthenticated ? '/inbox' : '/register')
-  const handleLogin = () => navigate(isAuthenticated ? '/inbox' : '/login')
+  const { config } = useAuthConfig()
+  const handleStart = () => navigate(isAuthenticated ? '/dashboard' : config?.password_auth_enabled ? '/register' : '/login')
+  const handleLogin = () => navigate(isAuthenticated ? '/dashboard' : '/login')
 
   return (
     <div className="landing-root" id="top">
@@ -111,10 +112,10 @@ export default function Landing() {
           </nav>
           <div className="landing-nav-actions">
             <button type="button" className="landing-btn landing-btn--outline landing-login" onClick={handleLogin}>
-              {isAuthenticated ? 'Vào hộp thư' : 'Đăng nhập'}
+              {isAuthenticated ? 'Vào tổng quan' : 'Đăng nhập'}
             </button>
             <button type="button" className="landing-btn landing-btn--primary landing-nav-cta" onClick={handleStart}>
-              {isAuthenticated ? 'Mở ứng dụng' : 'Đăng ký'} <ArrowRight size={15} />
+              {isAuthenticated ? 'Mở ứng dụng' : 'Bắt đầu miễn phí'} <ArrowRight size={15} />
             </button>
             <button
               type="button"
@@ -134,24 +135,17 @@ export default function Landing() {
           <div className="landing-container landing-hero-grid">
             <div className="landing-hero-copy">
               <span className="landing-eyebrow"><Sparkles size={14} /> Nền tảng quản lý email thông minh</span>
-              <h1>Kết nối email.<br /><span>Làm việc hiệu quả hơn.</span></h1>
-              <p>
-                MailPulse AI giúp bạn gom nhiều tài khoản Gmail về một nơi, tự động phân loại thư,
-                nhận diện việc cần làm và theo dõi deadline — để không bỏ lỡ điều quan trọng.
-              </p>
-              <BetaDataWarning />
+              <h1>Một hộp thư.<br />Mọi công việc.<br /><span>Thông minh hơn với AI.</span></h1>
+              <p>Gom email, việc cần làm và hạn chót vào một không gian làm việc, từ đọc thư đến chuẩn bị phản hồi.</p>
               <div className="landing-hero-buttons">
                 <button type="button" className="landing-btn landing-btn--primary" onClick={handleStart}>
-                  Tạo tài khoản <ArrowRight size={16} />
+                  {isAuthenticated ? 'Mở tổng quan' : 'Bắt đầu miễn phí'} <ArrowRight size={16} />
                 </button>
                 <a className="landing-btn landing-btn--outline" href="#preview">
                   <span className="landing-play">▶</span> Xem giao diện
                 </a>
               </div>
-              <div className="landing-social-proof">
-                <div className="landing-avatars" aria-hidden="true"><span /><span /><span /><span /></div>
-                <span>Thiết kế cho công việc bận rộn, tập trung và rõ ràng hơn</span>
-              </div>
+              <p className="landing-demo-note">Bản đồ án · Đăng nhập bằng Google. Đồng bộ Gmail và AI được giới thiệu bằng dữ liệu minh họa.</p>
             </div>
             <DashboardPreview />
           </div>
@@ -171,45 +165,32 @@ export default function Landing() {
             <div><h2>Theo dõi deadline</h2><p>Tách hạn chót và việc cần làm từ email để bạn chủ động xử lý.</p></div>
           </article>
           <article className="landing-feature">
-            <div className="landing-feature-icon"><Bot size={23} /></div>
-            <div><h2>Soạn thư cùng AI</h2><p>Gợi ý phản hồi theo phong cách phù hợp, bạn luôn là người duyệt cuối.</p></div>
+            <div className="landing-feature-icon"><PenLine size={23} /></div>
+            <div><h2>Soạn thư cùng AI</h2><p>Gợi ý phản hồi theo giọng văn phù hợp với từng email.</p></div>
+          </article>
+          <article className="landing-feature">
+            <div className="landing-feature-icon"><ShieldCheck size={23} /></div>
+            <div><h2>Bạn luôn kiểm soát</h2><p>Bạn xem lại nội dung và quyết định khi nào gửi thư.</p></div>
           </article>
         </section>
 
-        <section className="landing-container landing-solutions" id="solutions">
-          <div className="landing-product-preview" aria-label="Minh họa màn hình soạn thư">
-            <div className="landing-product-sidebar">
-              <Mail size={17} /><LayoutDashboard size={16} /><Inbox size={16} /><CheckSquare size={16} /><Settings size={16} />
-            </div>
-            <div className="landing-product-content">
-              <h2>Soạn thư với AI</h2>
-              <div className="landing-template-search"><Search size={13} /> Viết nội dung email...</div>
-              <div className="landing-template-tabs"><b>Trang trọng</b><span>Thân thiện</span><span>Ngắn gọn</span></div>
-              <div className="landing-template-cards">
-                <div><FileText size={17} /><b>Phản hồi công việc</b><small>Rõ ràng, chuyên nghiệp</small></div>
-                <div><Bot size={17} /><b>Điều chỉnh giọng văn</b><small>Theo ngữ cảnh của bạn</small></div>
-                <div><ShieldCheck size={17} /><b>Bạn duyệt trước</b><small>Không tự gửi email</small></div>
-              </div>
-            </div>
-          </div>
-          <div className="landing-solutions-copy">
-            <span className="landing-section-tag">TRỢ LÝ AI CÓ KIỂM SOÁT</span>
-            <h2>Phản hồi chuyên nghiệp, vẫn giữ quyền chủ động</h2>
-            <p>
-              Tạo bản nháp nhanh hơn với gợi ý nội dung và phong cách phù hợp. MailPulse AI hỗ trợ
-              bạn chuẩn bị thư, còn quyết định chỉnh sửa và gửi luôn thuộc về bạn.
-            </p>
-            <button type="button" className="landing-btn landing-btn--outline" onClick={handleStart}>
-              Khám phá MailPulse AI <ArrowRight size={15} />
-            </button>
-          </div>
+        <section className="landing-container landing-workflow" id="how-it-works">
+          <h2>Cách MailPulse AI hoạt động</h2>
+          <ol>
+            {[
+              [Inbox, 'Tập trung email', 'Xem thư từ các hộp thư đã kết nối.'],
+              [Sparkles, 'Nhận diện việc cần làm', 'Tìm thư quan trọng và hạn chót.'],
+              [CheckSquare, 'Xử lý theo ưu tiên', 'Theo dõi công việc và duyệt thư trước khi gửi.'],
+            ].map(([Icon, title, description]) => (
+              <li key={title}><Icon aria-hidden="true" size={23} /><div><h3>{title}</h3><p>{description}</p></div></li>
+            ))}
+          </ol>
         </section>
       </main>
 
       <section className="landing-cta-section">
         <div className="landing-cta-card">
-          <h2>Một hộp thư gọn gàng hơn.<br /><span>Một ngày làm việc chủ động hơn.</span></h2>
-          <p>Bắt đầu quản lý email, công việc và deadline trong cùng một không gian.</p>
+          <div><h2>Khám phá không gian làm việc MailPulse AI</h2><p>Đăng nhập để mở trang tổng quan của bạn.</p></div>
           <button type="button" className="landing-btn landing-btn--primary" onClick={handleStart}>
             {isAuthenticated ? 'Mở hộp thư' : 'Bắt đầu sử dụng'} <ArrowRight size={16} />
           </button>
@@ -224,7 +205,7 @@ export default function Landing() {
             <small>© 2026 MailPulse AI · Đề tài DACS2 - VKU</small>
           </div>
           <div className="landing-footer-links">
-            <div><h3>Sản phẩm</h3><a href="#features">Tính năng</a><a href="#solutions">Trợ lý AI</a></div>
+            <div><h3>Sản phẩm</h3><a href="#features">Tính năng</a><a href="#how-it-works">Cách hoạt động</a></div>
             <div><h3>Tài khoản</h3><button type="button" onClick={handleLogin}>Đăng nhập</button><button type="button" onClick={handleStart}>Tạo tài khoản</button></div>
             <div><h3>Bảo mật &amp; Pháp lý</h3><span><LockKeyhole size={13} /> Xác thực Google OAuth</span><span><ShieldCheck size={13} /> Bạn duyệt trước khi gửi</span><Link to="/privacy">Quyền riêng tư</Link><Link to="/terms">Điều khoản sử dụng</Link><Link to="/ai-policy">Chính sách AI (Opt-in)</Link><Link to="/subprocessors">Bên xử lý dữ liệu</Link><Link to="/data-retention">Lưu trữ &amp; Xóa dữ liệu</Link><Link to="/cookie-policy">Cookie &amp; Lưu trữ</Link><Link to="/security-incident">Xử lý sự cố bảo mật</Link></div>
           </div>
