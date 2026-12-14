@@ -21,15 +21,15 @@ export default function PrivacyPolicy() {
       items: [
         `Đơn vị vận hành hệ thống: ${disclosure.operator}.`,
         'Áp dụng cho người dùng truy cập MailPulse AI (bao gồm môi trường Private Beta giới hạn mã mời theo từng địa chỉ email).',
-        'Đăng ký công khai bằng mật khẩu cần xác minh mã gửi tới email trước khi đăng nhập. Đăng nhập Google chỉ xác nhận danh tính; kết nối Gmail là chức năng riêng và bị tắt trên Cloud.',
-        'Email nhận mã xác minh và thư khôi phục được gửi qua nhà cung cấp email giao dịch được khai báo trong danh sách Bên xử lý dữ liệu.',
+        'Bản online hiện đăng nhập và tạo tài khoản bằng Google, chỉ yêu cầu thông tin danh tính cơ bản. Kết nối Gmail là chức năng riêng và bị tắt trên Cloud.',
+        'Đăng ký bằng mật khẩu, gửi mã xác minh và khôi phục mật khẩu hiện tạm đóng. Nếu được bật sau này, email giao dịch sẽ được gửi qua nhà cung cấp công bố trong danh sách Bên xử lý dữ liệu.',
       ],
     },
     {
       icon: Database,
       title: '2. Nhóm dữ liệu thu thập tối thiểu',
       items: [
-        'Thông tin tài khoản: địa chỉ email đăng ký, họ tên hiển thị, mật khẩu băm một chiều bằng bcrypt.',
+        'Thông tin tài khoản Google: mã định danh Google (subject ID), email đã xác minh và tên hiển thị. MailPulse AI không nhận mật khẩu Google. Tài khoản mật khẩu, nếu được bật riêng, lưu mật khẩu băm bằng bcrypt.',
         'Thông tin liên kết Gmail: Google subject ID, địa chỉ Gmail, phạm vi quyền (scopes) và OAuth access/refresh token được mã hóa đối xứng bằng Fernet trước khi lưu trữ.',
         'Dữ liệu email phục vụ hộp thư hợp nhất: tiêu đề, người gửi/người nhận, snippet, nội dung thuần/HTML, nhãn thư và metadata tệp đính kèm (tên file, loại MIME, dung lượng).',
         'Ranh giới dữ liệu bên thứ ba trong email: người gửi, người nhận (To/Cc/Bcc) và cá nhân được nhắc tên trong nội dung thư chỉ được lưu/hiển thị để phục vụ chính hộp thư của bạn; hệ thống không lập hồ sơ riêng cho bên thứ ba đó, không bán hay chia sẻ dữ liệu ngoài danh sách Subprocessors.',

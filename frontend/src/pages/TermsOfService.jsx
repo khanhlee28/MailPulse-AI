@@ -10,7 +10,7 @@ export default function TermsOfService() {
       icon: UserCheck,
       title: '1. Tài khoản & Phạm vi sử dụng',
       items: [
-        `MailPulse AI được vận hành bởi ${disclosure.operator}. Khi mở đăng ký công khai, tài khoản mật khẩu cần mã xác minh email. Môi trường private beta riêng vẫn có thể yêu cầu mã mời.`,
+        `MailPulse AI được vận hành bởi ${disclosure.operator}. Bản online hiện tạo tài khoản và đăng nhập bằng Google. Đăng ký bằng mật khẩu và gửi mã email hiện tạm đóng. Môi trường private beta riêng vẫn có thể yêu cầu mã mời.`,
         'Bạn chịu trách nhiệm bảo mật mật khẩu, mã xác minh và liên kết khôi phục. Không chia sẻ tài khoản cho người khác.',
         'Google không tự liên kết với tài khoản mật khẩu chỉ vì trùng email. Nếu email đã được đăng ký, hãy dùng phương thức đăng nhập đã tạo tài khoản đó.',
         'Không sử dụng hệ thống để phát tán thư rác (spam), lừa đảo, tấn công hệ thống hoặc lưu trữ dữ liệu vi phạm pháp luật.',

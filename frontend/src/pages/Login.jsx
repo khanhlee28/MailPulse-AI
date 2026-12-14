@@ -175,7 +175,7 @@ export default function Login() {
             Chào mừng trở lại
           </h1>
           <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '6px' }}>
-            Đăng nhập vào MailPulse AI thông minh
+            {config?.password_auth_enabled ? 'Đăng nhập vào MailPulse AI' : 'Đăng nhập hoặc tạo tài khoản bằng Google'}
           </p>
         </div>
 
@@ -288,6 +288,7 @@ export default function Login() {
         </button>}
 
         {/* Divider */}
+        {config?.password_auth_enabled && <>
         <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
           <div style={{ flex: 1, height: '1px', backgroundColor: 'var(--border-default)' }} />
           <span style={{ fontSize: '11px', color: 'var(--text-muted)', textTransform: 'uppercase', letterSpacing: '0.05em' }}>
@@ -373,13 +374,16 @@ export default function Login() {
             )}
           </button>
         </form>
+        </>}
 
         {/* Footer */}
         <div style={{ textAlign: 'center', marginTop: '24px', fontSize: '13px', color: 'var(--text-muted)' }}>
+          {config?.password_auth_enabled ? <>
           Chưa có tài khoản?{' '}
           <Link to="/register" style={{ color: 'var(--accent-text-subtle)', fontWeight: '500', textDecoration: 'none' }}>
             Đăng ký
           </Link>
+          </> : <span>Lần đầu tiếp tục với Google sẽ tạo tài khoản MailPulse AI cho bạn.</span>}
         </div>
         <div className="auth-policy-links">
           <Link to="/privacy">Quyền riêng tư</Link>

@@ -17,10 +17,12 @@ import {
 import { useAuth } from '../hooks/useAuth'
 import AIProcessingToggleCard from '../components/AIProcessingToggleCard'
 import { betaService } from '../services/betaService'
+import useAuthConfig from '../hooks/useAuthConfig'
 
 export default function Profile() {
   const { user, updateProfile, changePassword, logout, clearLocalSession } = useAuth()
   const navigate = useNavigate()
+  const { config: authConfig } = useAuthConfig()
 
   // Profile edit form state
   const [profileForm, setProfileForm] = useState({
@@ -342,6 +344,7 @@ export default function Profile() {
 
         {/* Right Column: Security & Password */}
         <div>
+          {authConfig?.password_auth_enabled ?
           <div className="glass-panel" style={{ padding: '28px' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginBottom: '20px' }}>
               <div
@@ -450,6 +453,10 @@ export default function Profile() {
               </button>
             </form>
           </div>
+          : <div className="glass-panel" style={{ padding: '28px' }}>
+            <h2>Bảo mật tài khoản Google</h2>
+            <p>Bạn đăng nhập bằng Google. Hãy quản lý mật khẩu và xác minh hai bước trong tài khoản Google của bạn.</p>
+          </div>}
 
           <div className="glass-panel" style={{ padding: '24px', marginTop: '24px' }}>
             <h2 style={{ fontSize: '16px', fontWeight: '700', color: 'var(--danger-text)', marginBottom: '8px', display: 'flex', alignItems: 'center', gap: '8px' }}>

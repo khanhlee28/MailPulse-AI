@@ -1,5 +1,12 @@
 # Trạng thái triển khai MailPulse AI
 
+**Cập nhật 14/12/2026:** Bản online đầu tiên dùng **Tiếp tục với Google**
+(`PUBLIC_REGISTRATION_ENABLED=true`, `PASSWORD_AUTH_ENABLED=false`). Brevo và
+đăng ký bằng mật khẩu được hoãn. Gmail và AI trên Cloud vẫn tắt. Hướng dẫn
+Brevo bên dưới áp dụng khi mở lại đăng ký bằng mật khẩu. Kiểm tra mã nguồn:
+85 kiểm thử xác thực đạt, frontend build thành công. Chưa kiểm tra OAuth thật
+trên địa chỉ triển khai.
+
 Cập nhật ngày 13/12/2026 (Asia/Saigon). Đây là trạng thái đã kiểm chứng,
 không phải chứng nhận bảo mật hoặc kết luận tuân thủ pháp luật.
 

@@ -3,6 +3,7 @@ import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom'
 import { AuthProvider } from './hooks/useAuth'
 import { ThemeProvider } from './context/ThemeContext'
 import ProtectedRoute from './routes/ProtectedRoute'
+import PasswordAuthGate from './routes/PasswordAuthGate'
 import AppShell from './layouts/AppShell'
 
 const Login = lazy(() => import('./pages/Login'))
@@ -49,9 +50,9 @@ export default function App() {
             <Route path="/" element={<Landing />} />
             <Route path="/landing" element={<Landing />} />
             <Route path="/login" element={<Login />} />
-            <Route path="/register" element={<Register />} />
-            <Route path="/forgot-password" element={<ForgotPassword />} />
-            <Route path="/reset-password" element={<ResetPassword />} />
+            <Route path="/register" element={<PasswordAuthGate><Register /></PasswordAuthGate>} />
+            <Route path="/forgot-password" element={<PasswordAuthGate><ForgotPassword /></PasswordAuthGate>} />
+            <Route path="/reset-password" element={<PasswordAuthGate><ResetPassword /></PasswordAuthGate>} />
             <Route path="/privacy" element={<PrivacyPolicy />} />
             <Route path="/security" element={<PrivacyPolicy />} />
             <Route path="/terms" element={<TermsOfService />} />

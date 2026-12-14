@@ -41,26 +41,32 @@ from app.services.oauth_flow_service import OAuthFlowService
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
 
+def require_password_auth():
+    if not settings.PASSWORD_AUTH_ENABLED:
+        raise HTTPException(403, "Password authentication is unavailable. Please continue with Google.")
+
+
 @router.get("/config")
 def auth_config():
     return {
         "public_registration_enabled": settings.public_registration_enabled,
         "invite_required": not settings.public_registration_enabled,
-        "email_verification_required": settings.public_registration_enabled,
+        "password_auth_enabled": settings.PASSWORD_AUTH_ENABLED,
+        "email_verification_required": settings.public_registration_enabled and settings.PASSWORD_AUTH_ENABLED,
         "google_signin_available": bool(settings.GOOGLE_CLIENT_ID and settings.GOOGLE_CLIENT_SECRET),
-        "password_reset_available": settings.mail_configured or (
+        "password_reset_available": settings.PASSWORD_AUTH_ENABLED and (settings.mail_configured or (
             settings.ENVIRONMENT == "development" and settings.PASSWORD_RESET_TEST_MODE
-        ),
+        )),
     }
 
 
-@router.post("/verify-email", response_model=MessageResponse, dependencies=[Depends(rate_limit_verify_email)])
+@router.post("/verify-email", response_model=MessageResponse, dependencies=[Depends(require_password_auth), Depends(rate_limit_verify_email)])
 def verify_email(req: VerifyEmailRequest, db: Session = Depends(get_db)):
     from app.services.email_verification_service import EmailVerificationService
     return EmailVerificationService(db).verify(req)
 
 
-@router.post("/resend-verification", response_model=MessageResponse, dependencies=[Depends(rate_limit_resend_email)])
+@router.post("/resend-verification", response_model=MessageResponse, dependencies=[Depends(require_password_auth), Depends(rate_limit_resend_email)])
 def resend_verification(req: VerificationSessionRequest, db: Session = Depends(get_db)):
     from app.services.email_verification_service import EmailVerificationService
     return EmailVerificationService(db).resend(req)
@@ -69,7 +75,7 @@ def resend_verification(req: VerificationSessionRequest, db: Session = Depends(g
     "/register",
     response_model=Union[TokenResponse, VerificationPendingResponse],
     status_code=status.HTTP_201_CREATED,
-    dependencies=[Depends(rate_limit_register)],
+    dependencies=[Depends(require_password_auth), Depends(rate_limit_register)],
     summary="Register a new user account"
 )
 def register(
@@ -86,7 +92,7 @@ def register(
 @router.post(
     "/login",
     response_model=TokenResponse,
-    dependencies=[Depends(rate_limit_login)],
+    dependencies=[Depends(require_password_auth), Depends(rate_limit_login)],
     summary="Authenticate user and return access & refresh tokens"
 )
 def login(
@@ -183,7 +189,7 @@ def logout(
 
 @router.post(
     "/forgot-password",
-    dependencies=[Depends(rate_limit_forgot_password)],
+    dependencies=[Depends(require_password_auth), Depends(rate_limit_forgot_password)],
     summary="Request a password reset token"
 )
 def forgot_password(
@@ -199,6 +205,7 @@ def forgot_password(
 
 @router.post(
     "/reset-password",
+    dependencies=[Depends(require_password_auth)],
     response_model=MessageResponse,
     summary="Reset password using a valid reset token"
 )
@@ -215,6 +222,7 @@ def reset_password(
 
 @router.post(
     "/change-password",
+    dependencies=[Depends(require_password_auth)],
     response_model=MessageResponse,
     summary="Change password for currently authenticated user"
 )

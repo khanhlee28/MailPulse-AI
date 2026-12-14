@@ -6,8 +6,8 @@ from app.core.config import settings
 BETA_POLICY_VERSION = "beta-v1.1"
 AI_POLICY_VERSION = "v1.1"
 POLICY_VERSIONS = {
-    "privacy": "v1.2",
-    "terms": "v1.2",
+    "privacy": "v1.3",
+    "terms": "v1.3",
     "ai_processing": AI_POLICY_VERSION,
     "beta_participation": BETA_POLICY_VERSION,
     "cookie": "v1.2",
@@ -45,6 +45,7 @@ def consent_disclosure() -> dict:
         "contact_email": contact_email,
         "environment": settings.ENVIRONMENT,
         "public_registration_enabled": settings.public_registration_enabled,
+        "password_auth_enabled": settings.PASSWORD_AUTH_ENABLED,
         "gmail_integration_enabled": settings.gmail_integration_enabled,
         "gmail_data_scope": (
             [

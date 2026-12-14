@@ -1,6 +1,7 @@
 import base64
 import hashlib
 import hmac
+import json
 import secrets
 from datetime import datetime, timedelta, timezone
 from typing import Dict, Optional, Tuple
@@ -13,9 +14,9 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.core.security import decrypt_token, encrypt_token, hash_password, hash_token
-from app.core.beta import ensure_beta_email_allowed
+from app.core.beta import ensure_beta_email_allowed, POLICY_VERSIONS
 from app.models.connected_account import ConnectedAccount
-from app.models.security import GoogleIdentity, OAuthTransaction, RegistrationInviteUse
+from app.models.security import AuditLog, GoogleIdentity, OAuthTransaction, RegistrationInviteUse
 from app.models.user import User
 from app.repositories.registration_invite_repository import RegistrationInviteRepository
 from app.repositories.user_repository import UserRepository
@@ -373,6 +374,19 @@ class OAuthFlowService:
                 )
                 if invite:
                     self.db.add(RegistrationInviteUse(code_hash=invite.code_hash))
+                if settings.public_registration_enabled:
+                    self.db.add(AuditLog(
+                        user_id=user.id,
+                        action="REGISTER_GOOGLE",
+                        resource_type="user",
+                        resource_id=str(user.id),
+                        details=json.dumps({
+                            "terms_accepted": True,
+                            "policy_versions": {
+                                key: POLICY_VERSIONS[key] for key in ("terms", "privacy")
+                            },
+                        }),
+                    ))
 
             identity = GoogleIdentity(user_id=user.id, provider_subject=subject, email=email)
             self.db.add(identity)

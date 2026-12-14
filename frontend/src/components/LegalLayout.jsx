@@ -16,10 +16,10 @@ import { useAuth } from '../hooks/useAuth'
 import { betaService } from '../services/betaService'
 
 export const POLICY_VERSION = 'v1.1'
-export const POLICY_EFFECTIVE_DATE = '12/12/2026'
+export const POLICY_EFFECTIVE_DATE = '13/12/2026'
 export const POLICY_VERSIONS = {
-  privacy: 'v1.2',
-  terms: 'v1.2',
+  privacy: 'v1.3',
+  terms: 'v1.3',
   ai_processing: 'v1.1',
   beta_participation: 'beta-v1.1',
   cookie: 'v1.2',

@@ -13,12 +13,8 @@ services:
         value: production
       - key: PUBLIC_REGISTRATION_ENABLED
         value: "true"
-      - key: MAIL_PROVIDER
-        value: brevo
-      - key: BREVO_API_KEY
-        sync: false
-      - key: MAIL_FROM
-        value: MailPulse AI <lekhanh051127@gmail.com>
+      - key: PASSWORD_AUTH_ENABLED
+        value: "false"
       - key: RUN_DATABASE_MIGRATIONS
         value: "true"
       - key: DATABASE_URL

@@ -25,6 +25,7 @@ class Settings(BaseSettings):
     BETA_RETENTION_DAYS: int = 30
     PASSWORD_RESET_TEST_MODE: bool = False
     PUBLIC_REGISTRATION_ENABLED: bool = False
+    PASSWORD_AUTH_ENABLED: bool = True
     RESEND_API_KEY: str = ""
     MAIL_PROVIDER: Literal["resend", "brevo"] = "resend"
     BREVO_API_KEY: str = ""
@@ -189,17 +190,21 @@ class Settings(BaseSettings):
 
     def validate_private_beta_settings(self) -> None:
         if self.public_registration_enabled:
-            if not self.mail_configured:
+            if self.PASSWORD_AUTH_ENABLED and not self.mail_configured:
                 raise RuntimeError("Public registration requires a configured mail provider API key and MAIL_FROM.")
             if self.is_cloud_environment:
                 from email.utils import parseaddr
                 sender = parseaddr(self.MAIL_FROM)[1]
-                if (
+                if self.PASSWORD_AUTH_ENABLED and (
                     "@" not in sender or "YOUR-" in sender.upper()
                     or any(char in self.MAIL_FROM for char in "\r\n")
                     or (self.MAIL_PROVIDER == "resend" and not self.RESEND_API_KEY.startswith("re_"))
                 ):
                     raise RuntimeError("Configure a valid provider key and a verified MAIL_FROM sender before public deployment.")
+                if not self.PASSWORD_AUTH_ENABLED and not (
+                    self.GOOGLE_CLIENT_ID.strip() and self.GOOGLE_CLIENT_SECRET.strip()
+                ):
+                    raise RuntimeError("Google-only public registration requires Google OAuth credentials.")
                 if not self.BETA_OPERATOR_NAME.strip() or "@" not in self.BETA_CONTACT_EMAIL:
                     raise RuntimeError("Public deployment requires an operator name and support email.")
                 if any(value.upper().startswith(("ENTER_", "REPLACE_", "YOUR_")) for value in (
