@@ -1,3 +1,4 @@
+import WorkspaceTitle from '../components/WorkspaceTitle'
 import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import {
@@ -6,37 +7,28 @@ import {
   Star,
   Paperclip,
   RotateCw,
-  Clock,
   Sparkles,
   Plus,
   Search,
   X,
-  Calendar,
-  CreditCard,
-  ShieldCheck,
-  MessageSquare,
-  Megaphone,
-  Trash2,
-  CheckSquare,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { emailService } from '../services/emailService'
 import { syncService } from '../services/syncService'
 import { connectedAccountService } from '../services/connectedAccountService'
-import { analysisService } from '../services/analysisService'
 import EmailList from '../components/EmailList'
 import ReadingStudio from '../components/ReadingStudio'
 import EmailComposer from '../components/EmailComposer'
 
 const AI_CATEGORIES = [
-  { id: 'DEADLINE', label: 'Hạn chót & Deadline', icon: Clock, color: '#ef4444' },
-  { id: 'TASK', label: 'Dự án & Báo cáo', icon: CheckSquare, color: '#3b82f6' },
-  { id: 'MEETING', label: 'Thư mời & Lịch họp', icon: Calendar, color: '#8b5cf6' },
-  { id: 'NOTIFICATION', label: 'Biên lai & Giao dịch', icon: CreditCard, color: '#10b981' },
-  { id: 'APPROVAL', label: 'Cần phê duyệt', icon: ShieldCheck, color: '#f59e0b' },
-  { id: 'NEED_REPLY', label: 'Cần phản hồi', icon: MessageSquare, color: '#06b6d4' },
-  { id: 'PROMOTION', label: 'Quảng cáo & Ưu đãi', icon: Megaphone, color: '#ec4899' },
-  { id: 'SPAM_OR_LOW_PRIORITY', label: 'Thư rác & Thấp', icon: Trash2, color: '#6b7280' },
+  { id: 'DEADLINE', label: 'Hạn chót & Deadline' },
+  { id: 'TASK', label: 'Dự án & Báo cáo' },
+  { id: 'MEETING', label: 'Thư mời & Lịch họp' },
+  { id: 'NOTIFICATION', label: 'Biên lai & Giao dịch' },
+  { id: 'APPROVAL', label: 'Cần phê duyệt' },
+  { id: 'NEED_REPLY', label: 'Cần phản hồi' },
+  { id: 'PROMOTION', label: 'Quảng cáo & Ưu đãi' },
+  { id: 'SPAM_OR_LOW_PRIORITY', label: 'Thư rác & Thấp' },
 ]
 
 export default function Inbox() {
@@ -54,7 +46,6 @@ export default function Inbox() {
   const [page, setPage] = useState(1)
   const [pageSize] = useState(25)
   const [totalEmails, setTotalEmails] = useState(0)
-  const [dashboardSummary, setDashboardSummary] = useState(null)
 
   // Focused email for keyboard navigation (J/K)
   const [focusedEmailId, setFocusedEmailId] = useState(null)
@@ -137,16 +128,6 @@ export default function Inbox() {
     }
   }, [])
 
-  // Load dashboard summary counts
-  const loadDashboardSummary = useCallback(async () => {
-    try {
-      const summary = await analysisService.getDashboardSummary()
-      setDashboardSummary(summary)
-    } catch {
-      setDashboardSummary(null)
-    }
-  }, [])
-
   // Load emails based on current filters
   const loadEmails = useCallback(async () => {
     setIsLoadingEmails(true)
@@ -193,8 +174,7 @@ export default function Inbox() {
 
   useEffect(() => {
     loadAccounts()
-    loadDashboardSummary()
-  }, [loadAccounts, loadDashboardSummary])
+  }, [loadAccounts])
 
   useEffect(() => {
     loadEmails()
@@ -238,7 +218,6 @@ export default function Inbox() {
         message: `Đồng bộ & AI phân tích thành công! Đã xử lý ${totalSynced} thư.`,
       })
       await loadEmails()
-      await loadDashboardSummary()
     } catch (err) {
       console.error('Sync failed:', err)
       setNotification({
@@ -382,7 +361,7 @@ export default function Inbox() {
   // =========================================================================
   if (selectedEmailId) {
     return (
-      <div className="inbox-reading-page-wrapper">
+      <div className="workspace-reading-frame"><div className="inbox-reading-page-wrapper">
         <ReadingStudio
           messageId={selectedEmailId}
           accounts={accounts}
@@ -400,7 +379,7 @@ export default function Inbox() {
             background-color: var(--bg-surface);
           }
         `}</style>
-      </div>
+      </div></div>
     )
   }
 
@@ -408,7 +387,7 @@ export default function Inbox() {
   // VIEW MODE B: FULL-WIDTH INBOX EMAIL FEED (GMAIL & LINEAR STYLE)
   // =========================================================================
   return (
-    <div className="inbox-feed-page-wrapper">
+    <div className="inbox-feed-page-wrapper workspace-page">
       {/* Toast Notification */}
       {notification && (
         <div className={`inbox-toast inbox-toast--${notification.type}`}>
@@ -420,11 +399,11 @@ export default function Inbox() {
       )}
 
       {/* ─── TOP CONTROL BAR ──────────────────────────────────────────────── */}
-      <div className="inbox-top-card">
+      <div className="inbox-top-card workspace-page-hero">
         {/* Row 1: Title, Count, Sync, Compose */}
         <div className="inbox-title-row">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexWrap: 'wrap' }}>
-            <h1 className="inbox-main-title">{activeFilterTitle}</h1>
+            <WorkspaceTitle icon="Inbox" title={activeFilterTitle} />
             <span className="inbox-count-pill">{totalEmails} thư</span>
 
             {selectedCategory && (
@@ -503,44 +482,6 @@ export default function Inbox() {
           </div>
         </div>
 
-        {/* Row 3: Horizontal AI Category Pills */}
-        <div className="inbox-ai-chips-scroll">
-          <span className="inbox-ai-chips-label">
-            <Sparkles size={12} color="var(--accent-primary)" />
-            <span>PHÂN LOẠI AI:</span>
-          </span>
-
-          <button
-            type="button"
-            onClick={() => handleSelectCategory(null)}
-            className={`inbox-cat-chip ${!selectedCategory ? 'inbox-cat-chip--active' : ''}`}
-          >
-            Tất cả
-          </button>
-
-          {AI_CATEGORIES.map((cat) => {
-            const active = selectedCategory === cat.id
-            const Icon = cat.icon
-            const count = dashboardSummary?.category_breakdown?.[cat.id] || 0
-            return (
-              <button
-                key={cat.id}
-                type="button"
-                onClick={() => handleSelectCategory(cat.id)}
-                className={`inbox-cat-chip ${active ? 'inbox-cat-chip--active' : ''}`}
-                style={{
-                  borderColor: active ? cat.color : undefined,
-                  color: active ? cat.color : undefined,
-                  backgroundColor: active ? `${cat.color}15` : undefined,
-                }}
-              >
-                <Icon size={12} color={active ? cat.color : 'inherit'} />
-                <span>{cat.label}</span>
-                {count > 0 && <span className="inbox-cat-chip-count">{count}</span>}
-              </button>
-            )
-          })}
-        </div>
       </div>
 
       {/* ─── FULL-WIDTH FLAT EMAIL LIST ───────────────────────────────────── */}
@@ -681,13 +622,7 @@ export default function Inbox() {
           gap: 10px;
         }
 
-        .inbox-main-title {
-          font-size: 17px;
-          font-weight: 700;
-          color: var(--text-primary);
-          margin: 0;
-          letter-spacing: -0.01em;
-        }
+
 
         .inbox-count-pill {
           font-size: 11.5px;
@@ -826,62 +761,6 @@ export default function Inbox() {
           padding: 0;
           display: flex;
           align-items: center;
-        }
-
-        /* Category Chips Horizontal Bar */
-        .inbox-ai-chips-scroll {
-          display: flex;
-          align-items: center;
-          gap: 6px;
-          overflow-x: auto;
-          padding-top: 4px;
-          border-top: 1px solid var(--border-subtle);
-        }
-
-        .inbox-ai-chips-label {
-          font-size: 11px;
-          font-weight: 700;
-          color: var(--text-dim);
-          letter-spacing: 0.04em;
-          display: flex;
-          align-items: center;
-          gap: 5px;
-          flex-shrink: 0;
-          margin-right: 2px;
-        }
-
-        .inbox-cat-chip {
-          display: inline-flex;
-          align-items: center;
-          gap: 6px;
-          padding: 3px 9px;
-          border-radius: 6px;
-          border: 1px solid var(--border-subtle);
-          background-color: var(--bg-surface);
-          color: var(--text-secondary);
-          font-size: 11.5px;
-          font-weight: 500;
-          cursor: pointer;
-          white-space: nowrap;
-          transition: all 0.12s ease;
-        }
-        .inbox-cat-chip:hover {
-          background-color: var(--bg-surface-hover);
-          color: var(--text-primary);
-        }
-        .inbox-cat-chip--active {
-          border-color: var(--accent-primary) !important;
-          background-color: var(--accent-subtle) !important;
-          color: var(--accent-primary) !important;
-          font-weight: 600;
-        }
-
-        .inbox-cat-chip-count {
-          font-size: 10px;
-          font-weight: 700;
-          padding: 0 5px;
-          border-radius: 999px;
-          background: rgba(0, 0, 0, 0.08);
         }
 
         /* List container card */

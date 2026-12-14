@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useId } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  Sparkles,
   Mail,
   CheckSquare,
   Clock,
@@ -27,11 +26,48 @@ import { connectedAccountService } from '../services/connectedAccountService'
 import { actionService } from '../services/actionService'
 import { deadlineService } from '../services/deadlineService'
 
+const priorityCategories = {
+  IMPORTANT: { label: 'Quan trọng', tone: 'approval' },
+  APPROVAL: { label: 'Cần phê duyệt', tone: 'approval' },
+  NEED_REPLY: { label: 'Cần phản hồi', tone: 'reply' },
+  DEADLINE: { label: 'Hạn chót', tone: 'deadline' },
+  TASK: { label: 'Công việc', tone: 'task' },
+  MEETING: { label: 'Lịch họp', tone: 'meeting' },
+  NOTIFICATION: { label: 'Thông báo', tone: 'neutral' },
+  PROMOTION: { label: 'Quảng cáo', tone: 'neutral' },
+  SPAM_OR_LOW_PRIORITY: { label: 'Ưu tiên thấp', tone: 'neutral' },
+}
+
+function EmailReceivedTime({ timestamp, today }) {
+  if (!timestamp) return null
+  const received = new Date(timestamp)
+  if (Number.isNaN(received.getTime())) return null
+
+  const yesterday = new Date(today)
+  yesterday.setDate(yesterday.getDate() - 1)
+  const date = received.toDateString()
+  let label = received.toLocaleDateString('vi-VN', { day: 'numeric', month: 'numeric' })
+  if (date === today.toDateString()) {
+    label = received.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' })
+  } else if (date === yesterday.toDateString()) {
+    label = 'Hôm qua'
+  }
+
+  return <time dateTime={received.toISOString()} title={received.toLocaleString('vi-VN')}>{label}</time>
+}
+
 function EmailActivity({ emails, today, loading, unavailable }) {
+  const fillId = useId()
+  const [activeDay, setActiveDay] = useState(null)
   const dates = Array.from({ length: 7 }, (_, index) => {
     const date = new Date(today)
     date.setDate(date.getDate() - 6 + index)
-    return { key: date.toDateString(), label: date.toLocaleDateString('vi-VN', { weekday: 'short' }), count: 0 }
+    return {
+      key: date.toDateString(),
+      label: ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'][date.getDay()],
+      fullLabel: date.toLocaleDateString('vi-VN', { weekday: 'long', day: 'numeric', month: 'numeric' }),
+      count: 0,
+    }
   })
   for (const email of emails) {
     const timestamp = email.internal_date || email.received_at
@@ -40,30 +76,65 @@ function EmailActivity({ emails, today, loading, unavailable }) {
     if (day) day.count += 1
   }
   const total = dates.reduce((sum, day) => sum + day.count, 0)
-  const peak = Math.max(1, ...dates.map(({ count }) => count))
+  const step = Math.max(1, Math.ceil(Math.max(...dates.map(({ count }) => count)) / 4))
+  const points = dates.map(({ count }, index) => ({ x: 24 + index * 92, y: 152 - count / (step * 4) * 136 }))
+  const line = points.slice(1).reduce((path, point, index) => {
+    const previous = points[index]
+    const middle = (previous.x + point.x) / 2
+    return `${path} C ${middle} ${previous.y}, ${middle} ${point.y}, ${point.x} ${point.y}`
+  }, `M ${points[0].x} ${points[0].y}`)
+  const lastPoint = points[points.length - 1]
+  const showChart = !loading && !unavailable && total > 0
 
   return (
     <section className="dashboard-panel email-activity">
       <div className="email-activity-heading">
-        <div><h2>Hoạt động email</h2><p>Từ {emails.length} thư gần nhất</p></div>
-        <span>7 ngày qua</span>
+        <div><h2>Hoạt động email</h2>{showChart && <p>Tính từ {emails.length} thư gần nhất</p>}</div>
+        <span><Calendar size={14} aria-hidden="true" /> 7 ngày qua</span>
       </div>
-      {loading || unavailable || !total ? (
+      {!showChart ? (
         <div className="email-activity-empty">
           <Inbox size={25} aria-hidden="true" />
           <p>{loading ? 'Đang tải hoạt động…' : unavailable ? 'Không tải được dữ liệu email.' : 'Chưa có thư trong khoảng thời gian này.'}</p>
         </div>
       ) : (
-        <ul className="email-activity-chart" aria-label="Số thư theo ngày">
-          {dates.map(({ key, label, count }) => (
-            <li key={key}>
-              <span className="email-activity-bar-track" aria-hidden="true">
-                <span style={{ height: `${(count / peak) * 100}%` }} />
-              </span>
-              <strong aria-label={`${count} email`}>{count}</strong><small>{label}</small>
-            </li>
-          ))}
-        </ul>
+        <div className="email-activity-chart" role="group" aria-label="Số thư theo ngày">
+          <div className="email-activity-axis" aria-hidden="true">
+            {[4, 3, 2, 1, 0].map((tick) => (
+              <span key={tick} style={{ top: `${(152 - tick * 34) / 1.6}%` }}>{tick * step}</span>
+            ))}
+          </div>
+          <div className="email-activity-plot" onPointerLeave={() => setActiveDay(null)}>
+            <svg viewBox="0 0 600 160" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id={fillId} x2="0" y2="1">
+                  <stop className="email-activity-fill-start" offset="0%" />
+                  <stop className="email-activity-fill-end" offset="100%" />
+                </linearGradient>
+              </defs>
+              {[16, 50, 84, 118, 152].map((y) => <line key={y} className="email-activity-grid" x1="0" y1={y} x2="600" y2={y} />)}
+              <path fill={`url(#${fillId})`} d={`${line} L ${lastPoint.x} 152 H ${points[0].x} Z`} />
+              <path className="email-activity-line" d={line} />
+            </svg>
+            {dates.map(({ key, label, fullLabel, count }, index) => (
+              <div className="email-activity-day" key={key} style={{ left: `${points[index].x / 6}%` }}>
+                <button
+                  type="button"
+                  className="email-activity-point"
+                  style={{ top: `${points[index].y / 1.6}%` }}
+                  aria-label={`${fullLabel}, ${count} email`}
+                  onPointerEnter={() => setActiveDay(key)}
+                  onFocus={() => setActiveDay(key)}
+                  onBlur={() => setActiveDay(null)}
+                  onClick={() => setActiveDay(key)}
+                >
+                  {activeDay === key && <span className="email-activity-tooltip" data-edge={index < 2 ? 'start' : index > 4 ? 'end' : undefined} aria-hidden="true">{count} email</span>}
+                </button>
+                <span className="email-activity-day-label" aria-hidden="true">{label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
       )}
     </section>
   )
@@ -489,20 +560,15 @@ export default function Dashboard() {
           </div>
         </div>
 
-        {/* CỘT PHẢI: Email cần xử lý ngay */}
-        <div className="dashboard-panel dashboard-priority-panel">
-          <div className="dashboard-panel-header">
-            <div style={{ fontSize: '13px', fontWeight: 700, color: 'var(--text-primary)', display: 'flex', alignItems: 'center', gap: '6px' }}>
-              <Sparkles size={14} color="var(--accent-primary)" />
-              <span>Email cần xử lý ngay</span>
-            </div>
+        <section className="dashboard-panel dashboard-priority-panel">
+          <div className="dashboard-priority-heading">
+            <h2>Email đáng chú ý</h2>
             <button
               type="button"
               onClick={() => navigate('/inbox')}
               className="panel-view-all-btn"
-              style={{ marginLeft: 'auto' }}
             >
-              <span>Hộp thư →</span>
+              Mở hộp thư <ChevronRight size={14} aria-hidden="true" />
             </button>
           </div>
 
@@ -510,48 +576,51 @@ export default function Dashboard() {
             {isLoading ? (
               <div style={{ padding: '36px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '12.5px' }}>
                 <RotateCw size={16} style={{ animation: 'spin 1s linear infinite', margin: '0 auto 8px', display: 'block' }} />
-                Đang quét email ưu tiên...
+                Đang tải email…
               </div>
             ) : emailLoadFailed ? (
               <p className="dashboard-priority-empty">Không tải được danh sách email.</p>
             ) : urgentEmails.length === 0 ? (
               <div style={{ padding: '36px 20px', textAlign: 'center', color: 'var(--text-muted)', fontSize: '13px', margin: 'auto' }}>
                 <Inbox size={30} style={{ margin: '0 auto 8px', display: 'block', opacity: 0.35 }} />
-                <strong>Không có thư chờ xử lý gấp.</strong>
-                <div style={{ fontSize: '11.5px', color: 'var(--text-dim)', marginTop: '2px' }}>
-                  Hộp thư của bạn đã được dọn dẹp sạch sẽ.
-                </div>
+                <strong>Chưa có email đáng chú ý.</strong>
               </div>
             ) : (
               urgentEmails.map((email) => {
-                const cat = email.primary_category
-                let badgeClass = 'office-badge-neutral'
-                let badgeLabel = 'Thông báo'
-                if (cat === 'IMPORTANT') { badgeClass = 'office-badge-approval'; badgeLabel = 'Quan trọng' }
-                else if (cat === 'MEETING') { badgeClass = 'office-badge-meeting'; badgeLabel = 'Lịch họp' }
-                else if (cat === 'NEED_REPLY') { badgeClass = 'office-badge-reply'; badgeLabel = 'Cần phản hồi' }
-                else if (cat === 'APPROVAL') { badgeClass = 'office-badge-approval'; badgeLabel = 'Chờ duyệt' }
-                else if (cat === 'DEADLINE') { badgeClass = 'office-badge-deadline'; badgeLabel = 'Hạn chót' }
-                else if (cat === 'TASK') { badgeClass = 'office-badge-task'; badgeLabel = 'Công việc' }
+                const category = priorityCategories[email.primary_category]
+                const sender = email.sender_name || email.sender_email || 'Người gửi không xác định'
 
                 return (
                   <button
                     type="button"
                     key={email.id}
                     onClick={() => navigate(`/inbox?selected=${email.id}`)}
-                    className="urgent-email-row"
+                    className="dashboard-priority-row"
                   >
-                    <span className="dashboard-priority-sender"><Mail size={16} aria-hidden="true" />{email.sender_name || email.sender_email}</span>
-                    <strong className="dashboard-priority-subject">{email.subject || '(Không có tiêu đề)'}</strong>
+                    <span className="dashboard-priority-sender">
+                      <span className="dashboard-priority-icon"><Mail size={15} aria-hidden="true" /></span>
+                      <span title={sender}>{sender}</span>
+                    </span>
+                    <span className="dashboard-priority-subject">
+                      {!email.is_read && <span className="dashboard-priority-unread" role="img" aria-label="Chưa đọc" />}
+                      <strong title={email.subject || undefined}>{email.subject || '(Không có tiêu đề)'}</strong>
+                    </span>
                     <span className="dashboard-priority-snippet">{email.snippet}</span>
-                    <span className={`office-badge ${badgeClass}`}>{badgeLabel}</span>
-                    <ChevronRight size={15} aria-hidden="true" />
+                    <span className="dashboard-priority-meta">
+                      {category && (
+                        <span className="dashboard-priority-badge" style={{
+                          '--priority-badge-bg': `var(--badge-${category.tone}-bg)`,
+                          '--priority-badge-text': `var(--badge-${category.tone}-text)`,
+                        }}>{category.label}</span>
+                      )}
+                      <span className="dashboard-priority-time"><EmailReceivedTime timestamp={email.internal_date || email.received_at} today={currentTime} /></span>
+                    </span>
                   </button>
                 )
               })
             )}
           </div>
-        </div>
+        </section>
       </div>
 
       {/* ─── HÀNG 4: THANH TỔNG QUAN PHÂN LOẠI AI (COMPACT CHIPS) ──────────── */}
@@ -795,28 +864,6 @@ export default function Dashboard() {
           overflow: hidden;
           text-overflow: ellipsis;
           white-space: nowrap;
-        }
-
-        .urgent-email-row {
-          padding: 10px 14px;
-          border-bottom: 1px solid var(--border-subtle);
-          cursor: pointer;
-          transition: background 0.1s ease;
-          display: flex;
-          flex-direction: column;
-          gap: 3px;
-        }
-        .urgent-email-row:hover {
-          background-color: var(--bg-surface-hover);
-        }
-
-        .urgent-reply-btn {
-          font-size: 11px;
-          color: var(--accent-primary);
-          font-weight: 600;
-          display: inline-flex;
-          align-items: center;
-          gap: 2px;
         }
 
         /* Hàng 4: Compact Chips */

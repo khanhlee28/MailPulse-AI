@@ -1,3 +1,4 @@
+import WorkspaceTitle from '../components/WorkspaceTitle'
 import React, { useState, useEffect, useRef } from 'react'
 import { Link, useNavigate, useSearchParams } from 'react-router-dom'
 import {
@@ -311,43 +312,12 @@ export default function ConnectedAccounts() {
   }
 
   return (
-    <div style={{ maxWidth: '960px', margin: '0 auto', padding: '36px 20px' }}>
-      {/* Top Header Bar */}
-      <div
-        style={{
-          display: 'flex',
-          justifyContent: 'space-between',
-          alignItems: 'center',
-          marginBottom: '28px',
-          flexWrap: 'wrap',
-          gap: '16px',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '14px' }}>
-          <Link
-            to="/inbox"
-            className="btn btn-secondary"
-            style={{ padding: '8px 12px', fontSize: '13px' }}
-          >
-            📬 Inbox
-          </Link>
-          <Link
-            to="/profile"
-            className="btn btn-secondary"
-            style={{ padding: '8px 12px', fontSize: '13px' }}
-          >
-            <ArrowLeft size={16} /> Profile
-          </Link>
-          <div>
-            <h1 style={{ fontSize: '26px', fontWeight: '800', letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
-              Connected Accounts
-            </h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: '13px', marginTop: '2px' }}>
-              Manage multiple Gmail inboxes connected to your MailPulse account
-            </p>
-          </div>
-        </div>
-
+    <div className="workspace-page">
+      <header className="workspace-page-hero">
+        <WorkspaceTitle icon="Link2" title="Tài khoản kết nối" description="Quản lý hộp thư Gmail và tùy chọn phân tích email bằng AI." />
+        <div className="workspace-page-header-actions">
+          <Link to="/inbox" className="btn btn-secondary"><ArrowLeft size={16} /> Hộp thư</Link>
+          <Link to="/profile" className="btn btn-secondary">Cài đặt</Link>
         {gmailIntegrationEnabled && (
           <button
             type="button"
@@ -362,17 +332,18 @@ export default function ConnectedAccounts() {
                   className="spinner"
                   style={{ width: '14px', height: '14px', border: '2px solid rgba(255,255,255,0.3)', borderTopColor: '#fff', borderRadius: '50%' }}
                 />
-                Connecting...
+                Đang kết nối…
               </>
             ) : (
               <>
                 <Plus size={16} />
-                {accounts.length > 0 ? 'Connect Another Gmail' : 'Connect Gmail'}
+                {accounts.length > 0 ? 'Kết nối thêm Gmail' : 'Kết nối Gmail'}
               </>
             )}
           </button>
         )}
-      </div>
+        </div>
+      </header>
 
       {/* Standalone AI Processing Opt-in Toggle (strictly separated from Gmail Connect / Disconnect) */}
       <div style={{ marginBottom: '20px' }}>
@@ -381,7 +352,7 @@ export default function ConnectedAccounts() {
 
       {!betaStatusLoading && betaStatus && !gmailIntegrationEnabled && (
         <div className="beta-tools-card" role="status" style={{ marginBottom: '20px' }}>
-          Gmail integration is disabled for this deployment. No Gmail account can be connected here.
+          Bản này chưa hỗ trợ kết nối Gmail.
         </div>
       )}
 
@@ -432,7 +403,7 @@ export default function ConnectedAccounts() {
 
       {/* Notification banner */}
       {notification && (
-        <div className={`alert ${notification.type === 'success' ? 'alert-success' : 'alert-error'} animate-fade-in`}>
+        <div role={notification.type === 'success' ? 'status' : 'alert'} className={`workspace-notice alert ${notification.type === 'success' ? 'alert-success' : 'alert-error'} animate-fade-in`}>
           {notification.type === 'success' ? (
             <CheckCircle size={18} style={{ flexShrink: 0 }} />
           ) : (
@@ -441,6 +412,7 @@ export default function ConnectedAccounts() {
           <span style={{ flex: 1 }}>{notification.message}</span>
           <button
             type="button"
+            aria-label="Đóng thông báo"
             onClick={() => setNotification(null)}
             style={{ background: 'transparent', border: 'none', color: 'inherit', cursor: 'pointer', padding: '0 4px', fontSize: '16px' }}
           >
@@ -464,7 +436,7 @@ export default function ConnectedAccounts() {
       >
         <ShieldCheck size={22} color="var(--accent-primary)" style={{ flexShrink: 0 }} />
         <div style={{ fontSize: '13px', color: 'var(--text-muted)' }}>
-          <strong style={{ color: 'var(--text-primary)' }}>Zero Token Exposure:</strong> All Google OAuth tokens are AES-encrypted with Fernet at rest. Access tokens are kept strictly in backend isolation and never exposed to the browser.
+          <strong style={{ color: 'var(--text-primary)' }}>Bảo vệ quyền truy cập Gmail.</strong> MailPulse mã hóa token Google khi lưu và giữ token ở backend.
         </div>
       </div>
 
@@ -475,7 +447,7 @@ export default function ConnectedAccounts() {
             className="spinner"
             style={{ width: '32px', height: '32px', border: '3px solid var(--accent-subtle)', borderTopColor: 'var(--accent-primary)', borderRadius: '50%', margin: '0 auto 16px auto' }}
           />
-          <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>Loading connected Gmail accounts...</p>
+          <p style={{ color: 'var(--text-muted)', fontSize: '14px' }}>Đang tải tài khoản Gmail…</p>
         </div>
       ) : accounts.length === 0 ? (
         <div className="glass-panel animate-fade-in" style={{ padding: '60px 24px', textAlign: 'center' }}>
@@ -495,10 +467,10 @@ export default function ConnectedAccounts() {
             <Mail size={32} color="#ffffff" />
           </div>
           <h2 style={{ fontSize: '20px', fontWeight: '700', color: 'var(--text-main)', marginBottom: '8px' }}>
-            No Gmail Accounts Connected
+            Chưa kết nối Gmail
           </h2>
           <p style={{ color: 'var(--text-muted)', fontSize: '14px', maxWidth: '440px', margin: '0 auto 28px auto' }}>
-            Link your personal, work, or school Gmail accounts to MailPulse AI. You can connect and manage multiple inboxes from one place.
+            Kết nối Gmail để xem và đồng bộ thư trong MailPulse.
           </p>
           {gmailIntegrationEnabled && (
             <button
@@ -508,7 +480,7 @@ export default function ConnectedAccounts() {
               onClick={handleConnectGmail}
               style={{ padding: '10px 24px', fontSize: '14px' }}
             >
-              <Plus size={18} /> Connect Your First Gmail
+              <Plus size={18} /> Kết nối Gmail
             </button>
           )}
         </div>
@@ -521,7 +493,7 @@ export default function ConnectedAccounts() {
             return (
               <div
                 key={acc.id}
-                className="glass-panel animate-fade-in"
+                className="glass-panel workspace-account-card animate-fade-in"
                 style={{
                   padding: '24px',
                   display: 'flex',
@@ -530,22 +502,21 @@ export default function ConnectedAccounts() {
                   flexWrap: 'wrap',
                   gap: '20px',
                   borderColor: acc.is_default ? 'var(--accent-border)' : 'var(--border-color)',
-                  background: acc.is_default ? 'var(--accent-subtle)' : 'var(--bg-card)',
+                  background: 'var(--bg-surface)',
                 }}
               >
                 {/* Account Details */}
-                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', minWidth: '280px' }}>
+                <div style={{ display: 'flex', alignItems: 'center', gap: '16px', minWidth: 0 }}>
                   <div
                     style={{
                       width: '48px',
                       height: '48px',
                       borderRadius: '12px',
-                      background: 'linear-gradient(135deg, #ef4444 0%, #ea4335 100%)',
+                      background: 'var(--accent-subtle)',
                       display: 'flex',
                       alignItems: 'center',
                       justifyContent: 'center',
-                      color: '#ffffff',
-                      boxShadow: '0 4px 12px rgba(239, 68, 68, 0.25)',
+                      color: 'var(--accent-text-subtle)',
                       flexShrink: 0,
                     }}
                   >
@@ -559,7 +530,7 @@ export default function ConnectedAccounts() {
                       </h3>
                       {acc.is_default && (
                         <span className="badge badge-primary" style={{ gap: '4px' }}>
-                          <Star size={10} fill="var(--accent-primary)" /> Default
+                          <Star size={10} fill="var(--accent-primary)" /> Mặc định
                         </span>
                       )}
                       <span
@@ -567,17 +538,15 @@ export default function ConnectedAccounts() {
                           isConnected ? 'badge-success' : 'badge-warning'
                         }`}
                       >
-                        {acc.connection_status}
+                        {isConnected ? 'Đã kết nối' : acc.connection_status === 'error' ? 'Lỗi kết nối' : 'Đã ngắt kết nối'}
                       </span>
                     </div>
 
                     <div style={{ display: 'flex', alignItems: 'center', gap: '12px', marginTop: '4px', fontSize: '12px', color: 'var(--text-muted)' }}>
-                      <span>{acc.account_name || 'Google Account'}</span>
-                      <span>•</span>
-                      <span>ID #{acc.id}</span>
+                      <span>{acc.account_name || 'Tài khoản Google'}</span>
                       <span>•</span>
                       <span>
-                        Sync: <strong style={{ color: acc.sync_enabled ? '#10b981' : '#f59e0b' }}>{acc.sync_enabled ? 'Enabled' : 'Paused'}</strong>
+                        Đồng bộ: <strong style={{ color: acc.sync_enabled ? '#10b981' : '#f59e0b' }}>{acc.sync_enabled ? 'Đã bật' : 'Đã dừng'}</strong>
                       </span>
                     </div>
                   </div>
@@ -591,16 +560,16 @@ export default function ConnectedAccounts() {
                     className="btn btn-secondary"
                     disabled={isProcessing || !isConnected}
                     onClick={() => handleToggleSync(acc.id, acc.sync_enabled)}
-                    title={acc.sync_enabled ? 'Pause email sync' : 'Resume email sync'}
+                    title={acc.sync_enabled ? 'Tạm dừng đồng bộ' : 'Bật lại đồng bộ'}
                     style={{ fontSize: '13px', padding: '6px 12px' }}
                   >
                     {acc.sync_enabled ? (
                       <>
-                        <ToggleRight size={18} color="#10b981" /> Syncing
+                        <ToggleRight size={18} color="#10b981" /> Tạm dừng đồng bộ
                       </>
                     ) : (
                       <>
-                        <ToggleLeft size={18} color="#f59e0b" /> Paused
+                        <ToggleLeft size={18} color="#f59e0b" /> Bật đồng bộ
                       </>
                     )}
                   </button>
@@ -613,9 +582,9 @@ export default function ConnectedAccounts() {
                       disabled={isProcessing}
                       onClick={() => handleSyncAccount(acc.id)}
                       style={{ fontSize: '13px', padding: '6px 12px' }}
-                      title="Sync this Gmail account now"
+                      title="Đồng bộ tài khoản Gmail này"
                     >
-                      <RefreshCw size={14} className={isProcessing ? 'animate-spin' : ''} /> Sync Now
+                      <RefreshCw size={14} className={isProcessing ? 'animate-spin' : ''} /> Đồng bộ ngay
                     </button>
                   )}
 
@@ -628,7 +597,7 @@ export default function ConnectedAccounts() {
                       onClick={() => handleSetDefault(acc.id)}
                       style={{ fontSize: '13px', padding: '6px 12px' }}
                     >
-                      <Star size={14} /> Make Default
+                      <Star size={14} /> Đặt mặc định
                     </button>
                   )}
 
@@ -641,7 +610,7 @@ export default function ConnectedAccounts() {
                       onClick={() => handleReconnect(acc.id)}
                       style={{ fontSize: '13px', padding: '6px 12px' }}
                     >
-                      <RefreshCw size={14} /> Reconnect
+                      <RefreshCw size={14} /> Kết nối lại
                     </button>
                   )}
 
@@ -654,7 +623,7 @@ export default function ConnectedAccounts() {
                       onClick={() => handleDisconnect(acc)}
                       style={{ fontSize: '13px', padding: '6px 12px' }}
                     >
-                      <Trash2 size={14} /> Disconnect
+                      <Trash2 size={14} /> Ngắt kết nối
                     </button>
                   )}
                 </div>

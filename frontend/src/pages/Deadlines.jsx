@@ -1,3 +1,4 @@
+import WorkspaceTitle from '../components/WorkspaceTitle'
 import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { deadlineService } from '../services/deadlineService'
@@ -67,31 +68,20 @@ export default function Deadlines() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--bg-app)' }}>
+    <div className="workspace-page">
       {/* Top Navbar */}
-      <header
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '12px 24px',
-          background: 'rgba(15, 23, 42, 0.8)',
-          backdropFilter: 'blur(10px)',
-          borderBottom: '1px solid var(--border-color)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <header className="workspace-page-hero">
+        <WorkspaceTitle icon="CalendarDays" title="Hạn chót" description="Xem các mốc sắp tới và đánh dấu việc đã hoàn thành." />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
           <button
             type="button"
             className="btn btn-secondary"
             onClick={() => navigate('/inbox')}
             style={{ fontSize: '13px', padding: '6px 12px' }}
           >
-            ← Back to Inbox
+            Về hộp thư
           </button>
-          <h1 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-main)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span>⏰</span> Deadline Center
-          </h1>
+
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -101,14 +91,14 @@ export default function Deadlines() {
             onClick={() => navigate('/actions')}
             style={{ fontSize: '13px', padding: '6px 12px' }}
           >
-            📋 View Actions
+            Xem việc cần làm
           </button>
         </div>
       </header>
 
       {/* Main Content Area */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '24px', display: 'flex', justifyContent: 'center' }}>
-        <div style={{ width: '100%', maxWidth: '960px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div style={{ display: 'flex', justifyContent: 'center' }}>
+        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           
           {/* Tabs */}
           <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
@@ -143,7 +133,7 @@ export default function Deadlines() {
           {/* Deadlines List */}
           {isLoading ? (
             <div style={{ padding: '32px', textAlign: 'center', color: 'var(--text-muted)' }}>
-              Loading deadlines...
+              Đang tải hạn chót…
             </div>
           ) : deadlines.length === 0 ? (
             <div className="glass-panel" style={{ padding: '48px 16px', textAlign: 'center', color: 'var(--text-dim)' }}>
@@ -209,9 +199,9 @@ export default function Deadlines() {
                         cursor: 'pointer',
                       }}
                     >
-                      <option value="upcoming">Upcoming</option>
-                      <option value="overdue">Overdue</option>
-                      <option value="completed">Completed</option>
+                      <option value="upcoming">Sắp tới</option>
+                      <option value="overdue">Quá hạn</option>
+                      <option value="completed">Hoàn thành</option>
                     </select>
 
                     <button

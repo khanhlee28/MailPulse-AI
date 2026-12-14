@@ -1,3 +1,4 @@
+import WorkspaceTitle from '../components/WorkspaceTitle'
 import React, { useState, useEffect } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
@@ -132,9 +133,9 @@ export default function Drafts() {
   }
 
   return (
-    <div style={{ flex: 1, padding: '32px 28px', maxWidth: '1100px', margin: '0 auto', width: '100%' }}>
+    <div className="workspace-page">
       {/* Page Header */}
-      <div
+      <div className="workspace-page-hero"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -145,20 +146,7 @@ export default function Drafts() {
         }}
       >
         <div>
-          <h1
-            style={{
-              fontSize: '22px',
-              fontWeight: 700,
-              color: 'var(--text-primary)',
-              margin: 0,
-              letterSpacing: '-0.02em',
-            }}
-          >
-            Quản lý Bản nháp & Lịch sử
-          </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '13.5px', margin: '6px 0 0 0' }}>
-            Theo dõi trạng thái các thư nháp trên hệ thống MailPulse và đồng bộ trên Gmail.
-          </p>
+          <WorkspaceTitle icon="FileText" title="Bản nháp và lịch sử" description="Tiếp tục soạn thư hoặc xem lại các thư đã gửi." />
         </div>
         <button
           onClick={() => navigate('/compose')}

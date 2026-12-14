@@ -1,3 +1,4 @@
+import WorkspaceTitle from '../components/WorkspaceTitle'
 import React, { useState } from 'react'
 import { useNavigate, Link } from 'react-router-dom'
 import {
@@ -140,9 +141,9 @@ export default function Profile() {
   }
 
   return (
-    <div style={{ maxWidth: '900px', margin: '0 auto', padding: '36px 20px' }}>
+    <div className="workspace-page">
       {/* Top Header Bar */}
-      <div
+      <div className="workspace-page-hero"
         style={{
           display: 'flex',
           justifyContent: 'space-between',
@@ -153,12 +154,7 @@ export default function Profile() {
         }}
       >
         <div>
-          <h1 style={{ fontSize: '28px', fontWeight: '800', letterSpacing: '-0.02em', color: 'var(--text-primary)' }}>
-            Account Settings
-          </h1>
-          <p style={{ color: 'var(--text-muted)', fontSize: '14px', marginTop: '4px' }}>
-            Manage your personal profile, credentials and security
-          </p>
+          <WorkspaceTitle icon="UserRound" title="Cài đặt tài khoản" description="Quản lý hồ sơ và bảo mật tài khoản MailPulse." />
         </div>
         <div style={{ display: 'flex', gap: '10px', alignItems: 'center', flexWrap: 'wrap' }}>
           <Link
@@ -173,7 +169,7 @@ export default function Profile() {
             className="btn btn-secondary"
             style={{ padding: '8px 14px', fontSize: '13px' }}
           >
-            <Mail size={16} /> Connected Accounts
+            <Mail size={16} /> Tài khoản kết nối
           </Link>
           <button
             type="button"
@@ -198,7 +194,7 @@ export default function Profile() {
         <AIProcessingToggleCard />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(340px, 1fr))', gap: '24px' }}>
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(min(100%, 340px), 1fr))', gap: '24px' }}>
         {/* Left Column: Profile Card & Information */}
         <div style={{ display: 'flex', flexDirection: 'column', gap: '24px' }}>
           {/* User Overview Glass Panel */}
@@ -362,8 +358,8 @@ export default function Profile() {
                 <Shield size={20} />
               </div>
               <div>
-                <h2 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--text-main)' }}>Security</h2>
-                <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Update your password credentials</p>
+                <h2 style={{ fontSize: '18px', fontWeight: '700', color: 'var(--text-main)' }}>Bảo mật</h2>
+                <p style={{ color: 'var(--text-muted)', fontSize: '13px' }}>Đổi mật khẩu MailPulse</p>
               </div>
             </div>
 
@@ -381,7 +377,7 @@ export default function Profile() {
 
             <form onSubmit={handlePasswordSubmit}>
               <div className="form-group">
-                <label className="form-label" htmlFor="currentPassword">Current Password</label>
+                <label className="form-label" htmlFor="currentPassword">Mật khẩu hiện tại</label>
                 <div className="input-with-icon">
                   <KeyRound className="left-icon" size={16} />
                   <input
@@ -399,7 +395,7 @@ export default function Profile() {
               </div>
 
               <div className="form-group">
-                <label className="form-label" htmlFor="newPassword">New Password (min. 8 characters)</label>
+                <label className="form-label" htmlFor="newPassword">Mật khẩu mới (ít nhất 8 ký tự)</label>
                 <div className="input-with-icon">
                   <KeyRound className="left-icon" size={16} />
                   <input
@@ -418,7 +414,7 @@ export default function Profile() {
               </div>
 
               <div className="form-group">
-                <label className="form-label" htmlFor="confirmNewPassword">Confirm New Password</label>
+                <label className="form-label" htmlFor="confirmNewPassword">Nhập lại mật khẩu mới</label>
                 <div className="input-with-icon">
                   <KeyRound className="left-icon" size={16} />
                   <input
@@ -448,7 +444,7 @@ export default function Profile() {
                     Updating password...
                   </>
                 ) : (
-                  'Change Password'
+                  'Đổi mật khẩu'
                 )}
               </button>
             </form>

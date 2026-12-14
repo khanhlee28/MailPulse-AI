@@ -3,6 +3,7 @@ import { useNavigate, useLocation, Outlet } from 'react-router-dom'
 import { ChevronDown, LogOut, Menu, Search, Settings, User } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import ThemeToggle from '../components/ThemeToggle'
+import './WorkspacePages.css'
 import WorkspaceSidebar, { SIDEBAR_MOBILE_QUERY } from '../components/WorkspaceSidebar'
 
 export default function AppShell({ children }) {

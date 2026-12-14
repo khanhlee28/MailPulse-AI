@@ -1,3 +1,4 @@
+import WorkspaceTitle from '../components/WorkspaceTitle'
 import React, { useState, useEffect, useCallback } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { actionService } from '../services/actionService'
@@ -54,31 +55,20 @@ export default function Actions() {
   }
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', height: '100%', background: 'var(--bg-app)' }}>
+    <div className="workspace-page">
       {/* Top Navbar */}
-      <header
-        style={{
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'space-between',
-          padding: '12px 24px',
-          background: 'rgba(15, 23, 42, 0.8)',
-          backdropFilter: 'blur(10px)',
-          borderBottom: '1px solid var(--border-color)',
-        }}
-      >
-        <div style={{ display: 'flex', alignItems: 'center', gap: '16px' }}>
+      <header className="workspace-page-hero">
+        <WorkspaceTitle icon="CheckSquare" title="Việc cần làm" description="Theo dõi các việc cần xử lý từ email." />
+        <div style={{ display: 'flex', alignItems: 'center', gap: '16px', flexWrap: 'wrap' }}>
           <button
             type="button"
             className="btn btn-secondary"
             onClick={() => navigate('/inbox')}
             style={{ fontSize: '13px', padding: '6px 12px' }}
           >
-            ← Back to Inbox
+            Về hộp thư
           </button>
-          <h1 style={{ fontSize: '18px', fontWeight: 700, color: 'var(--text-main)', margin: 0, display: 'flex', alignItems: 'center', gap: '8px' }}>
-            <span>📋</span> Action Center
-          </h1>
+
         </div>
 
         <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
@@ -88,14 +78,14 @@ export default function Actions() {
             onClick={() => navigate('/deadlines')}
             style={{ fontSize: '13px', padding: '6px 12px' }}
           >
-            ⏰ View Deadlines
+            Xem hạn chót
           </button>
         </div>
       </header>
 
       {/* Main Content Area */}
-      <div style={{ flex: 1, overflowY: 'auto', padding: '24px', display: 'flex', justifyContent: 'center' }}>
-        <div style={{ width: '100%', maxWidth: '960px', display: 'flex', flexDirection: 'column', gap: '20px' }}>
+      <div style={{ display: 'flex', justifyContent: 'center' }}>
+        <div style={{ width: '100%', display: 'flex', flexDirection: 'column', gap: '20px' }}>
           
           {/* Status Filter Tabs */}
           <div style={{ display: 'flex', gap: '8px', borderBottom: '1px solid var(--border-color)', paddingBottom: '12px' }}>
@@ -136,8 +126,8 @@ export default function Actions() {
           ) : actions.length === 0 ? (
             <div className="glass-panel" style={{ padding: '48px 16px', textAlign: 'center', color: 'var(--text-dim)' }}>
               <div style={{ fontSize: '32px', marginBottom: '8px' }}>🎉</div>
-              <h3 style={{ color: 'var(--text-main)', fontSize: '16px', margin: '0 0 6px 0' }}>No action items found</h3>
-              <p style={{ fontSize: '13px', margin: 0 }}>All caught up or no tasks matching this filter.</p>
+              <h3 style={{ color: 'var(--text-main)', fontSize: '16px', margin: '0 0 6px 0' }}>Chưa có việc cần làm</h3>
+              <p style={{ fontSize: '13px', margin: 0 }}>Chưa có việc nào khớp bộ lọc hiện tại.</p>
             </div>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
@@ -204,9 +194,9 @@ export default function Actions() {
                         cursor: 'pointer',
                       }}
                     >
-                      <option value="pending">Pending</option>
-                      <option value="in_progress">In Progress</option>
-                      <option value="completed">Completed</option>
+                      <option value="pending">Chờ xử lý</option>
+                      <option value="in_progress">Đang thực hiện</option>
+                      <option value="completed">Hoàn thành</option>
                     </select>
 
                     <button

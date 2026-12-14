@@ -1,3 +1,4 @@
+import WorkspaceTitle from '../components/WorkspaceTitle'
 import React, { useState, useEffect } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { FileText } from 'lucide-react';
@@ -36,16 +37,11 @@ const Compose = () => {
   };
 
   return (
-    <div style={{ minHeight: '100%', backgroundColor: 'var(--bg-app)', padding: '24px 20px' }}>
-      <div style={{ maxWidth: '1000px', width: '100%', margin: '0 auto' }}>
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
+    <div className="workspace-page">
+      <div style={{ width: '100%' }}>
+        <div className="workspace-page-hero" style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: '20px' }}>
           <div>
-            <h1 style={{ fontSize: '22px', fontWeight: 700, color: 'var(--text-primary)', margin: 0, letterSpacing: '-0.02em' }}>
-              Soạn thư mới
-            </h1>
-            <p style={{ color: 'var(--text-muted)', fontSize: '13.5px', margin: '4px 0 0 0' }}>
-              Soạn email với sự hỗ trợ của AI và cá nhân hóa theo phong cách Persona.
-            </p>
+            <WorkspaceTitle icon="PenLine" title="Soạn thư mới" description="Viết email và lưu bản nháp để xem lại." />
           </div>
           <button
             type="button"

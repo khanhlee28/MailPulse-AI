@@ -3,7 +3,7 @@ import { Link, useLocation, useNavigate } from 'react-router-dom'
 import {
   Calendar, CheckSquare, ChevronDown, ChevronsLeft, ChevronsRight, CircleHelp,
   Clock, CreditCard, FileText, Inbox, LayoutDashboard, Layers, Link2, Mail,
-  MessageSquare, Plus, Settings, ShieldCheck, Sparkles, X,
+  Megaphone, MessageSquare, Plus, Settings, ShieldCheck, Sparkles, Trash2, X,
 } from 'lucide-react'
 import { useAuth } from '../hooks/useAuth'
 import { analysisService } from '../services/analysisService'
@@ -132,6 +132,9 @@ export default function WorkspaceSidebar({ mobileOpen, onOpenMobile, onCloseMobi
     ['TASK', 'Dự án & Báo cáo', Layers, breakdown.TASK],
     ['MEETING', 'Lịch họp', Calendar, breakdown.MEETING],
     ['NOTIFICATION', 'Biên lai & Thông báo', CreditCard, breakdown.NOTIFICATION],
+    ['DEADLINE', 'Thư có hạn chót', Clock, breakdown.DEADLINE],
+    ['PROMOTION', 'Quảng cáo & Ưu đãi', Megaphone, breakdown.PROMOTION],
+    ['SPAM_OR_LOW_PRIORITY', 'Thư rác & Ít ưu tiên', Trash2, breakdown.SPAM_OR_LOW_PRIORITY],
   ]
   const status = getAiStatus(disclosure, aiProcessingEnabled)
   const closeOnNavigate = () => onCloseMobile()

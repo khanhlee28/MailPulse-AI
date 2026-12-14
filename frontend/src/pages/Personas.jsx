@@ -1,3 +1,4 @@
+import WorkspaceTitle from '../components/WorkspaceTitle'
 import React, { useState, useEffect } from 'react'
 import {
   Sparkles,
@@ -330,10 +331,10 @@ export default function Personas() {
   const currentBgMeta = BG_STYLES.find((b) => b.id === formData.backgroundStyle) || BG_STYLES[0]
 
   return (
-    <div style={{ flex: 1, padding: '32px 28px', maxWidth: '1280px', margin: '0 auto', width: '100%', boxSizing: 'border-box' }}>
+    <div className="workspace-page">
       
       {/* Page Header */}
-      <div
+      <div className="workspace-page-hero"
         style={{
           display: 'flex',
           alignItems: 'center',
@@ -345,17 +346,7 @@ export default function Personas() {
       >
         <div>
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
-            <h1
-              style={{
-                fontSize: '24px',
-                fontWeight: 700,
-                color: 'var(--text-primary)',
-                margin: 0,
-                letterSpacing: '-0.02em',
-              }}
-            >
-              Cài đặt Phong cách & Form Doanh Nghiệp (Personas Studio)
-            </h1>
+            <WorkspaceTitle icon="Sparkles" title="Phong cách viết" description="Quản lý giọng văn và mẫu thư của bạn." />
             <span
               style={{
                 fontSize: '11px',
@@ -469,7 +460,7 @@ export default function Personas() {
           </div>
 
           {/* 2-COLUMN STUDIO LAYOUT: Left = Customizer, Right = Live Email Preview */}
-          <div style={{ display: 'grid', gridTemplateColumns: '1.15fr 0.85fr', gap: '28px', alignItems: 'start' }}>
+          <div className="workspace-adaptive-grid" style={{ display: 'grid', gridTemplateColumns: '1.15fr 0.85fr', gap: '28px', alignItems: 'start' }}>
             
             {/* LEFT COLUMN: CUSTOMIZER CONTROLS */}
             <div style={{ display: 'flex', flexDirection: 'column', gap: '22px' }}>
@@ -1036,7 +1027,7 @@ export default function Personas() {
           </button>
         </div>
       ) : (
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(340px, 1fr))', gap: '22px' }}>
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(min(100%, 340px), 1fr))', gap: '22px' }}>
           {personas.map((p) => {
             const { summary, brandColor, backgroundStyle, blocks: pBlocks } = parsePersonaDescription(p.description)
             const activeBlocksCount = pBlocks.filter((b) => b.enabled).length
